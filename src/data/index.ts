@@ -2,6 +2,7 @@ import {EXAM_QUESTIONS_PART_1} from './examQuestionsPart1';
 import {EXAM_QUESTIONS_PART_2} from './examQuestionsPart2';
 import {EXAM_QUESTIONS_LECTURE_EXTRAS} from './examQuestionsExtra';
 import {AIP_TEXTBOOK_QUESTIONS} from './aipTextbookQuestions';
+import {AIP_COMPENDIUM_QUESTIONS} from './aipCompendiumQuestions';
 import {TASKS_AND_EXAMPLES as BASE_TASKS_AND_EXAMPLES} from './tasksAndExamples';
 import {AIP_TEXTBOOK_TASKS} from './aipTextbookTasks';
 import {RK_THEORY_QUESTIONS} from './rkQuestions';
@@ -20,6 +21,7 @@ import {QuestionChapter, TaskCard, TheoryCard} from '../types/study';
 
 export {LECTURES, LECTURE_MAP} from './lectures';
 export {AIP_TEXTBOOK_QUESTIONS} from './aipTextbookQuestions';
+export {AIP_COMPENDIUM_QUESTIONS} from './aipCompendiumQuestions';
 export {AIP_TEXTBOOK_TASKS} from './aipTextbookTasks';
 export {RK_THEORY_QUESTIONS} from './rkQuestions';
 export {ANGEOM_RK1_AND_EXAM_QUESTIONS} from './angeomExamQuestions';
@@ -46,12 +48,13 @@ export const OFFICIAL_EXAM_QUESTIONS: TheoryCard[] = [
   ...EXAM_QUESTIONS_PART_2,
 ];
 
-/** Complete built-in Exam flashcard deck: 50 official exam questions (1..50) + 12 lecture extras (51..62) + 28 C++ textbook control/RK cards (63..90) */
+/** Complete built-in Exam flashcard deck: 50 official exam questions (1..50) + 12 lecture extras (51..62) + 42 C++ textbook control/RK cards (63..104) + 16 AIP/OOP Exam Compendium cards (105..120) */
 export const EXAM_QUESTIONS: TheoryCard[] = [
   ...EXAM_QUESTIONS_PART_1,
   ...EXAM_QUESTIONS_PART_2,
   ...EXAM_QUESTIONS_LECTURE_EXTRAS,
   ...AIP_TEXTBOOK_QUESTIONS,
+  ...AIP_COMPENDIUM_QUESTIONS,
 ];
 
 /** Complete built-in Angeom flashcard deck: РК 2 (IDs 201..232) + РК 1 (IDs 251..290) + Экзамен лекции 1–5, 8–9 (IDs 291..302) */
@@ -77,6 +80,7 @@ export const EXAM_QUESTION_CHAPTERS: QuestionChapter[] = [
   'Глава 8 · Деревья и разбор выражений',
   'Учебник C++ · Теория и контроль (Гл. 1–8)',
   'Учебник C++ · Рубежный контроль (Модули 1–3)',
+  'Конспект ЭКЗАМЕН · АИП и ООП C++ (Вопросы 1–32)',
 ];
 
 export const RK_QUESTION_CHAPTERS: QuestionChapter[] = [

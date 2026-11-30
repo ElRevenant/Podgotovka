@@ -166,11 +166,42 @@ export function loadActivityLog(): DailyActivityMap {
           reviews: number;
           tasksSolved: number;
           focusMinutes: number;
+          bySubject?: Record<
+            string,
+            Partial<{
+              newOrHardLearned: number;
+              reviews: number;
+              tasksSolved: number;
+              focusMinutes: number;
+            }>
+          >;
         }>;
+        const cleanBySubject: Record<
+          string,
+          {
+            newOrHardLearned: number;
+            reviews: number;
+            tasksSolved: number;
+            focusMinutes: number;
+          }
+        > = {};
+        if (entry.bySubject && typeof entry.bySubject === 'object') {
+          for (const [subjKey, subjVal] of Object.entries(entry.bySubject)) {
+            if (subjVal && typeof subjVal === 'object') {
+              cleanBySubject[subjKey] = {
+                newOrHardLearned: Math.max(0, Number(subjVal.newOrHardLearned) || 0),
+                reviews: Math.max(0, Number(subjVal.reviews) || 0),
+                tasksSolved: Math.max(0, Number(subjVal.tasksSolved) || 0),
+                focusMinutes: Math.max(0, Number(subjVal.focusMinutes) || 0),
+              };
+            }
+          }
+        }
         clean[dateKey] = {
           reviews: Math.max(0, Number(entry.reviews) || 0),
           tasksSolved: Math.max(0, Number(entry.tasksSolved) || 0),
           focusMinutes: Math.max(0, Number(entry.focusMinutes) || 0),
+          bySubject: Object.keys(cleanBySubject).length > 0 ? cleanBySubject : undefined,
         };
       }
     }
@@ -206,6 +237,17 @@ export function loadPlannerSettings(): StudyPlannerSettings {
         }
       }
     }
+    const cleanIntensityModes: Record<string, 'even' | 'boost' | 'manual'> = {};
+    if (
+      parsed.intensityModesBySubject &&
+      typeof parsed.intensityModesBySubject === 'object'
+    ) {
+      for (const [k, v] of Object.entries(parsed.intensityModesBySubject)) {
+        if (v === 'even' || v === 'boost' || v === 'manual') {
+          cleanIntensityModes[k] = v;
+        }
+      }
+    }
     return {
       examDates: mergedDates,
       dailyGoal:
@@ -215,6 +257,7 @@ export function loadPlannerSettings(): StudyPlannerSettings {
           ? Math.round(parsed.dailyGoal)
           : DEFAULT_PLANNER_SETTINGS.dailyGoal,
       dailyGoalsBySubject: cleanGoalsBySubject,
+      intensityModesBySubject: cleanIntensityModes,
       pomodoroMode: parsed.pomodoroMode === '50/10' ? '50/10' : '25/5',
     };
   } catch {

@@ -62,6 +62,7 @@ import {PomodoroTimer} from './components/PomodoroTimer';
 import {RewardsModal, SESSION_ACHIEVEMENTS_TOTAL} from './components/RewardsModal';
 import {SettingsModal} from './components/SettingsModal';
 import {SpotTheLieModal} from './components/SpotTheLieModal';
+import {SubjectDailyPlanBar} from './components/SubjectDailyPlanBar';
 import {TasksWorkspace} from './components/TasksWorkspace';
 import {
   EXAM_QUESTIONS,
@@ -87,9 +88,14 @@ import {
   StudyCategory,
   StudyPlannerSettings,
   StudyProgressBackup,
+  SubjectPlanIntensityMode,
   TaskMasteryStatus,
   TheoryCard,
 } from './types/study';
+import {
+  computeAllSubjectsDailyPlans,
+  computeSubjectDailyPlan,
+} from './utils/dailySubjectPlanner';
 import {
   addDaysToDateKey,
   computeActivityStreaks,
@@ -498,7 +504,13 @@ export default function App() {
   };
 
   const bumpTodayActivity = useCallback(
-    (delta: {reviews?: number; tasksSolved?: number; focusMinutes?: number}) => {
+    (delta: {
+      reviews?: number;
+      tasksSolved?: number;
+      focusMinutes?: number;
+      newOrHardLearned?: number;
+      subject?: StudyCategory;
+    }) => {
       const todayKey = getLocalDateKey();
       setActivityLog((prev) => {
         const curr = prev[todayKey] ?? {
@@ -506,12 +518,33 @@ export default function App() {
           tasksSolved: 0,
           focusMinutes: 0,
         };
+        const targetSubj = delta.subject;
+        let nextBySubject = curr.bySubject;
+        if (targetSubj) {
+          const prevSubj = curr.bySubject?.[targetSubj] ?? {
+            newOrHardLearned: 0,
+            reviews: 0,
+            tasksSolved: 0,
+            focusMinutes: 0,
+          };
+          nextBySubject = {
+            ...(curr.bySubject ?? {}),
+            [targetSubj]: {
+              newOrHardLearned:
+                prevSubj.newOrHardLearned + (delta.newOrHardLearned ?? 0),
+              reviews: prevSubj.reviews + (delta.reviews ?? 0),
+              tasksSolved: prevSubj.tasksSolved + (delta.tasksSolved ?? 0),
+              focusMinutes: prevSubj.focusMinutes + (delta.focusMinutes ?? 0),
+            },
+          };
+        }
         return {
           ...prev,
           [todayKey]: {
             reviews: curr.reviews + (delta.reviews ?? 0),
             tasksSolved: curr.tasksSolved + (delta.tasksSolved ?? 0),
             focusMinutes: curr.focusMinutes + (delta.focusMinutes ?? 0),
+            bySubject: nextBySubject,
           },
         };
       });
@@ -772,7 +805,13 @@ export default function App() {
         },
       };
     });
-    bumpTodayActivity({reviews: 1});
+    const isNewOrUnmasteredLearn =
+      (grade === 'good' || grade === 'easy') && prevSR.status !== 'known';
+    bumpTodayActivity({
+      reviews: 1,
+      newOrHardLearned: isNewOrUnmasteredLearn ? 1 : 0,
+      subject: studyCategory,
+    });
 
     // Hardcore XP economy: 300-second (5 min) anti-farming cooldown per card
     const lastXpAt = lastCardXpTimeRef.current[questionId] ?? 0;
@@ -798,7 +837,7 @@ export default function App() {
     setTaskMastery((prev) => {
       const previous = prev[taskId] ?? 'unsolved';
       if (status === 'solved' && previous !== 'solved') {
-        bumpTodayActivity({tasksSolved: 1});
+        bumpTodayActivity({tasksSolved: 1, subject: studyCategory});
         grantStudyXp(8);
       }
       return {...prev, [taskId]: status};
@@ -818,12 +857,12 @@ export default function App() {
   };
 
   const handleFocusMinuteCompleted = useCallback(() => {
-    bumpTodayActivity({focusMinutes: 1});
+    bumpTodayActivity({focusMinutes: 1, subject: studyCategory});
     focusMinuteCounterRef.current += 1;
     if (focusMinuteCounterRef.current % 2 === 0) {
       grantStudyXp(1);
     }
-  }, [bumpTodayActivity, grantStudyXp]);
+  }, [bumpTodayActivity, grantStudyXp, studyCategory]);
 
   const handleUpdatePlanner = (patch: Partial<StudyPlannerSettings>) => {
     setPlannerSettings((prev) => ({...prev, ...patch}));
@@ -1293,6 +1332,94 @@ export default function App() {
     () => computeActivityStreaks(activityLog, activeSubjectDailyGoal),
     [activityLog, activeSubjectDailyGoal],
   );
+
+  const activeSubjectPlan = useMemo(
+    () =>
+      computeSubjectDailyPlan({
+        category: studyCategory,
+        shortTitle: activeCustomSubject
+          ? activeCustomSubject.shortName
+          : studyCategory === 'rk'
+            ? 'Ангем'
+            : studyCategory === 'matan'
+              ? 'Матан'
+              : 'АИП C++',
+        fullTitle: activeCustomSubject
+          ? activeCustomSubject.name
+          : studyCategory === 'rk'
+            ? 'Ангем · РК и Экзамен'
+            : studyCategory === 'matan'
+              ? 'Матан · Экзамен'
+              : 'АИП C/C++ · Экзамен',
+        cards: activeCategoryCards,
+        tasks: activeCategoryTasks,
+        srMap,
+        taskMastery,
+        activityLog,
+        plannerSettings,
+      }),
+    [
+      studyCategory,
+      activeCustomSubject,
+      activeCategoryCards,
+      activeCategoryTasks,
+      srMap,
+      taskMastery,
+      activityLog,
+      plannerSettings,
+    ],
+  );
+
+  const allSubjectPlans = useMemo(
+    () =>
+      computeAllSubjectsDailyPlans({
+        customCards,
+        customSubjects,
+        srMap,
+        taskMastery,
+        activityLog,
+        plannerSettings,
+      }),
+    [
+      customCards,
+      customSubjects,
+      srMap,
+      taskMastery,
+      activityLog,
+      plannerSettings,
+    ],
+  );
+
+  const handleUpdateSubjectIntensityMode = (
+    category: StudyCategory,
+    mode: SubjectPlanIntensityMode,
+  ) => {
+    setPlannerSettings((prev) => ({
+      ...prev,
+      intensityModesBySubject: {
+        ...(prev.intensityModesBySubject ?? {}),
+        [category]: mode,
+      },
+    }));
+  };
+
+  const handleUpdateSubjectManualLimit = (
+    category: StudyCategory,
+    limit: number,
+  ) => {
+    const clamped = Math.max(5, Math.min(100, Math.round(limit)));
+    setPlannerSettings((prev) => ({
+      ...prev,
+      dailyGoal: category === studyCategory ? clamped : prev.dailyGoal,
+      dailyGoalsBySubject: {
+        ...(prev.dailyGoalsBySubject ?? {}),
+        [category]: clamped,
+      },
+    }));
+    if (category === studyCategory) {
+      setDailyGoalDraft(String(clamped));
+    }
+  };
 
   const nextCustomId = useMemo(() => {
     const allKnownIds = [
@@ -1878,6 +2005,43 @@ export default function App() {
               />
             </div>
           </div>
+
+          {/* Per-Subject Daily Study Plan Bar from Exam Date */}
+          <SubjectDailyPlanBar
+            activePlan={activeSubjectPlan}
+            allPlans={allSubjectPlans}
+            onChangeExamDate={handleUpdateExamDate}
+            onChangeIntensityMode={handleUpdateSubjectIntensityMode}
+            onChangeManualLimit={handleUpdateSubjectManualLimit}
+            onStartLearnNorm={(firstCardId) => {
+              setExternalChapter(null);
+              setSkillSubset(null);
+              setCardFilter('unseen');
+              if (firstCardId !== undefined) {
+                setSelectedQuestionId(firstCardId);
+              }
+              setSection('flashcards');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            onStartRepeatDue={(firstDueCardId) => {
+              setExternalChapter(null);
+              setSkillSubset(null);
+              setCardFilter('due_now');
+              if (firstDueCardId !== undefined) {
+                setSelectedQuestionId(firstDueCardId);
+              }
+              setSection('flashcards');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            onStartSolveTasks={(firstUnsolvedTaskId) => {
+              if (firstUnsolvedTaskId) {
+                setSelectedTaskId(firstUnsolvedTaskId);
+              }
+              setSection('tasks');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
+            onSelectCategory={(cat) => handleCategoryChange(cat)}
+          />
 
           {/* Row 2: Non-Clipped Flex-Wrap Simulator Strip + Compact 'Ещё' Dropdown on Right */}
           <div className="mt-3.5 pt-3 border-t border-slate-200/70 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2">

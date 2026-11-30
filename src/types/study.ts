@@ -12,6 +12,7 @@ export type LectureId =
   | 'lec7'
   | 'lec8'
   | 'aip_cpp_textbook'
+  | 'aip_bilet_compendium'
   | 'rk2_angeom'
   | 'angeom_rk1'
   | 'angeom_lec1'
@@ -81,6 +82,7 @@ export type QuestionChapter =
   | 'Глава 8 · Деревья и разбор выражений'
   | 'Учебник C++ · Теория и контроль (Гл. 1–8)'
   | 'Учебник C++ · Рубежный контроль (Модули 1–3)'
+  | 'Конспект ЭКЗАМЕН · АИП и ООП C++ (Вопросы 1–32)'
   | 'РК 2 · Базовые теоретические вопросы'
   | 'РК 2 · Теория повышенной сложности (доказательства)'
   | 'РК 2 · Задачи и типовой билет'
@@ -216,10 +218,18 @@ export interface TaskCard {
 
 export type TaskMasteryStatus = 'unsolved' | 'hint' | 'solved';
 
+export interface SubjectDailyActivity {
+  newOrHardLearned: number;
+  reviews: number;
+  tasksSolved: number;
+  focusMinutes: number;
+}
+
 export interface DailyActivityEntry {
   reviews: number;
   tasksSolved: number;
   focusMinutes: number;
+  bySubject?: Record<string, SubjectDailyActivity>;
 }
 
 export type DailyActivityMap = Record<string, DailyActivityEntry>;
@@ -234,10 +244,13 @@ export interface CustomSubject {
   cards: TheoryCard[];
 }
 
+export type SubjectPlanIntensityMode = 'even' | 'boost' | 'manual';
+
 export interface StudyPlannerSettings {
   examDates: Record<string, string>;
   dailyGoal: number;
   dailyGoalsBySubject?: Record<string, number>;
+  intensityModesBySubject?: Record<string, SubjectPlanIntensityMode>;
   pomodoroMode: '25/5' | '50/10';
 }
 

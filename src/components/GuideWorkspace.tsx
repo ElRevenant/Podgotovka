@@ -487,7 +487,7 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
             </div>
           </div>
 
-          {/* 9. Тренажёр «Слепая таблица» */}
+          {/* 9. Модуль 1 и Модуль 2: Умный план дня по предмету + Слепая таблица */}
           <div className="dt-surface rounded-2xl p-4 border border-cyan-500/30 flex flex-col justify-between gap-4 hover:border-cyan-400/60 transition-colors">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -495,14 +495,14 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
                   <Table2 className="w-4 h-4" />
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
-                  Модуль 1 · +15 XP
+                  Модули 1 и 2 · +15 XP
                 </span>
               </div>
               <h4 className="text-sm font-bold text-slate-100">
-                Тренажёр «Слепая таблица»
+                План дня от даты экзамена + «Слепая таблица»
               </h4>
               <p className="text-xs text-slate-300 leading-relaxed">
-                8 интерактивных таблиц с пропусками: 10 эквивалентных б.м.ф., 6 рядов Маклорена (с факториалами и без!), точки разрыва, теорема Кронекера—Капелли, классы памяти C/C++ и обходы деревьев.
+                Умный расчёт дневной нормы по каждому предмету от даты сдачи (теория, повтор SM-2, задачи, сводка всех предметов) + 8 интерактивных таблиц с пропусками (б.м.ф., Маклорен, СЛАУ, память C++).
               </p>
             </div>
             <div className="pt-2 border-t border-slate-800/80">
@@ -510,12 +510,12 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
                 onClick={onOpenClozeTables}
                 className="w-full py-2 px-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                Запустить →
+                Запустить Слепую таблицу →
               </button>
             </div>
           </div>
 
-          {/* 10. Выбор метода за 10 секунд */}
+          {/* 10. Модуль 3: Выбор метода */}
           <div className="dt-surface rounded-2xl p-4 border border-indigo-500/30 flex flex-col justify-between gap-4 hover:border-indigo-400/60 transition-colors">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -523,7 +523,7 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
                   <Compass className="w-4 h-4" />
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">
-                  Модуль 2 · 21 задача
+                  Модуль 3 · 21 задача
                 </span>
               </div>
               <h4 className="text-sm font-bold text-slate-100">
@@ -543,7 +543,7 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
             </div>
           </div>
 
-          {/* 11. Интерактивная Математическая лаборатория */}
+          {/* 11. Модуль 4: Интерактивная Математическая лаборатория */}
           <div className="dt-surface rounded-2xl p-4 border border-emerald-500/30 flex flex-col justify-between gap-4 hover:border-emerald-400/60 transition-colors">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -551,7 +551,7 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
                   <FlaskConical className="w-4 h-4" />
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-                  Модуль 3 · SVG + Гаусс
+                  Модуль 4 · SVG + Гаусс
                 </span>
               </div>
               <h4 className="text-sm font-bold text-slate-100">
@@ -571,7 +571,7 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
             </div>
           </div>
 
-          {/* 12. Визуализатор памяти C/C++ + Калькулятор выживания */}
+          {/* 12. Модули 5 и 6: Визуализатор памяти C/C++ + Калькулятор выживания */}
           <div className="dt-surface rounded-2xl p-4 border border-amber-500/30 flex flex-col justify-between gap-4 hover:border-amber-400/60 transition-colors">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -579,7 +579,7 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
                   <Cpu className="w-4 h-4" />
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
-                  Модули 4 и 5 · C++ & Шанс %
+                  Модули 5 и 6 · C++ & Шанс %
                 </span>
               </div>
               <h4 className="text-sm font-bold text-slate-100">

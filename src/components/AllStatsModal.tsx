@@ -38,7 +38,12 @@ import {
   computeActivityStreaks,
   getLocalDateKey,
 } from '../utils/cardHelpers';
+import {
+  computeAllSubjectsDailyPlans,
+  computeSubjectDailyPlan,
+} from '../utils/dailySubjectPlanner';
 import {getCardSRState, getCardVisualTier} from '../utils/spacedRepetition';
+import {SubjectDailyPlanBar} from './SubjectDailyPlanBar';
 
 interface AllStatsModalProps {
   studyCategory: StudyCategory;
@@ -262,6 +267,51 @@ export function AllStatsModal({
       activeCategoryTasks,
       srMap,
       taskMastery,
+    ],
+  );
+
+  const activeSubjectPlan = useMemo(
+    () =>
+      computeSubjectDailyPlan({
+        category: studyCategory,
+        shortTitle: activeSubjectTitle,
+        fullTitle: activeSubjectTitle,
+        cards: activeCategoryCards,
+        tasks: activeCategoryTasks,
+        srMap,
+        taskMastery,
+        activityLog,
+        plannerSettings,
+      }),
+    [
+      studyCategory,
+      activeSubjectTitle,
+      activeCategoryCards,
+      activeCategoryTasks,
+      srMap,
+      taskMastery,
+      activityLog,
+      plannerSettings,
+    ],
+  );
+
+  const allSubjectPlans = useMemo(
+    () =>
+      computeAllSubjectsDailyPlans({
+        customCards,
+        customSubjects,
+        srMap,
+        taskMastery,
+        activityLog,
+        plannerSettings,
+      }),
+    [
+      customCards,
+      customSubjects,
+      srMap,
+      taskMastery,
+      activityLog,
+      plannerSettings,
     ],
   );
 
@@ -637,6 +687,47 @@ export function AllStatsModal({
                 )}
               </p>
             </div>
+          </div>
+
+          {/* Section 1.5: Per-Subject Daily Study Plan from Exam Date */}
+          <div className="px-5 pb-5">
+            <SubjectDailyPlanBar
+              activePlan={activeSubjectPlan}
+              allPlans={allSubjectPlans}
+              defaultShowAllSummary
+              onChangeExamDate={(cat, dateIso) =>
+                onUpdateExamDate?.(cat, dateIso)
+              }
+              onChangeIntensityMode={(cat, mode) =>
+                onUpdatePlanner?.({
+                  intensityModesBySubject: {
+                    ...(plannerSettings.intensityModesBySubject ?? {}),
+                    [cat]: mode,
+                  },
+                })
+              }
+              onChangeManualLimit={(cat, limit) =>
+                onUpdatePlanner?.({
+                  dailyGoal:
+                    cat === studyCategory ? limit : plannerSettings.dailyGoal,
+                  dailyGoalsBySubject: {
+                    ...(plannerSettings.dailyGoalsBySubject ?? {}),
+                    [cat]: limit,
+                  },
+                })
+              }
+              onStartLearnNorm={() => {
+                onClose();
+              }}
+              onStartRepeatDue={() => {
+                onStartWeakSprint();
+                onClose();
+              }}
+              onStartSolveTasks={() => {
+                onClose();
+              }}
+              onSelectCategory={(cat) => onSelectCategory(cat)}
+            />
           </div>
 
           {/* Section 2: All Subjects Overview */}
