@@ -196,6 +196,14 @@ export function FlashcardStage({
   // Personal note / mnemonic editor toggle
   const [noteOpen, setNoteOpen] = useState<boolean>(false);
 
+  // 4-item Self-Check Criteria Checklist when card is flipped without voice/text input
+  const [selfCheckFlags, setSelfCheckFlags] = useState<[boolean, boolean, boolean, boolean]>([
+    false,
+    false,
+    false,
+    false,
+  ]);
+
   const voiceRecorderRef = useRef<HybridVoiceRecorderHandle | null>(null);
   const followUpRecorderRef = useRef<HybridVoiceRecorderHandle | null>(null);
 
@@ -390,6 +398,7 @@ export function FlashcardStage({
     setIsEvaluatingFollowUp(false);
     setIsRecordingFollowUp(false);
     setNoteOpen(false);
+    setSelfCheckFlags([false, false, false, false]);
     setSpeechError('');
     setIsEvaluating(false);
     setIsTranscribing(false);
@@ -1470,6 +1479,63 @@ export function FlashcardStage({
                           {evaluation.verdictDetail}
                         </p>
 
+                        {evaluation.detectedMistakes &&
+                          evaluation.detectedMistakes.length > 0 && (
+                            <div className="rounded-xl border border-rose-400/45 bg-rose-500/10 px-3 py-2 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+                              <p className="font-bold">
+                                Обнаружена фактическая ошибка / ловушка экзаменатора:
+                              </p>
+                              {evaluation.detectedMistakes.map((m, idx) => (
+                                <p key={idx}>• {m}</p>
+                              ))}
+                            </div>
+                          )}
+
+                        {evaluation.rubric && (
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                            {[
+                              {
+                                label: 'Определение',
+                                pct: evaluation.rubric.definitionPct,
+                              },
+                              {
+                                label: 'Доказательство / Формула',
+                                pct: evaluation.rubric.proofAndFormulaPct,
+                              },
+                              {
+                                label: 'Условия / Ловушки',
+                                pct: evaluation.rubric.edgeCasesPct,
+                              },
+                            ].map((r) => (
+                              <div
+                                key={r.label}
+                                className="rounded-xl border border-slate-200/75 dark:border-white/[0.07] bg-slate-50/80 dark:bg-[#121926] px-2.5 py-1.5 space-y-1"
+                              >
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="text-slate-600 dark:text-[#9CA3AF] truncate">
+                                    {r.label}
+                                  </span>
+                                  <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-[#F8FAFC]">
+                                    {r.pct}%
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#070B12] overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full transition-all ${
+                                      r.pct >= 75
+                                        ? 'bg-emerald-500'
+                                        : r.pct >= 45
+                                          ? 'bg-cyan-500'
+                                          : 'bg-amber-500'
+                                    }`}
+                                    style={{width: `${Math.max(4, r.pct)}%`}}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
                         {evaluation.matchedKeywords.length > 0 && (
                           <p className="text-xs text-emerald-700 dark:text-emerald-400">
                             <strong>Верно раскрыто:</strong>{' '}
@@ -1728,105 +1794,182 @@ export function FlashcardStage({
                   </div>
                 </div>
 
-                {/* d) Calm SM-2 Bottom Rating Strip (Neutral at rest -> Vivid Distinct Color on Hover/Selection) */}
-                <div className="mt-6 pt-4 border-t border-slate-200/70 dark:border-white/[0.07]">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-medium text-slate-500 dark:text-[#9CA3AF]">
-                      Оценка ответа SM-2 (клавиши 1–4):
-                    </span>
-                    {evaluation && (
-                      <span className="text-xs font-semibold text-cyan-700 dark:text-cyan-300">
-                        Рекомендовано: {GRADE_LABELS[evaluation.recommendedGrade]}
-                      </span>
-                    )}
-                  </div>
+                {/* d) Calm SM-2 Bottom Rating Strip + Interactive 4-Item Self-Check Checklist */}
+                {(() => {
+                  const checkedCount = selfCheckFlags.filter(Boolean).length;
+                  const anyChecked = checkedCount > 0;
+                  const checklistGrade: RecallGrade | null = !anyChecked
+                    ? null
+                    : checkedCount <= 1
+                      ? 'again'
+                      : checkedCount === 2
+                        ? 'hard'
+                        : checkedCount === 3
+                          ? 'good'
+                          : 'easy';
+                  const recommendedSM2Grade: RecallGrade | null =
+                    evaluation?.recommendedGrade ?? checklistGrade;
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {/* 1 · Не помню -> CRIMSON / ROSE */}
-                    <button
-                      type="button"
-                      onClick={() => handleGradeClick('again')}
-                      className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
-                        evaluation?.recommendedGrade === 'again'
-                          ? 'border-rose-500/60 bg-rose-500/14'
-                          : activeSR?.lastGrade === 'again'
-                            ? 'border-rose-500/45 bg-rose-500/10'
-                            : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-rose-500/50 hover:bg-rose-500/10'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-rose-600 dark:group-hover:text-rose-300 whitespace-nowrap">
-                        <span className="h-2 w-2 rounded-full bg-rose-500/90" />
-                        <span>1 · Не помню</span>
-                      </span>
-                      <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
-                        сейчас · 15%
-                      </span>
-                    </button>
+                  const checklistItems = [
+                    'Назвал главный тезис / строгое определение',
+                    'Перечислил все шаги вывода / доказательства',
+                    'Вспомнил формулу / синтаксис без потери знаков и индексов',
+                    'Учёл граничное условие / частую ловушку экзаменатора',
+                  ];
 
-                    {/* 2 · Сложно -> AMBER */}
-                    <button
-                      type="button"
-                      onClick={() => handleGradeClick('hard')}
-                      className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
-                        evaluation?.recommendedGrade === 'hard'
-                          ? 'border-amber-500/60 bg-amber-500/14'
-                          : activeSR?.lastGrade === 'hard'
-                            ? 'border-amber-500/45 bg-amber-500/10'
-                            : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-amber-500/50 hover:bg-amber-500/10'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-amber-600 dark:group-hover:text-amber-300 whitespace-nowrap">
-                        <span className="h-2 w-2 rounded-full bg-amber-400/90" />
-                        <span>2 · Сложно</span>
-                      </span>
-                      <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
-                        10 мин · 42%
-                      </span>
-                    </button>
+                  return (
+                    <div className="mt-6 pt-4 border-t border-slate-200/70 dark:border-white/[0.07] space-y-3.5">
+                      {revealed && (
+                        <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/75 dark:bg-[#0D131F] p-3.5 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-slate-800 dark:text-[#E5E7EB]">
+                              Быстрый чек-лист самоконтроля (отметьте, что вспомнили сами):
+                            </span>
+                            <span className="text-[11px] font-mono tabular-nums text-cyan-700 dark:text-cyan-300">
+                              Отмечено: {checkedCount}/4
+                              {checklistGrade
+                                ? ` → объективно «${GRADE_LABELS[checklistGrade]}»`
+                                : ''}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            {checklistItems.map((label, idx) => {
+                              const checked = selfCheckFlags[idx];
+                              return (
+                                <label
+                                  key={idx}
+                                  className={`flex items-start gap-2 rounded-xl border px-2.5 py-1.5 text-xs cursor-pointer transition-colors select-none ${
+                                    checked
+                                      ? 'border-cyan-500/45 bg-cyan-500/10 text-slate-900 dark:text-[#F8FAFC] font-medium'
+                                      : 'border-slate-200/70 dark:border-white/[0.06] bg-white/70 dark:bg-[#121926] text-slate-600 dark:text-[#9CA3AF] hover:border-cyan-400/35'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() =>
+                                      setSelfCheckFlags((prev) => {
+                                        const next = [...prev] as [
+                                          boolean,
+                                          boolean,
+                                          boolean,
+                                          boolean,
+                                        ];
+                                        next[idx] = !next[idx];
+                                        return next;
+                                      })
+                                    }
+                                    className="mt-0.5 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 cursor-pointer"
+                                  />
+                                  <span className="leading-snug">{label}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
-                    {/* 3 · Хорошо -> CYAN */}
-                    <button
-                      type="button"
-                      onClick={() => handleGradeClick('good')}
-                      className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
-                        evaluation?.recommendedGrade === 'good'
-                          ? 'border-cyan-400/60 bg-cyan-500/14'
-                          : activeSR?.lastGrade === 'good'
-                            ? 'border-cyan-400/45 bg-cyan-500/10'
-                            : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-cyan-400/50 hover:bg-cyan-500/10'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-cyan-600 dark:group-hover:text-cyan-300 whitespace-nowrap">
-                        <span className="h-2 w-2 rounded-full bg-cyan-400/90" />
-                        <span>3 · Хорошо</span>
-                      </span>
-                      <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
-                        1–3 дн. · 72%+
-                      </span>
-                    </button>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-slate-500 dark:text-[#9CA3AF]">
+                          Оценка ответа SM-2 (клавиши 1–4):
+                        </span>
+                        {recommendedSM2Grade && (
+                          <span className="text-xs font-semibold text-cyan-700 dark:text-cyan-300">
+                            {evaluation
+                              ? `Рекомендовано преподавателем: ${GRADE_LABELS[recommendedSM2Grade]}`
+                              : `По чек-листу (${checkedCount}/4): ${GRADE_LABELS[recommendedSM2Grade]}`}
+                          </span>
+                        )}
+                      </div>
 
-                    {/* 4 · Легко -> EMERALD */}
-                    <button
-                      type="button"
-                      onClick={() => handleGradeClick('easy')}
-                      className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
-                        evaluation?.recommendedGrade === 'easy'
-                          ? 'prism-tab-active'
-                          : activeSR?.lastGrade === 'easy'
-                            ? 'border-emerald-400/45 bg-emerald-500/10'
-                            : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-emerald-400/50 hover:bg-emerald-500/10'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-emerald-600 dark:group-hover:text-emerald-300 whitespace-nowrap">
-                        <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
-                        <span>4 · Легко</span>
-                      </span>
-                      <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
-                        4+ дн. · 96%+
-                      </span>
-                    </button>
-                  </div>
-                </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {/* 1 · Не помню -> CRIMSON / ROSE */}
+                        <button
+                          type="button"
+                          onClick={() => handleGradeClick('again')}
+                          className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
+                            recommendedSM2Grade === 'again'
+                              ? 'border-rose-500/70 bg-rose-500/18 ring-1 ring-rose-500/40'
+                              : activeSR?.lastGrade === 'again'
+                                ? 'border-rose-500/45 bg-rose-500/10'
+                                : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-rose-500/50 hover:bg-rose-500/10'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-rose-600 dark:group-hover:text-rose-300 whitespace-nowrap">
+                            <span className="h-2 w-2 rounded-full bg-rose-500/90" />
+                            <span>1 · Не помню</span>
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
+                            сейчас · 15%
+                          </span>
+                        </button>
+
+                        {/* 2 · Сложно -> AMBER */}
+                        <button
+                          type="button"
+                          onClick={() => handleGradeClick('hard')}
+                          className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
+                            recommendedSM2Grade === 'hard'
+                              ? 'border-amber-500/70 bg-amber-500/18 ring-1 ring-amber-500/40'
+                              : activeSR?.lastGrade === 'hard'
+                                ? 'border-amber-500/45 bg-amber-500/10'
+                                : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-amber-500/50 hover:bg-amber-500/10'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-amber-600 dark:group-hover:text-amber-300 whitespace-nowrap">
+                            <span className="h-2 w-2 rounded-full bg-amber-400/90" />
+                            <span>2 · Сложно</span>
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
+                            10 мин · 42%
+                          </span>
+                        </button>
+
+                        {/* 3 · Хорошо -> CYAN */}
+                        <button
+                          type="button"
+                          onClick={() => handleGradeClick('good')}
+                          className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
+                            recommendedSM2Grade === 'good'
+                              ? 'border-cyan-400/70 bg-cyan-500/18 ring-1 ring-cyan-400/40'
+                              : activeSR?.lastGrade === 'good'
+                                ? 'border-cyan-400/45 bg-cyan-500/10'
+                                : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-cyan-400/50 hover:bg-cyan-500/10'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-cyan-600 dark:group-hover:text-cyan-300 whitespace-nowrap">
+                            <span className="h-2 w-2 rounded-full bg-cyan-400/90" />
+                            <span>3 · Хорошо</span>
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
+                            1–3 дн. · 72%+
+                          </span>
+                        </button>
+
+                        {/* 4 · Легко -> EMERALD */}
+                        <button
+                          type="button"
+                          onClick={() => handleGradeClick('easy')}
+                          className={`group min-h-[52px] flex flex-col items-center justify-center px-3 py-2 rounded-2xl border text-center transition-colors cursor-pointer ${
+                            recommendedSM2Grade === 'easy'
+                              ? 'prism-tab-active ring-1 ring-emerald-400/50'
+                              : activeSR?.lastGrade === 'easy'
+                                ? 'border-emerald-400/45 bg-emerald-500/10'
+                                : 'border-slate-200/80 dark:border-white/[0.12] bg-slate-50/80 dark:bg-[#121926] hover:border-emerald-400/50 hover:bg-emerald-500/10'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-[#F1F5F9] group-hover:text-emerald-600 dark:group-hover:text-emerald-300 whitespace-nowrap">
+                            <span className="h-2 w-2 rounded-full bg-emerald-400/90" />
+                            <span>4 · Легко</span>
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-[#94A3B8] whitespace-nowrap">
+                            4+ дн. · 96%+
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
               </article>
             </div>
 

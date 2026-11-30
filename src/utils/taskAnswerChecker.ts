@@ -64,6 +64,44 @@ function arraysMatch(actual: number[], expected: number[], eps = 1e-3): boolean 
   return expected.every((val, idx) => approxEq(actual[idx], val, eps));
 }
 
+/**
+ * Diagnoses common mathematical mistakes on numeric answers:
+ * - Sign error (actual === -expected)
+ * - Factor of 2 / lost 2! error (actual === expected * 2 or expected / 2)
+ * - Factor of 6 / lost 3! error in Taylor/Maclaurin
+ */
+export function diagnoseSingleNumericMistake(
+  nums: number[],
+  expected: number,
+  fallbackHint: string,
+): string {
+  if (nums.length === 0 || Math.abs(expected) < 1e-6) {
+    return fallbackHint;
+  }
+  if (nums.some((n) => approxEq(n, -expected, Math.max(1e-3, Math.abs(expected) * 0.02)))) {
+    return `Ошибка только в ЗНАКЕ (получено противоположное число)! Проверьте минус перед слагаемым в разложении Тейлора, знак определителя или раскрытие |x| = −x. ${fallbackHint}`;
+  }
+  if (
+    nums.some(
+      (n) =>
+        approxEq(n, expected * 2, Math.max(1e-3, Math.abs(expected) * 0.03)) ||
+        approxEq(n, expected / 2, Math.max(1e-3, Math.abs(expected) * 0.015)),
+    )
+  ) {
+    return `Ваш ответ отличается ровно в 2 раза! Проверьте, не потеряли ли вы деление на 2! = 2 (например, в эквивалентности 1 − cos u ~ u²/2 или во втором члене формулы Маклорена). ${fallbackHint}`;
+  }
+  if (
+    nums.some(
+      (n) =>
+        approxEq(n, expected * 6, Math.max(1e-3, Math.abs(expected) * 0.04)) ||
+        approxEq(n, expected / 6, Math.max(1e-3, Math.abs(expected) * 0.015)),
+    )
+  ) {
+    return `Ответ отличается ровно в 6 раз (3! = 6)! Проверьте знаменатель 3! = 6 в разложении sin u = u − u³/6 + o(u³). ${fallbackHint}`;
+  }
+  return fallbackHint;
+}
+
 function isNonZeroVector(v: number[]): boolean {
   return v.some((x) => Math.abs(x) > 1e-4);
 }
@@ -422,30 +460,78 @@ export function checkRkTaskAnswer(
 
     case 'rk-base-4': {
       const ok = arraysMatch(nums, [-7, 4, -25, 14]);
-      return ok
-        ? {
-            isCorrect: true,
-            feedback: 'Точно в цель! X = B · A⁻¹ = ((−7, 4), (−25, 14)).',
-          }
-        : {
-            isCorrect: false,
-            feedback:
-              'Не совпало. Убедитесь, что умножали на A⁻¹ СПРАВА (X = B · A⁻¹), а не слева, и разделили на det A = 2.',
-          };
+      if (ok) {
+        return {
+          isCorrect: true,
+          feedback: 'Точно в цель! X = B · A⁻¹ = ((−7, 4), (−25, 14)).',
+        };
+      }
+      // Wrong-side multiplication: A^-1 * B = ((3, -2), (-5, 4))
+      if (
+        arraysMatch(nums, [3, -2, -5, 4]) ||
+        arraysMatch(nums, [6, -4, -10, 8])
+      ) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Классическая ошибка порядка матриц! В уравнении X · A = B матрица A стоит СПРАВА от X, поэтому умножать на A⁻¹ нужно тоже СПРАВА: X = B · A⁻¹, а вы вычислили A⁻¹ · B (умножили слева).',
+        };
+      }
+      // Forgot to divide by det A = 2
+      if (arraysMatch(nums, [-14, 8, -50, 28])) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Порядок умножения B · A* верный, но вы забыли разделить элементы на определитель det A = 2!',
+        };
+      }
+      // Sign error on det A
+      if (arraysMatch(nums, [7, -4, 25, -14])) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Ошибка только в знаке всех элементов! Проверьте знак определителя: det A = 3·4 − 2·5 = +2.',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback:
+          'Не совпало. Убедитесь, что умножали на A⁻¹ СПРАВА (X = B · A⁻¹), а не слева, и разделили на det A = 2.',
+      };
     }
 
     case 'rk-base-5': {
       const ok = arraysMatch(nums, [3, 4, 4, 6]);
-      return ok
-        ? {
-            isCorrect: true,
-            feedback: 'Верно! X = A⁻¹ · B = ((3, 4), (4, 6)).',
-          }
-        : {
-            isCorrect: false,
-            feedback:
-              'Не совпало. Проверьте знак det A = −1 и порядок умножения (A⁻¹ стоит СЛЕВА от B).',
-          };
+      if (ok) {
+        return {
+          isCorrect: true,
+          feedback: 'Верно! X = A⁻¹ · B = ((3, 4), (4, 6)).',
+        };
+      }
+      // Wrong-side multiplication: B * A^-1 = ((40, -23), (54, -31))
+      if (
+        arraysMatch(nums, [40, -23, 54, -31]) ||
+        arraysMatch(nums, [-40, 23, -54, 31])
+      ) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Ловушка некоммутативности матриц! В уравнении A · X = B матрица A стоит СЛЕВА от X, поэтому умножать на A⁻¹ нужно строго СЛЕВА: X = A⁻¹ · B, а вы умножили справа (B · A⁻¹).',
+        };
+      }
+      // Sign error on det A = -1
+      if (arraysMatch(nums, [-3, -4, -4, -6])) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Ошибка только в знаке! Определитель det A = 3·(−2) − (−1)·5 = −6 + 5 = −1 (вы забыли разделить на −1).',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback:
+          'Не совпало. Проверьте знак det A = −1 и порядок умножения (A⁻¹ стоит СЛЕВА от B).',
+      };
     }
 
     case 'rk-base-6': {
@@ -622,16 +708,32 @@ export function checkRkTaskAnswer(
 
     case 'rk-ticket-2': {
       const ok = arraysMatch(nums, [25, 36, 7, 10]);
-      return ok
-        ? {
-            isCorrect: true,
-            feedback: 'Верно! X = A⁻¹ · B = ((25, 36), (7, 10)).',
-          }
-        : {
-            isCorrect: false,
-            feedback:
-              'Не совпало. Проверьте A⁻¹ = ((4, 7), (1, 2)) (так как det A = 1) и умножение A⁻¹ слева на B.',
-          };
+      if (ok) {
+        return {
+          isCorrect: true,
+          feedback: 'Верно! X = A⁻¹ · B = ((25, 36), (7, 10)).',
+        };
+      }
+      // Wrong-side multiplication B * A^-1 = ((6, 11), (16, 29))
+      if (arraysMatch(nums, [6, 11, 16, 29])) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Ошибка стороны умножения! В уравнении A · X = B нужно умножать на A⁻¹ СЛЕВА (X = A⁻¹ · B), а вы вычислили B · A⁻¹.',
+        };
+      }
+      if (arraysMatch(nums, [-25, -36, -7, -10])) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Ошибка только в знаке! Проверьте: det A = 2·4 − (−7)·(−1) = 8 − 7 = +1.',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback:
+          'Не совпало. Проверьте A⁻¹ = ((4, 7), (1, 2)) (так как det A = 1) и умножение A⁻¹ слева на B.',
+      };
     }
 
     case 'rk-ticket-3': {
@@ -791,44 +893,108 @@ export function checkRkTaskAnswer(
 
     case 'matan-1-3': {
       const ok = nums.some((n) => approxEq(n, 0.5));
-      return ok
-        ? {isCorrect: true, feedback: 'Верно! tg x − sin x ~ x³/2, знаменатель ln(1+x³) ~ x³, предел равен 1/2.'}
-        : {
-            isCorrect: false,
-            feedback: 'Не совпало. Разложите tg x − sin x = sin x·(1 − cos x)/cos x ~ x³/2.',
-          };
+      if (ok) {
+        return {
+          isCorrect: true,
+          feedback:
+            'Верно! tg x − sin x ~ x³/2, знаменатель ln(1+x³) ~ x³, предел равен 1/2.',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback: diagnoseSingleNumericMistake(
+          nums,
+          0.5,
+          'Разложите tg x − sin x = sin x·(1 − cos x)/cos x ~ x³/2.',
+        ),
+      };
     }
 
     case 'matan-1-4': {
       const hasSymbolic =
         (norm.includes('e') && (norm.includes('2/pi') || norm.includes('2/π'))) ||
         nums.some((n) => approxEq(n, Math.exp(2 / Math.PI), 0.03));
-      return hasSymbolic
-        ? {isCorrect: true, feedback: 'Блестяще! После замены t = x − 1 получается e^(2/π).'}
-        : {
-            isCorrect: false,
-            feedback: 'Не совпало. Используйте замену t = x − 1 → 0 и формулу приведения tg(π/2 + πt/2) = −ctg(πt/2).',
-          };
+      if (hasSymbolic) {
+        return {
+          isCorrect: true,
+          feedback: 'Блестяще! После замены t = x − 1 получается e^(2/π).',
+        };
+      }
+      // Check if student entered the exponent 2/pi without base e
+      if (
+        !norm.includes('e') &&
+        (norm.includes('2/pi') ||
+          norm.includes('2/π') ||
+          nums.some((n) => approxEq(n, 2 / Math.PI, 0.03)))
+      ) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Почти! Вы абсолютно верно нашли предел показателя степени k = 2/π, но по второму замечательному пределу (1^∞) ответ равен экспоненте e^(2/π)!',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback:
+          'Не совпало. Используйте замену t = x − 1 → 0 и формулу приведения tg(π/2 + πt/2) = −ctg(πt/2).',
+      };
     }
 
     case 'matan-1-5': {
       const ok = nums.some((n) => approxEq(n, 8));
       return ok
-        ? {isCorrect: true, feedback: 'Верно! Отношение старших коэффициентов 2⁶ / 2³ = 8.'}
-        : {isCorrect: false, feedback: 'Не совпало. Вынесите x¹⁸: отношение старших коэффициентов равно 2⁶ / 2³.'};
+        ? {
+            isCorrect: true,
+            feedback: 'Верно! Отношение старших коэффициентов 2⁶ / 2³ = 8.',
+          }
+        : {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              8,
+              'Вынесите x¹⁸: отношение старших коэффициентов равно 2⁶ / 2³.',
+            ),
+          };
     }
 
     case 'matan-1-6': {
       const hasSymbolic =
-        (norm.includes('e') && (norm.includes('-2/9') || norm.includes('-0.22'))) ||
-        nums.some((n) => approxEq(n, Math.exp(-2 / 9), 0.02)) ||
-        nums.some((n) => approxEq(n, -2 / 9, 0.01));
-      return hasSymbolic
-        ? {isCorrect: true, feedback: 'Верно! Основание 1 − 4(1 − cos x)/cos x ~ 1 − 2x², показатель 1/(9x²) ⇒ e^(−2/9).'}
-        : {
-            isCorrect: false,
-            feedback: 'Не совпало. Выделите 1 в основании: 5 − 4/cos x = 1 − 4(1 − cos x)/cos x, затем 1 − cos x ~ x²/2.',
-          };
+        (norm.includes('e') &&
+          (norm.includes('-2/9') || norm.includes('-0.22'))) ||
+        nums.some((n) => approxEq(n, Math.exp(-2 / 9), 0.02));
+      if (hasSymbolic) {
+        return {
+          isCorrect: true,
+          feedback:
+            'Верно! Основание 1 − 4(1 − cos x)/cos x ~ 1 − 2x², показатель 1/(9x²) ⇒ e^(−2/9).',
+        };
+      }
+      if (!norm.includes('e') && nums.some((n) => approxEq(n, -2 / 9, 0.01))) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Вы верно нашли предел показателя степени k = −2/9, но для неопределённости 1^∞ ответ нужно записать с основанием экспоненты: e^(−2/9)!',
+        };
+      }
+      if (nums.some((n) => approxEq(n, 2 / 9, 0.01))) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Ошибка в знаке показателя и забыто основание e! В основании 5 − 4/cos x = 1 − 4(1 − cos x)/cos x стоит знак МИНУС, поэтому ответ e^(−2/9).',
+        };
+      }
+      if (nums.some((n) => approxEq(n, -4 / 9, 0.01))) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Вы забыли деление на 2! = 2 в эквивалентности 1 − cos x ~ x²/2 (получили −4/9 вместо −2/9) и основание экспоненты e^(−2/9)!',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback:
+          'Не совпало. Выделите 1 в основании: 5 − 4/cos x = 1 − 4(1 − cos x)/cos x, затем 1 − cos x ~ x²/2.',
+      };
     }
 
     case 'matan-1-7': {
@@ -836,12 +1002,21 @@ export function checkRkTaskAnswer(
       if (nums.some((n) => approxEq(n, 2.5)) && !ok) {
         return {
           isCorrect: false,
-          feedback: 'Ловушка Методички Ч.1! При x → −∞ имеем √(x²) = |x| = −x, поэтому ответ отрицательный: −5/2.',
+          feedback:
+            'Ловушка Методички Ч.1! При x → −∞ имеем √(x²) = |x| = −x, поэтому ответ отрицательный: −5/2.',
         };
       }
       return ok
-        ? {isCorrect: true, feedback: 'Точно! 10 / (−(2 + 2)) = −5/2 — знак модуля учтён верно.'}
-        : {isCorrect: false, feedback: 'Не совпало. Домножьте на сопряжённую сумму корней и вынесите |x| = −x из знаменателя.'};
+        ? {
+            isCorrect: true,
+            feedback:
+              'Точно! 10 / (−(2 + 2)) = −5/2 — знак модуля учтён верно.',
+          }
+        : {
+            isCorrect: false,
+            feedback:
+              'Не совпало. Домножьте на сопряжённую сумму корней и вынесите |x| = −x из знаменателя.',
+          };
     }
 
     case 'matan-1-8': {
@@ -849,19 +1024,54 @@ export function checkRkTaskAnswer(
       const hasSymbolic =
         (norm.includes('18') && (norm.includes('pi') || norm.includes('π'))) ||
         nums.some((n) => approxEq(n, 18 / piSq, 0.03));
-      return hasSymbolic
-        ? {isCorrect: true, feedback: 'Верно! После замены t = x − 1 получаем (3t)² / ((πt)²/2) = 18/π².'}
-        : {isCorrect: false, feedback: 'Сделайте замену t = x − 1: arcsin²(3t) ~ 9t², а 1 + cos(π + πt) = 1 − cos(πt) ~ π²t²/2.'};
+      if (hasSymbolic) {
+        return {
+          isCorrect: true,
+          feedback:
+            'Верно! После замены t = x − 1 получаем (3t)² / ((πt)²/2) = 18/π².',
+        };
+      }
+      if (
+        (norm.includes('9') && (norm.includes('pi') || norm.includes('π'))) ||
+        nums.some((n) => approxEq(n, 9 / piSq, 0.03))
+      ) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Ответ отличается ровно в 2 раза (9/π² вместо 18/π²)! Вы потеряли деление на 2 в знаменателе 1 − cos(πt) ~ (πt)²/2.',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback:
+          'Сделайте замену t = x − 1: arcsin²(3t) ~ 9t², а 1 + cos(π + πt) = 1 − cos(πt) ~ π²t²/2.',
+      };
     }
 
     case 'matan-1-9': {
       const hasSymbolic =
-        (norm.includes('e') && (norm.includes('4/3') || norm.includes('1.33'))) ||
-        nums.some((n) => approxEq(n, Math.exp(4 / 3), 0.04)) ||
-        nums.some((n) => approxEq(n, 4 / 3, 0.01));
-      return hasSymbolic
-        ? {isCorrect: true, feedback: 'Блестяще! После разложения x − 8 по разности кубов показатель стремится к 12/9 = 4/3 ⇒ e^(4/3).'}
-        : {isCorrect: false, feedback: 'Выделите 1 в основании ((x−8)/(x+1)) и разложите x − 8 = (∛x − 2)(∛(x²) + 2∛x + 4).'};
+        (norm.includes('e') &&
+          (norm.includes('4/3') || norm.includes('1.33'))) ||
+        nums.some((n) => approxEq(n, Math.exp(4 / 3), 0.04));
+      if (hasSymbolic) {
+        return {
+          isCorrect: true,
+          feedback:
+            'Блестяще! После разложения x − 8 по разности кубов показатель стремится к 12/9 = 4/3 ⇒ e^(4/3).',
+        };
+      }
+      if (!norm.includes('e') && nums.some((n) => approxEq(n, 4 / 3, 0.01))) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Вы верно нашли предел показателя степени k = 4/3, но в неопределённости 1^∞ ответ равен e^(4/3) (не забудьте основание e!).',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback:
+          'Выделите 1 в основании ((x−8)/(x+1)) и разложите x − 8 = (∛x − 2)(∛(x²) + 2∛x + 4).',
+      };
     }
 
     // ======================== МАТАН · КОМПЛЕКТ №2 (СРАВНЕНИЕ Б.М./Б.Б.) ========================
@@ -1048,31 +1258,64 @@ export function checkRkTaskAnswer(
       const ok = nums.some((n) => approxEq(n, 2));
       return ok
         ? {isCorrect: true, feedback: 'Верно! (x³/3) / (x³/6) = 2.'}
-        : {isCorrect: false, feedback: 'Разложите eˣ, e^(−x) и sin x до x³: (x³/3) / (x³/6) = 2.'};
+        : {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              2,
+              'Разложите eˣ, e^(−x) и sin x до x³: (x³/3) / (x³/6) = 2.',
+            ),
+          };
     }
 
     case 'matan-4-4': {
       const ok = nums.some((n) => approxEq(n, 1 / 3, 0.01));
       return ok
-        ? {isCorrect: true, feedback: 'Верно! Коэффициент при x³ равен 1/2 − 1/6 = 1/3.'}
-        : {isCorrect: false, feedback: 'Перемножьте (1 + x + x²/2) и (x − x³/6), собрав все слагаемые при x³.'};
+        ? {
+            isCorrect: true,
+            feedback: 'Верно! Коэффициент при x³ равен 1/2 − 1/6 = 1/3.',
+          }
+        : {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              1 / 3,
+              'Перемножьте (1 + x + x²/2) и (x − x³/6), собрав все слагаемые при x³.',
+            ),
+          };
     }
 
     case 'matan-4-5': {
       const compact = norm.replace(/\s+/g, '');
       const ok =
         arraysMatch(nums, [1, -1, 1, -1]) ||
-        (compact.includes('1-(x-1)+(x-1)^2-(x-1)^3') || compact.includes('1-t+t^2-t^3'));
+        compact.includes('1-(x-1)+(x-1)^2-(x-1)^3') ||
+        compact.includes('1-t+t^2-t^3');
       return ok
-        ? {isCorrect: true, feedback: 'Верно! 1/x = 1 − (x − 1) + (x − 1)² − (x − 1)³ + o((x − 1)³).'}
-        : {isCorrect: false, feedback: 'Сделайте замену t = x − 1 и разложите 1/(1 + t) = 1 − t + t² − t³ + o(t³).'};
+        ? {
+            isCorrect: true,
+            feedback:
+              'Верно! 1/x = 1 − (x − 1) + (x − 1)² − (x − 1)³ + o((x − 1)³).',
+          }
+        : {
+            isCorrect: false,
+            feedback:
+              'Сделайте замену t = x − 1 и разложите 1/(1 + t) = 1 − t + t² − t³ + o(t³).',
+          };
     }
 
     case 'matan-4-6': {
       const ok = nums.some((n) => approxEq(n, -1 / 12, 0.005));
       return ok
         ? {isCorrect: true, feedback: 'Точно! (1/24 − 1/8) = −2/24 = −1/12.'}
-        : {isCorrect: false, feedback: 'Разложите обе функции до x⁴: cos x имеет +x⁴/24, а e^(−x²/2) имеет +x⁴/8.'};
+        : {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              -1 / 12,
+              'Разложите обе функции до x⁴: cos x имеет +x⁴/24, а e^(−x²/2) имеет +x⁴/8.',
+            ),
+          };
     }
 
     // ======================== МАТАН · КОМПЛЕКТ №5 (ИССЛЕДОВАНИЕ ФУНКЦИЙ) ========================
@@ -1158,10 +1401,35 @@ export function checkRkTaskAnswer(
               expectedNums.filter((en) => nums.some((un) => approxEq(un, en, 0.05))).length >=
                 Math.min(2, expectedNums.length)));
 
-        if (symbolicHit || numericHit) {
+        // Check if expected answer is an exponential e^k (1^infty limit), and student entered k without 'e'
+        const expectsExpBase = /^e\^/.test(compactExpected);
+        if (
+          expectsExpBase &&
+          !norm.includes('e') &&
+          expectedNums.length === 1 &&
+          nums.some((un) => approxEq(un, expectedNums[0], 0.03))
+        ) {
+          return {
+            isCorrect: false,
+            feedback: `Вы верно нашли предел показателя степени k = ${expectedNums[0]}, но в неопределённости 1^∞ ответ равен экспоненте e^k (${ticketTask.expectedOutput})!`,
+          };
+        }
+
+        if (symbolicHit || (numericHit && (!expectsExpBase || norm.includes('e')))) {
           return {
             isCorrect: true,
             feedback: `Верно! Эталонный ответ билета ФН-12: ${ticketTask.expectedOutput}`,
+          };
+        }
+
+        if (expectedNums.length === 1) {
+          return {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              expectedNums[0],
+              `Подсказка по методу: ${ticketTask.algorithmSummary}`,
+            ),
           };
         }
         return {

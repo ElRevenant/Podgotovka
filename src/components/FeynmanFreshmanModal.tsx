@@ -170,6 +170,53 @@ export function FeynmanFreshmanModal({
     }
   };
 
+  const isVerbatimTextbookCopy = (studentText: string): boolean => {
+    const cleanText = studentText
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .replace(/[^a-zа-я0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const studentTokens = cleanText.split(' ').filter((w) => w.length >= 3);
+    if (studentTokens.length < 4) return false;
+
+    const hasSimpleAnalogyMarker =
+      /(?:например|представь|простыми словами|на пальцах|допустим|грубо говоря|по сути если|как коробк|как стрелк)/i.test(
+        cleanText,
+      );
+    if (hasSimpleAnalogyMarker) return false;
+
+    const referenceTexts = [card.keyThesis, ...(card.answerPoints ?? [])];
+    for (const ref of referenceTexts) {
+      const cleanRef = (ref || '')
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/[^a-zа-я0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleanRef) continue;
+      const refTokens = new Set(
+        cleanRef.split(' ').filter((w) => w.length >= 3),
+      );
+      if (refTokens.size === 0) continue;
+
+      let exactTokenMatches = 0;
+      for (const tok of studentTokens) {
+        if (refTokens.has(tok) || cleanRef.includes(tok)) {
+          exactTokenMatches++;
+        }
+      }
+      const overlapRatio = exactTokenMatches / studentTokens.length;
+      if (overlapRatio > 0.75 && cleanRef.includes(studentTokens.slice(0, 3).join(' '))) {
+        return true;
+      }
+      if (overlapRatio > 0.82 && studentTokens.length <= refTokens.size + 2) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   const applyLocalFeynmanTurn = (
     nextMessages: FeynmanMessage[],
     finishNow: boolean,
@@ -178,19 +225,36 @@ export function FeynmanFreshmanModal({
       .filter((m) => m.role === 'teacher')
       .map((m) => m.text);
     const step = teacherReplies.length;
+    const latestReply = teacherReplies[teacherReplies.length - 1] ?? '';
     const combined = teacherReplies.join(' ');
     const localEval = evaluateStudentAnswer(card, combined);
-    const shouldFinish = finishNow || step >= 3;
+    const latestEval = evaluateStudentAnswer(card, latestReply);
+    const verbatimCopy = !finishNow && isVerbatimTextbookCopy(latestReply);
+    const shouldFinish = finishNow || (step >= 3 && !verbatimCopy);
 
     const points = card.answerPoints ?? [];
     let nextPct = Math.min(
       100,
-      Math.max(understandingPct + 34, localEval.scorePct),
+      Math.max(understandingPct + 28, localEval.scorePct),
     );
     let replyText = '';
     let nextMood = 'Начинает доходить';
+    let jargonDetected = false;
 
-    if (shouldFinish) {
+    if (verbatimCopy) {
+      jargonDetected = true;
+      nextPct = Math.min(understandingPct + 8, 45);
+      nextMood = 'Слишком сухо по учебнику';
+      replyText = `Стоп-стоп, ты мне сейчас почти слово в слово (>75%) процитировал сухой штамп из конспекта! 😅 Так я на пересдаче засыплюсь на первом же вопросе «что это значит». Перескажи эту же мысль СВОИМИ словами и приведи простой пример!`;
+    } else if (
+      !shouldFinish &&
+      latestEval.detectedMistakes &&
+      latestEval.detectedMistakes.length > 0
+    ) {
+      nextPct = Math.min(understandingPct, 35);
+      nextMood = 'Запутался в противоречии';
+      replyText = `Погоди, но в конспекте же написано иначе! ${latestEval.detectedMistakes[0]} Объясни, как тут всё-таки правильно?`;
+    } else if (shouldFinish) {
       nextPct = Math.max(localEval.scorePct, Math.min(100, understandingPct + 25));
       nextMood =
         nextPct >= 80
@@ -208,7 +272,7 @@ export function FeynmanFreshmanModal({
         points[1] ||
         points[0] ||
         card.keyThesis;
-      replyText = `Ага, базовая мысль понятна! А можешь на пальцах объяснить второй шаг — как именно работает «${point2}»?`;
+      replyText = `Ага, базовая мысль понятна! А можешь на пальцах объяснить следующий шаг — как именно работает «${point2}»?`;
       nextMood = 'Начинает доходить';
     } else {
       const trap =
@@ -223,7 +287,7 @@ export function FeynmanFreshmanModal({
     const freshmanMsg: FeynmanMessage = {
       role: 'freshman',
       text: replyText,
-      jargonAlert: false,
+      jargonAlert: jargonDetected,
     };
     setMessages((prev) => [...prev, freshmanMsg]);
     setUnderstandingPct(nextPct);

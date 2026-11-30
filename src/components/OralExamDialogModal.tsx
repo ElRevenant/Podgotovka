@@ -141,26 +141,64 @@ export function OralExamDialogModal({
       .filter((t) => t.role === 'student')
       .map((t) => t.text);
     const turnCount = studentAnswers.length;
+    const latestTurnText = studentAnswers[studentAnswers.length - 1] ?? '';
     const combinedAnswer = studentAnswers.join(' ');
     const localEval = evaluateStudentAnswer(card, combinedAnswer);
+    const latestEval = evaluateStudentAnswer(card, latestTurnText);
     const shouldFinish = finishNow || turnCount >= 3;
+
+    const rubricSummary = localEval.rubric
+      ? `Рубрика ответа — Определение: ${localEval.rubric.definitionPct}% · Доказательство/Формула: ${localEval.rubric.proofAndFormulaPct}% · Условия/Ловушки: ${localEval.rubric.edgeCasesPct}%.`
+      : '';
 
     if (shouldFinish) {
       const scorePct = localEval.scorePct;
-      const examGrade =
-        scorePct >= 82 ? 5 : scorePct >= 62 ? 4 : scorePct >= 38 ? 3 : 2;
+      const hasMistake =
+        (localEval.detectedMistakes?.length ?? 0) > 0 &&
+        (latestEval.detectedMistakes?.length ?? 0) > 0;
+      const examGrade = hasMistake
+        ? Math.min(3, scorePct >= 30 ? 3 : 2)
+        : scorePct >= 80
+          ? 5
+          : scorePct >= 60
+            ? 4
+            : scorePct >= 36
+              ? 3
+              : 2;
       return {
         isFinished: true,
         professorMessage: `${localEval.verdictTitle}. ${localEval.verdictDetail}`,
         examGrade,
         scorePct,
         recommendedGrade: localEval.recommendedGrade,
-        feedbackSummary:
+        feedbackSummary: [
+          rubricSummary,
           localEval.missedKeywords.length > 0
-            ? `Обратите внимание на тезисы: ${localEval.missedKeywords.join(' · ')}. ${card.examTip ? `Ловушка экзамена: ${card.examTip}` : ''}`
-            : `Все ключевые тезисы раскрыты верно! ${card.examTip ? `Помните про нюанс: ${card.examTip}` : ''}`,
+            ? `Что стоит дошлифовать: ${localEval.missedKeywords.join(' · ')}.`
+            : 'Все ключевые тезисы и шаги доказательства раскрыты верно!',
+          card.examTip ? `Нюанс билета: ${card.examTip}` : '',
+        ]
+          .filter(Boolean)
+          .join(' '),
       };
     }
+
+    // If the student just made a factual contradiction / fell into an exam trap, immediately challenge it!
+    if (latestEval.detectedMistakes && latestEval.detectedMistakes.length > 0) {
+      return {
+        isFinished: false,
+        professorMessage: `Стоп, вот здесь опасная неточность! ${latestEval.detectedMistakes[0]} Сформулируйте, пожалуйста, как звучит строгое условие без этой ошибки?`,
+        examGrade: null,
+        scorePct: localEval.scorePct,
+        recommendedGrade: localEval.recommendedGrade,
+        feedbackSummary: '',
+      };
+    }
+
+    const praisedClause =
+      localEval.matchedKeywords.length > 0
+        ? `Засчитываю тезис: «${localEval.matchedKeywords.slice(0, 2).join('», «')}» (полнота: ${localEval.scorePct}%).`
+        : `Начало положено (текущая полнота: ${localEval.scorePct}%).`;
 
     const points = card.answerPoints ?? [];
     if (turnCount === 1) {
@@ -171,7 +209,7 @@ export function OralExamDialogModal({
         card.keyThesis;
       return {
         isFinished: false,
-        professorMessage: `Хорошо, начало понятное (текущая полнота: ${localEval.scorePct}%). А теперь уточните второй шаг: как именно формулируется и работает тезис «${targetPoint}»?`,
+        professorMessage: `${praisedClause} Теперь шаг 2: раскройте пропущенный пункт — как строго формулируется и доказывается «${targetPoint}»?`,
         examGrade: null,
         scorePct: localEval.scorePct,
         recommendedGrade: localEval.recommendedGrade,
@@ -186,7 +224,7 @@ export function OralExamDialogModal({
       card.keyThesis;
     return {
       isFinished: false,
-      professorMessage: `Принято! И финальный вопрос на засыпку (3-й шаг): на защите часто проверяют нюанс — «${trapOrLastPoint}». Поясните своими словами, почему это важно и что будет, если это условие нарушить?`,
+      professorMessage: `${praisedClause} И финальный вопрос экзаменатора на засыпку (шаг 3 из 3): на защите билета проверяют ловушку — «${trapOrLastPoint}». Поясните своими словами, почему это условие необходимо и что нарушится без него?`,
       examGrade: null,
       scorePct: localEval.scorePct,
       recommendedGrade: localEval.recommendedGrade,

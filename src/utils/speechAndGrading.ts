@@ -585,6 +585,12 @@ export async function startHybridVoiceRecording(
   return {stop};
 }
 
+export interface AnswerRubricBreakdown {
+  definitionPct: number;
+  proofAndFormulaPct: number;
+  edgeCasesPct: number;
+}
+
 export interface AnswerEvaluationResult {
   scorePct: number;
   recommendedGrade: RecallGrade;
@@ -592,6 +598,8 @@ export interface AnswerEvaluationResult {
   verdictDetail: string;
   matchedKeywords: string[];
   missedKeywords: string[];
+  detectedMistakes?: string[];
+  rubric?: AnswerRubricBreakdown;
   followUpQuestion?: string;
   evaluatedBy?: 'professor-ai' | 'local-fallback';
 }
@@ -1148,14 +1156,463 @@ function extractMeaningfulWords(text: string): string[] {
 }
 
 /**
- * Local human-toned fallback evaluator (used if backend API is unreachable or in Autonomous Mode).
- * Understands synonyms, intuitive mathematical paraphrases, and concise accurate definitions.
+ * Two-Way Math Formula ↔ Spoken Russian Canonicalizer.
+ * Converts symbolic / LaTeX formulas and spoken microphone transcripts into unified semantic tokens
+ * so a student can write `det A != 0` or say «определитель не равен нулю» and match identically.
+ */
+export function canonicalizeMathAndSpeech(rawText: string): string {
+  const lower = (rawText || '')
+    .toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/−|–|—/g, '-');
+
+  const extras: string[] = [];
+
+  // 1. det A != 0 <-> определитель не равен нулю <-> невырожденная
+  if (
+    /(?:\\det|det|\|a\|)\s*[a-zа-я0-9_()]*\s*(?:!=|!==|\\neq|\\ne|≠|<>)\s*0/i.test(
+      lower,
+    ) ||
+    /(?:определител[а-я]*|детерминант[а-я]*|delta|дельта)\s+(?:матриц[а-я]*\s+)?(?:не\s+рав[а-я]+\s+(?:нулю|0)|отличен\s+от\s+нуля|!= ?0)/i.test(
+      lower,
+    ) ||
+    /невырожденн[а-я]+/i.test(lower)
+  ) {
+    extras.push(
+      'canon_det_nonzero определитель не равен нулю матрица невырожденная обратима',
+    );
+  }
+
+  // 2. det A = 0 <-> определитель равен нулю <-> вырожденная
+  if (
+    /(?:\\det|det|\|a\|)\s*[a-zа-я0-9_()]*\s*=\s*0(?![0-9])/i.test(lower) ||
+    /(?:определител[а-я]*|детерминант[а-я]*)\s+(?:матриц[а-я]*\s+)?рав[а-я]+\s+(?:нулю|0)/i.test(
+      lower,
+    ) ||
+    /(?:^|\s)вырожденн[а-я]+/i.test(lower)
+  ) {
+    extras.push('canon_det_zero определитель равен нулю матрица вырожденная');
+  }
+
+  // 3. rang A = rang(A|b) <-> теорема Кронекера-Капелли (ранг основной равен рангу расширенной)
+  if (
+    /(?:rang|rank|rg|\\operatorname\{rang\})\s*\(?a\)?\s*=\s*(?:rang|rank|rg|\\operatorname\{rang\})\s*(?:\(a\s*\|\s*b\)|\\tilde\{?a\}?|a\s*расш)/i.test(
+      lower,
+    ) ||
+    /ранг[а-я]*\s+(?:основн[а-я]*\s+)?(?:матриц[а-я]*\s+)?рав[а-я]+\s+ранг[а-я]*\s+расширенн[а-я]*/i.test(
+      lower,
+    ) ||
+    /ранг[а-я]*\s+основн[а-я]*\s+и\s+расширенн[а-я]*\s+(?:матриц[а-я]*\s+)?(?:равн[а-я]*|совпада[а-я]*)/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_kronecker_capelli ранг основной матрицы равен рангу расширенной матрицы система совместна кронекера капелли',
+    );
+  }
+
+  // 4. n - r / n - rg A <-> размерность ФСР (число неизвестных минус ранг)
+  if (
+    /\bn\s*-\s*(?:r|rg\s*a|rang\s*a|rank\s*a)\b/i.test(lower) ||
+    /(?:числ[а-я]*\s+(?:неизвестн[а-я]*|переменн[а-я]*)\s+минус\s+ранг|эн\s+минус\s+эр|n\s+минус\s+r)/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_fsr_dim число неизвестных минус ранг матрицы свободных переменных фср фундаментальная система решений',
+    );
+  }
+
+  // 5. (AB)^-1 = B^-1 A^-1 and (AB)^T = B^T A^T <-> обратный порядок сомножителей
+  if (
+    /\(\s*a\s*b\s*\)\s*(?:\^\{?-1\}?)\s*=\s*b\s*\^\{?-1\}?\s*(?:\\cdot|\*)?\s*a\s*\^\{?-1\}?/i.test(
+      lower,
+    ) ||
+    /обратн[а-я]*\s+(?:матриц[а-я]*\s+)?(?:к\s+произведени[а-я]*|произведени[а-я]*)\s+[a-zа-я\s]*в\s+обратном\s+порядке/i.test(
+      lower,
+    ) ||
+    /бэ\s+в\s+минус\s+первой\s+(?:умножить\s+на\s+)?а\s+в\s+минус\s+первой/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_inv_reverse произведение обратных матриц в обратном порядке',
+    );
+  }
+
+  if (
+    /\(\s*a\s*b\s*\)\s*(?:\^\{?t\}?)\s*=\s*b\s*\^\{?t\}?\s*(?:\\cdot|\*)?\s*a\s*\^\{?t\}?/i.test(
+      lower,
+    ) ||
+    /транспонирован[а-я]*\s+[a-zа-я\s]*в\s+обратном\s+порядке/i.test(lower)
+  ) {
+    extras.push(
+      'canon_transpose_reverse произведение транспонированных матриц в обратном порядке',
+    );
+  }
+
+  // 6. Remarkable limits & Taylor / Maclaurin asymptotic equivalences
+  if (
+    /(?:\\sin|sin)\s*x\s*(?:~|\\sim|≈|=)\s*x/i.test(lower) ||
+    /(?:\\sin|sin)\s*x\s*\/\s*x\s*(?:->|\\to|=)\s*1/i.test(lower) ||
+    /синус\s+(?:икс\s+)?(?:эквивалент[а-я]*|разделить\s+на)\s+икс/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_sin_equiv синус эквивалентен икс первый замечательный предел отношение синуса к аргументу равно единице',
+    );
+  }
+
+  if (
+    /1\s*-\s*(?:\\cos|cos)\s*x\s*(?:~|\\sim|≈|=)\s*(?:x\^2\s*\/\s*2|\\frac\{x\^2\}\{2\})/i.test(
+      lower,
+    ) ||
+    /(?:единиц[а-я]*|один)\s+минус\s+косинус[а-я\s]*икс\s+(?:в\s+квадрате|квадрат)\s+(?:пополам|делить\s+на\s+два|на\s+2)/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_cos_equiv один минус косинус эквивалентен икс квадрат пополам',
+    );
+  }
+
+  if (
+    /\(\s*1\s*\+\s*(?:1\s*\/\s*[xn]|[xn])\s*\)\s*\^\{?(?:[xn]|1\s*\/\s*[xn])\}?/i.test(
+      lower,
+    ) ||
+    /один\s+плюс\s+(?:одна\s+иксовая|икс)\s+в\s+степени\s+(?:икс|одна\s+иксовая)/i.test(
+      lower,
+    ) ||
+    /неопределенност[а-я]*\s+(?:вида\s+)?(?:1|единиц[а-я]*)\s+в\s+степени\s+бесконечност/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_second_remarkable второй замечательный предел число е экспонента единица в степени бесконечность',
+    );
+  }
+
+  // 7. Cauchy epsilon-delta definition of limit & punctured neighborhood
+  if (
+    /(?:\\forall|∀|для\s+любого|для\s+каждого)\s*(?:\\varepsilon|\\epsilon|ε|эпсилон)\s*(?:>\s*0|больше\s+нуля)/i.test(
+      lower,
+    ) ||
+    /(?:\\exists|∃|существует|найдется)\s*(?:\\delta|δ|дельта)\s*(?:>\s*0|больше\s+нуля)/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_eps_delta для любого эпсилон больше нуля существует дельта больше нуля определение предела по коши',
+    );
+  }
+
+  if (
+    /0\s*<\s*\|x\s*-\s*x_?0\|\s*<\s*(?:\\delta|δ|delta)/i.test(lower) ||
+    /проколот[а-я]*\s+(?:дельта\s+)?окрестност[а-я]*/i.test(lower) ||
+    /модул[а-я]*\s+икс\s+минус\s+икс\s+ноль\s+меньше\s+дельта\s+и\s+больше\s+нуля/i.test(
+      lower,
+    )
+  ) {
+    extras.push(
+      'canon_punctured_nbhd проколотая дельта окрестность точки модуль разности строго больше нуля и меньше дельта',
+    );
+  }
+
+  // 8. Derivative Fermat condition f'(x0) = 0 & Peano o(x^n)
+  if (
+    /f'\s*\(\s*x_?0?\s*\)\s*=\s*0/i.test(lower) ||
+    /производн[а-я]*\s+(?:в\s+точке\s+)?равн[а-я]*\s+(?:нулю|0)/i.test(lower)
+  ) {
+    extras.push(
+      'canon_deriv_zero производная в точке равна нулю стационарная точка необходимое условие экстремума ферма',
+    );
+  }
+
+  if (
+    /\bo\s*\(\s*(?:\(x\s*-\s*x_?0\)|x)\s*\^\{?[0-9n]+\}?\s*\)/i.test(lower) ||
+    /о\s+мало[а-я]*\s+от\s+икс/i.test(lower)
+  ) {
+    extras.push(
+      'canon_peano_o о малое от степени остаточный член в форме пеано',
+    );
+  }
+
+  return `${lower} ${extras.join(' ')}`.trim();
+}
+
+interface ExamTrapContradictionRule {
+  id: string;
+  cardSignals: string[];
+  contradictionPatterns: RegExp[];
+  explanation: string;
+}
+
+/**
+ * Dictionary of critical exam misconceptions across Матан, Ангем РК 2, and АИП C/C++.
+ * If a student falls into one of these traps, `good`/`easy` grades are blocked and the exact mistake is explained.
+ */
+const EXAM_TRAP_CONTRADICTIONS: ExamTrapContradictionRule[] = [
+  // ==================== МАТАН ====================
+  {
+    id: 'matan_continuity_implies_diff',
+    cardSignals: ['дифференцируем', 'непрерывн', 'производн'],
+    contradictionPatterns: [
+      /из\s+непрерывност[а-я]*\s+следует\s+дифференцируемост/i,
+      /(?:любая|каждая|всякая)\s+непрерывн[а-я]+\s+функци[а-я]*\s+(?:является\s+)?дифференцируем/i,
+      /если\s+(?:функция\s+)?непрерывн[а-я]+[,]?\s+то\s+(?:она\s+)?(?:обязательно\s+|всегда\s+)?(?:дифференцируем|имеет\s+производн)/i,
+    ],
+    explanation:
+      'Грубая ловушка Матана: из дифференцируемости следует непрерывность, но НЕ наоборот! Контрпример: функция y = |x| непрерывна в точке x = 0, но производной в ней не имеет.',
+  },
+  {
+    id: 'matan_equiv_in_sum',
+    cardSignals: ['эквивалентн', 'замен', 'бесконечно мал'],
+    contradictionPatterns: [
+      /(?:в|при)\s+(?:алгебраической\s+)?(?:сумм[а-я]+|разност[а-я]+|сложени[а-я]+|вычитани[а-я]+)\s+(?:всегда\s+|можно\s+|разрешено\s+)замен[а-я]+\s+(?:на\s+)?эквивалентн/i,
+      /эквивалентн[а-я]+\s+можно\s+(?:подставлять|применять|заменять)\s+в\s+(?:любой\s+)?(?:сумм[а-я]+|разност[а-я]+)/i,
+    ],
+    explanation:
+      'Классическая ошибка на экзамене: заменять бесконечно малые на эквивалентные под знаком предела безопасно ТОЛЬКО в произведении и частном! В сумме или разности при взаимном уничтожении главных членов (например, sin x − tg x) такая замена даёт неверный ответ.',
+  },
+  {
+    id: 'matan_fermat_sufficient',
+    cardSignals: ['ферма', 'экстремум', 'стационарн', 'достаточн'],
+    contradictionPatterns: [
+      /(?:равенство\s+производной\s+нулю|f'\s*\(?x_?0?\)?\s*=\s*0)\s+(?:—\s*|это\s+)?достаточн[а-я]+\s+услови[а-я]+\s+экстремум/i,
+      /если\s+производн[а-я]+\s+равн[а-я]+\s+(?:нулю|0)[,]?\s+то\s+(?:это\s+)?(?:всегда|обязательно|точно)\s+экстремум/i,
+    ],
+    explanation:
+      'Ловушка теоремы Ферма: равенство f′(x₀) = 0 — это только НЕОБХОДИМОЕ, но не достаточное условие экстремума (контрпример: у функции y = x³ в точке x = 0 производная равна 0, но экстремума там нет — это точка перегиба).',
+  },
+  {
+    id: 'matan_bounded_converges',
+    cardSignals: ['ограниченн', 'сходящ', 'последовательност'],
+    contradictionPatterns: [
+      /(?:любая|каждая|всякая)\s+ограниченн[а-я]+\s+последовательност[а-я]*\s+(?:всегда\s+|обязательно\s+)?сходитс/i,
+      /из\s+ограниченност[а-я]*\s+(?:последовательност[а-я]*\s+)?следует\s+сходимост/i,
+    ],
+    explanation:
+      'Ловушка теории пределов: всякая сходящаяся последовательность ограничена, но обратное НЕВЕРНО! Например, последовательность xₙ = (−1)ⁿ ограничена, но предела не имеет (для сходимости нужна ещё монотонность по Вейерштрассу).',
+  },
+  {
+    id: 'matan_discontinuity_first_kind_infinite',
+    cardSignals: ['разрыв', 'первого рода', '1 го рода', 'устраним'],
+    contradictionPatterns: [
+      /(?:разрыв[а-я]*\s+(?:первого|1(?:-го)?)\s+рода|устраним[а-я]+\s+разрыв)[a-zа-я\s,]*предел[а-я]*\s+рав[а-я]+\s+бесконечност/i,
+      /если\s+(?:один\s+из\s+)?предел[а-я]*\s+бесконеч[а-я]+[,]?\s+то\s+это\s+(?:устраним[а-я]+|разрыв\s+(?:первого|1)\s+рода)/i,
+    ],
+    explanation:
+      'Ошибка в классификации точек разрыва: для разрыва I рода (включая устранимый) ОБА односторонних предела обязаны существовать и быть КОНЕЧНЫМИ. Если хотя бы один предел бесконечен или не существует — это разрыв II рода.',
+  },
+  {
+    id: 'matan_lhopital_any_limit',
+    cardSignals: ['лопитал', 'неопределенност'],
+    contradictionPatterns: [
+      /правил[а-я]*\s+лопитал[а-я]*\s+можно\s+примен[а-я]+\s+без\s+неопределенност/i,
+      /лопитал[а-я]*\s+работает\s+для\s+любых\s+пределов\s+дробей/i,
+    ],
+    explanation:
+      'Ловушка правила Лопиталя — Бернулли: дифференцировать числитель и знаменатель можно ТОЛЬКО при наличии неопределённости вида 0/0 или ∞/∞.',
+  },
+
+  // ==================== АНГЕМ И ЛИНАЛ (РК 2) ====================
+  {
+    id: 'rk_matrix_mult_commutative',
+    cardSignals: ['умножен', 'произведен', 'матриц', 'коммутатив'],
+    contradictionPatterns: [
+      /умножени[а-я]*\s+матриц\s+коммутативн/i,
+      /матриц[а-я]*\s+(?:при\s+умножении\s+)?(?:всегда\s+)?можно\s+переставлят/i,
+      /\ba\s*b\s*=\s*b\s*a\s+для\s+любых\s+матриц/i,
+    ],
+    explanation:
+      'Критический капкан линейной алгебры: умножение матриц в общем случае НЕ коммутативно (AB ≠ BA)! Порядок сомножителей при матричных уравнениях AX = B и XA = B строго фиксирован.',
+  },
+  {
+    id: 'rk_inverse_or_transpose_direct_order',
+    cardSignals: ['обратн', 'транспонирован', 'произведен', 'матриц'],
+    contradictionPatterns: [
+      /\(\s*a\s*b\s*\)\s*\^\{?-1\}?\s*=\s*a\s*\^\{?-1\}?\s*(?:\\cdot|\*)?\s*b\s*\^\{?-1\}?/i,
+      /\(\s*a\s*b\s*\)\s*\^\{?t\}?\s*=\s*a\s*\^\{?t\}?\s*(?:\\cdot|\*)?\s*b\s*\^\{?t\}?/i,
+      /(?:обратн[а-я]+|транспонирован[а-я]+)\s+к\s+произведени[а-я]+\s+равн[а-я]+\s+произведени[а-я]+\s+в\s+(?:том\s+же|прямом)\s+порядке/i,
+    ],
+    explanation:
+      'Ошибка в порядке сомножителей: при обращении или транспонировании произведения матриц порядок меняется на ОБРАТНЫЙ: (AB)⁻¹ = B⁻¹A⁻¹ и (AB)ᵀ = BᵀAᵀ.',
+  },
+  {
+    id: 'rk_singular_matrix_invertible',
+    cardSignals: ['обратн', 'вырожденн', 'невырожденн', 'определител'],
+    contradictionPatterns: [
+      /вырожденн[а-я]+\s+матриц[а-я]*\s+имеет\s+обратн/i,
+      /обратн[а-я]+\s+матриц[а-я]*\s+существует\s+(?:если|при|когда)\s+(?:определител[а-я]*\s+рав[а-я]+\s+(?:нулю|0)|det\s*a\s*=\s*0)/i,
+    ],
+    explanation:
+      'Фундаментальная ошибка: обратная матрица A⁻¹ существует тогда и только тогда, когда матрица НЕвырождена (det A ≠ 0). При det A = 0 обратной матрицы не существует!',
+  },
+  {
+    id: 'rk_kronecker_capelli_unequal_ranks',
+    cardSignals: ['кронекер', 'капелл', 'совместн', 'ранг'],
+    contradictionPatterns: [
+      /систем[а-я]*\s+совместн[а-я]+[,]?\s+если\s+ранг[а-я]*\s+(?:основной\s+и\s+расширенной\s+)?не\s+равн/i,
+      /ранг\s+основн[а-я]*\s+(?:меньше|больше|не\s+равен)\s+ранг[а-я]*\s+расширенн[а-я]*[a-zа-я\s,—-]*систем[а-я]*\s+совместн/i,
+    ],
+    explanation:
+      'Ошибка в теореме Кронекера — Капелли: СЛАУ совместна (имеет хотя бы одно решение) тогда и только тогда, когда ранг основной матрицы РАВЕН рангу расширенной: rang A = rang(A|b).',
+  },
+  {
+    id: 'rk_dot_vs_cross_product_type',
+    cardSignals: ['скалярн', 'векторн', 'смешанн', 'произведен'],
+    contradictionPatterns: [
+      /скалярн[а-я]+\s+произведени[а-я]*\s+(?:—\s*|это\s+)?вектор/i,
+      /векторн[а-я]+\s+произведени[а-я]*\s+(?:—\s*|это\s+|равно\s+)?(?:числ[а-я]+|скаляр)/i,
+      /ортогональн[а-я]+[a-zа-я\s,]*если\s+векторн[а-я]+\s+произведени[а-я]*\s+равн[а-я]+\s+(?:нулю|0)/i,
+      /коллинеарн[а-я]+[a-zа-я\s,]*если\s+скалярн[а-я]+\s+произведени[а-я]*\s+равн[а-я]+\s+(?:нулю|0)/i,
+    ],
+    explanation:
+      'Путаница между скалярным и векторным произведением: скалярное произведение (a, b) даёт ЧИСЛО и равно 0 при ортогональности (a ⊥ b), а векторное [a, b] даёт ВЕКТОР и равно нулевому вектору при коллинеарности (a ∥ b).',
+  },
+
+  // ==================== АИП C / C++ ====================
+  {
+    id: 'aip_array_one_indexed',
+    cardSignals: ['массив', 'индекс'],
+    contradictionPatterns: [
+      /индексац[а-я]*\s+(?:массив[а-я]*\s+)?(?:в\s+c(?:\+\+)?\s+)?начинается\s+с\s+(?:1|единиц)/i,
+      /первый\s+элемент\s+массива\s+имеет\s+индекс\s+1/i,
+    ],
+    explanation:
+      'В языках C и C++ индексация массивов всегда начинается с НУЛЯ: допустимые индексы от 0 до N − 1. Обращение к a[N] — это выход за границы массива (Undefined Behavior).',
+  },
+  {
+    id: 'aip_malloc_calls_constructor',
+    cardSignals: ['malloc', 'free', 'new', 'delete', 'конструктор', 'деструктор'],
+    contradictionPatterns: [
+      /malloc\s+вызывает\s+конструктор/i,
+      /free\s+вызывает\s+деструктор/i,
+      /new\s+не\s+вызывает\s+конструктор/i,
+    ],
+    explanation:
+      'Ловушка по динамической памяти C/C++: функции C malloc() и free() работают только с «сырыми» байтами и НЕ вызывают конструкторы/деструкторы! Конструктор и деструктор вызываются только операторами C++ new и delete.',
+  },
+  {
+    id: 'aip_return_local_pointer',
+    cardSignals: ['указател', 'ссылк', 'локальн', 'стек', 'возврат'],
+    contradictionPatterns: [
+      /безопасно\s+возвращать\s+(?:указатель|ссылку)\s+на\s+локальн[а-я]+\s+переменн/i,
+      /локальн[а-я]+\s+(?:автоматическ[а-я]+\s+)?переменн[а-я]+\s+(?:на\s+стеке\s+)?сохраняется\s+после\s+(?:выхода|завершения)\s+функци/i,
+    ],
+    explanation:
+      'Критическая ошибка памяти C/C++: локальные (автоматические) переменные размещаются в стековом фрейме и уничтожаются при выходе из функции. Возврат указателя или ссылки на них создаёт висячий указатель (Dangling Pointer / Undefined Behavior).',
+  },
+  {
+    id: 'aip_no_virtual_destructor_needed',
+    cardSignals: ['виртуальн', 'деструктор', 'полиморфизм', 'наследован'],
+    contradictionPatterns: [
+      /виртуальн[а-я]+\s+деструктор\s+не\s+(?:нужен|обязателен|требуется)\s+при\s+удалени[а-я]*\s+через\s+указатель\s+на\s+базов/i,
+      /без\s+virtual\s+вызовется\s+деструктор\s+производного\s+класса\s+через\s+базовый\s+указатель/i,
+    ],
+    explanation:
+      'Ловушка ООП C++: если удалять объект производного класса через указатель на базовый класс (delete basePtr), а деструктор базового класса НЕ объявлен virtual, вызовется только базовый деструктор — произойдёт утечка ресурсов наследника и Undefined Behavior.',
+  },
+  {
+    id: 'aip_private_accessible_in_derived',
+    cardSignals: ['private', 'protected', 'public', 'инкапсуляц', 'наследован'],
+    contradictionPatterns: [
+      /private\s+(?:поля|члены|методы)\s+доступны\s+(?:напрямую\s+)?в\s+(?:классе[- ]наследнике|производном\s+классе)/i,
+      /к\s+private\s+можно\s+обращаться\s+снаружи\s+класса\s+без\s+friend/i,
+    ],
+    explanation:
+      'Ошибка спецификаторов доступа C++: члены private недоступны даже в классах-наследниках (кроме дружественных friend-функций/классов). Для доступа в производном классе используется спецификатор protected.',
+  },
+];
+
+/**
+ * Checks the student's answer for explicit exam-trap misconceptions and inverted negation polarity
+ * on critical affirmative statements from the reference card.
+ */
+function detectExamContradictions(
+  card: TheoryCard,
+  userAnswer: string,
+): string[] {
+  const detected: string[] = [];
+  const rawLower = (userAnswer || '').toLowerCase().replace(/ё/g, 'е');
+  const cardContext = normalizeWord(
+    `${card.question} ${card.keyThesis} ${card.answerPoints.join(' ')} ${card.examTip ?? ''}`,
+  );
+
+  // 1. Check curated exam trap dictionary
+  for (const rule of EXAM_TRAP_CONTRADICTIONS) {
+    const relevantToCard = rule.cardSignals.some((sig) =>
+      cardContext.includes(normalizeWord(sig)),
+    );
+    if (!relevantToCard) continue;
+
+    if (rule.contradictionPatterns.some((rx) => rx.test(rawLower))) {
+      detected.push(rule.explanation);
+    }
+  }
+
+  // 2. General negation polarity inversion detector on key affirmative properties
+  const polarityChecks: {
+    cardMustContain: RegExp;
+    cardMustNotContain: RegExp;
+    studentForbiddenNegation: RegExp;
+    message: string;
+  }[] = [
+    {
+      cardMustContain: /непрерывн[а-я]+\s+на\s+отрезке/i,
+      cardMustNotContain: /не\s+обязана\s+быть\s+непрерывн/i,
+      studentForbiddenNegation:
+        /(?:не\s+обязательно|не\s+требуется|не\s+нужна|без)\s+непрерывност/i,
+      message:
+        'Нарушено условие теоремы: здесь непрерывность функции на отрезке [a, b] является обязательным условием (если его отбросить, теорема перестаёт выполняться).',
+    },
+    {
+      cardMustContain: /дифференцируем[а-я]+\s+на\s+интервале/i,
+      cardMustNotContain: /не\s+дифференцируем/i,
+      studentForbiddenNegation:
+        /(?:не\s+обязательно|не\s+требуется|не\s+нужна|может\s+быть\s+не)\s+дифференцируем/i,
+      message:
+        'Нарушено условие теоремы: дифференцируемость на интервале (a, b) — строго обязательное требование.',
+    },
+    {
+      cardMustContain: /единственн[а-я]+\s+(?:предел|решени)/i,
+      cardMustNotContain: /не\s+единственн/i,
+      studentForbiddenNegation:
+        /(?:не\s+единственн|может\s+иметь\s+(?:два|несколько)\s+предел)/i,
+      message:
+        'Фактическое противоречие эталону: предел (или решение в невырожденном случае) строго ЕДИНСТВЕНЕН.',
+    },
+  ];
+
+  const rawCardFull =
+    `${card.question} ${card.keyThesis} ${card.answerPoints.join(' ')}`.toLowerCase();
+  for (const p of polarityChecks) {
+    if (
+      p.cardMustContain.test(rawCardFull) &&
+      !p.cardMustNotContain.test(rawCardFull) &&
+      p.studentForbiddenNegation.test(rawLower) &&
+      !detected.includes(p.message)
+    ) {
+      detected.push(p.message);
+    }
+  }
+
+  return detected;
+}
+
+/**
+ * Multi-layer autonomous semantic evaluator for oral & written answers.
+ * Understands synonyms, two-way math formula ↔ spoken Russian equivalence,
+ * catches factual exam-trap contradictions, and computes a 3-layer rubric breakdown.
  */
 export function evaluateStudentAnswer(
   card: TheoryCard,
   userAnswer: string,
 ): AnswerEvaluationResult {
-  const cleanUser = normalizeWord(userAnswer);
+  const canonicalUser = canonicalizeMathAndSpeech(userAnswer);
+  const cleanUser = normalizeWord(canonicalUser);
+
   if (!cleanUser) {
     return {
       scorePct: 0,
@@ -1165,16 +1622,29 @@ export function evaluateStudentAnswer(
         'Пока вы ничего не ответили. На экзамене лучше начать хотя бы своими словами: объясните, зачем эта конструкция нужна и как она работает.',
       matchedKeywords: [],
       missedKeywords: [],
+      detectedMistakes: [],
+      rubric: {
+        definitionPct: 0,
+        proofAndFormulaPct: 0,
+        edgeCasesPct: 0,
+      },
       evaluatedBy: 'local-fallback',
     };
   }
 
+  // Step 0: Detect factual contradictions & exam traps
+  const detectedMistakes = detectExamContradictions(card, userAnswer);
+
   const kwObj = getCardQuizPromptAndKeyword(card);
   const fullCardContext = normalizeWord(
-    `${card.question} ${kwObj.keyword} ${card.keyThesis} ${card.answerPoints.join(' ')} ${card.mathFormulaLatex ?? ''}`,
+    canonicalizeMathAndSpeech(
+      `${card.question} ${kwObj.keyword} ${card.keyThesis} ${card.answerPoints.join(' ')} ${card.mathFormulaLatex ?? ''} ${card.examTip ?? ''}`,
+    ),
   );
   const referenceSource = normalizeWord(
-    `${kwObj.keyword} ${card.keyThesis} ${card.answerPoints.join(' ')}`,
+    canonicalizeMathAndSpeech(
+      `${kwObj.keyword} ${card.keyThesis} ${card.answerPoints.join(' ')} ${card.mathFormulaLatex ?? ''}`,
+    ),
   );
 
   // 1. Check direct conceptual equivalences (prevents false "again" on valid intuitive paraphrases!)
@@ -1196,10 +1666,13 @@ export function evaluateStudentAnswer(
   const matchedIdeas: string[] = [...semanticHits];
   const missedIdeas: string[] = [];
   let thesisMatched = false;
+  let thesisRatio = 0;
+  let proofPointsMatched = 0;
+  const totalProofPoints = Math.max(1, card.answerPoints.slice(0, 4).length);
 
   for (let idx = 0; idx < allClauses.length; idx++) {
     const clause = allClauses[idx];
-    const clauseNorm = normalizeWord(clause);
+    const clauseNorm = normalizeWord(canonicalizeMathAndSpeech(clause));
     const words = extractMeaningfulWords(clauseNorm);
     if (words.length === 0) continue;
 
@@ -1227,8 +1700,16 @@ export function evaluateStudentAnswer(
     const shortLabel =
       clause.length > 68 ? `${clause.slice(0, 65).trim()}...` : clause;
 
+    if (idx === 0) {
+      thesisRatio = Math.min(1, ratio);
+    }
+
     if (ratio >= 0.25 || (groupHitInClause && ratio >= 0.18)) {
-      if (idx === 0) thesisMatched = true;
+      if (idx === 0) {
+        thesisMatched = true;
+      } else {
+        proofPointsMatched++;
+      }
       matchedIdeas.push(shortLabel);
     } else {
       missedIdeas.push(shortLabel);
@@ -1285,14 +1766,102 @@ export function evaluateStudentAnswer(
       conciseAccuracyBonus +
       lengthBonus,
   );
-  const scorePct = Math.min(100, Math.max(rawScore, semanticFloorScore));
+  let scorePct = Math.min(100, Math.max(rawScore, semanticFloorScore));
 
+  // 5. Compute 3-Layer Rubric Breakdown (Определение / Доказательство и формула / Граничные условия и ловушки)
+  const formulaContext = normalizeWord(
+    canonicalizeMathAndSpeech(
+      `${card.mathFormulaLatex ?? ''} ${card.codeSnippet?.code ?? ''}`,
+    ),
+  );
+  const formulaWords = extractMeaningfulWords(formulaContext);
+  let formulaHits = 0;
+  for (const fw of formulaWords) {
+    if (cleanUser.includes(getStem(fw))) formulaHits++;
+  }
+  const formulaRatio =
+    formulaWords.length > 0
+      ? Math.min(1, formulaHits / Math.max(1, Math.min(4, formulaWords.length)))
+      : proofPointsMatched / totalProofPoints;
+
+  const tipWords = extractMeaningfulWords(
+    normalizeWord(canonicalizeMathAndSpeech(card.examTip ?? '')),
+  );
+  let tipHits = 0;
+  for (const tw of tipWords) {
+    if (cleanUser.includes(getStem(tw))) tipHits++;
+  }
+  const rawTipRatio =
+    tipWords.length > 0
+      ? Math.min(1, tipHits / Math.max(1, Math.min(4, tipWords.length)))
+      : ideaRatio;
+
+  let definitionPct = Math.min(
+    100,
+    Math.round(
+      Math.max(
+        thesisMatched ? 75 + thesisRatio * 25 : thesisRatio * 90,
+        mainHit ? 65 : 0,
+        semanticFloorScore,
+      ),
+    ),
+  );
+  let proofAndFormulaPct = Math.min(
+    100,
+    Math.round(
+      Math.max(
+        ((proofPointsMatched / totalProofPoints) * 0.65 + formulaRatio * 0.35) *
+          100,
+        scorePct * 0.85,
+      ),
+    ),
+  );
+  let edgeCasesPct = Math.min(
+    100,
+    Math.round(Math.max(rawTipRatio * 100, scorePct * 0.75)),
+  );
+
+  // If factual contradictions were caught, penalize score & edgeCasesPct and block 'good'/'easy'
+  if (detectedMistakes.length > 0) {
+    scorePct = Math.min(scorePct, 34);
+    definitionPct = Math.min(definitionPct, 45);
+    edgeCasesPct = Math.min(edgeCasesPct, 15);
+  }
+
+  const rubric: AnswerRubricBreakdown = {
+    definitionPct,
+    proofAndFormulaPct,
+    edgeCasesPct,
+  };
+
+  // Targeted follow-up question addressing the student's weakest / missed aspect
   const localFollowUp =
-    missedIdeas[0]
-      ? `Уточните своими словами (для строгой формулировки): как здесь устроено «${missedIdeas[0]}»?`
-      : card.examTip
-        ? `На защите часто ловят на нюансе: «${card.examTip}». Поясните, почему это важно?`
-        : '';
+    detectedMistakes.length > 0
+      ? `Исправьте пойманную ловушку экзаменатора: ${detectedMistakes[0]} Как звучит строгое условие?`
+      : missedIdeas[0]
+        ? `Доп. вопрос экзаменатора по пропущенному шагу: как именно формулируется и доказывается тезис «${missedIdeas[0]}»?`
+        : card.examTip
+          ? `Вопрос экзаменатора на засыпку: «${card.examTip}». Поясните своими словами, почему это условие критично?`
+          : '';
+
+  if (detectedMistakes.length > 0) {
+    const gradeOnMistake: RecallGrade = scorePct >= 22 ? 'hard' : 'again';
+    return {
+      scorePct,
+      recommendedGrade: gradeOnMistake,
+      verdictTitle:
+        gradeOnMistake === 'hard'
+          ? 'Поймана ловушка экзаменатора — не выше «2 · Сложно»'
+          : 'Фактическая ошибка в условии — «1 · Не помню»',
+      verdictDetail: `${detectedMistakes[0]} На экзамене за такое утверждение сразу снижают балл — исправьте его в доп. вопросе ниже или сверьтесь с эталоном.`,
+      matchedKeywords: matchedIdeas.slice(0, 3),
+      missedKeywords: missedIdeas.slice(0, 3),
+      detectedMistakes,
+      rubric,
+      followUpQuestion: localFollowUp,
+      evaluatedBy: 'local-fallback',
+    };
+  }
 
   if (scorePct >= 74) {
     return {
@@ -1300,10 +1869,14 @@ export function evaluateStudentAnswer(
       recommendedGrade: 'easy',
       verdictTitle: 'Зачтено уверенно — «4 · Легко»',
       verdictDetail:
-        'Отлично! Своими словами, но саму суть и ключевые условия ты объяснил верно. На экзамене за такой ответ ставится уверенный плюс.',
+        'Отлично! Своими словами, но саму суть, формулы и ключевые условия ты объяснил верно. На экзамене за такой ответ ставится уверенный плюс.',
       matchedKeywords: matchedIdeas.slice(0, 4),
       missedKeywords: missedIdeas.slice(0, 2),
-      followUpQuestion: '',
+      detectedMistakes: [],
+      rubric,
+      followUpQuestion: card.examTip
+        ? `Контрольный вопрос на 5+: «${card.examTip}» — что произойдёт, если нарушить этот нюанс?`
+        : '',
       evaluatedBy: 'local-fallback',
     };
   }
@@ -1315,10 +1888,12 @@ export function evaluateStudentAnswer(
       verdictTitle: 'Суть понята верно — «3 · Хорошо»',
       verdictDetail:
         semanticHits.length > 0
-          ? 'По смыслу ответ верный! Ты дал понятное интуитивное определение. Для идеала на устной защите добавь строгую формулировку из эталона ниже.'
-          : 'Главная мысль верная, видно, что тему ты понимаешь. На экзамене ответ засчитывается, но стоит уточнить оставшиеся детали ниже.',
+          ? 'По смыслу ответ верный! Ты дал понятное интуитивное определение. Для максимального балла на устной защите ответь на уточняющий вопрос ниже.'
+          : 'Главная мысль верная, видно, что тему ты понимаешь. На экзамене ответ засчитывается, но можно поднять оценку до «Легко», ответив на доп. вопрос.',
       matchedKeywords: matchedIdeas.slice(0, 4),
       missedKeywords: missedIdeas.slice(0, 3),
+      detectedMistakes: [],
+      rubric,
       followUpQuestion: localFollowUp,
       evaluatedBy: 'local-fallback',
     };
@@ -1330,9 +1905,11 @@ export function evaluateStudentAnswer(
       recommendedGrade: 'hard',
       verdictTitle: 'Мысль в верную сторону, но неполно — «2 · Сложно»',
       verdictDetail:
-        'Ты зацепил верное направление, но для уверенного ответа на экзамене не хватает полной формулировки и условий. Посмотри эталон ниже.',
+        'Ты зацепил верное направление, но для уверенного ответа на экзамене не хватает полной формулировки и условий. Попробуй защитить доп. вопрос ниже.',
       matchedKeywords: matchedIdeas.slice(0, 3),
       missedKeywords: missedIdeas.slice(0, 3),
+      detectedMistakes: [],
+      rubric,
       followUpQuestion: localFollowUp,
       evaluatedBy: 'local-fallback',
     };
@@ -1346,6 +1923,8 @@ export function evaluateStudentAnswer(
       'В ответе пока не раскрыта суть вопроса. Разбери главный тезис на обороте карточки и попробуй объяснить его своими словами.',
     matchedKeywords: matchedIdeas.slice(0, 2),
     missedKeywords: missedIdeas.slice(0, 3),
+    detectedMistakes: [],
+    rubric,
     followUpQuestion: localFollowUp,
     evaluatedBy: 'local-fallback',
   };
@@ -1360,8 +1939,9 @@ export async function evaluateStudentAnswerWithProfessor(
   userAnswer: string,
 ): Promise<AnswerEvaluationResult> {
   const clean = userAnswer.trim();
+  const localBaseline = evaluateStudentAnswer(card, clean);
   if (!clean || getAutonomousMode()) {
-    return evaluateStudentAnswer(card, clean);
+    return localBaseline;
   }
 
   try {
@@ -1385,14 +1965,19 @@ export async function evaluateStudentAnswerWithProfessor(
     if (resp.ok) {
       const data = (await resp.json()) as AnswerEvaluationResult;
       if (data && typeof data.verdictTitle === 'string') {
-        return data;
+        return {
+          ...data,
+          detectedMistakes:
+            data.detectedMistakes ?? localBaseline.detectedMistakes,
+          rubric: data.rubric ?? localBaseline.rubric,
+        };
       }
     }
   } catch {
     // Fall back to local evaluator on network error
   }
 
-  return evaluateStudentAnswer(card, clean);
+  return localBaseline;
 }
 
 export interface FollowUpEvaluationResult {
@@ -1404,7 +1989,7 @@ export interface FollowUpEvaluationResult {
 
 /**
  * Evaluates a student's 1-round answer to the examiner's follow-up question (`/api/exam/followup`),
- * upgrading the recommended SM-2 grade when the student successfully defends their understanding.
+ * verifying real semantic coverage of the targeted gap / examTip before upgrading the SM-2 grade.
  */
 export async function evaluateFollowUpWithProfessor(
   card: TheoryCard,
@@ -1420,7 +2005,7 @@ export async function evaluateFollowUpWithProfessor(
       updatedScorePct: initialScorePct,
       recommendedGrade: initialScorePct >= 55 ? 'good' : 'hard',
       professorReply:
-        'Ответ на дополнительный вопрос пуст — попробуйте сформулировать короткое пояснение своими словами.',
+        'Ответ на дополнительный вопрос пуст — попробуйте сформулировать короткое пояснение по сути вопроса.',
     };
   }
 
@@ -1455,18 +2040,66 @@ export async function evaluateFollowUpWithProfessor(
     }
   }
 
-  const localCheck = evaluateStudentAnswer(card, `${initialAnswer} ${clean}`);
-  const wordCount = clean.split(/\s+/).filter(Boolean).length;
-  const passed = localCheck.scorePct >= Math.max(45, initialScorePct + 5) || wordCount >= 7;
+  // Honest semantic verification of the follow-up answer:
+  // 1) Must not contain a factual contradiction
+  const followUpContradictions = detectExamContradictions(card, clean);
+  if (followUpContradictions.length > 0) {
+    return {
+      passed: false,
+      updatedScorePct: Math.min(initialScorePct, 34),
+      recommendedGrade: 'hard',
+      professorReply: `В уточнении допущена фактическая неточность: ${followUpContradictions[0]}`,
+    };
+  }
+
+  // 2) Check semantic overlap with the targeted follow-up question, examTip, and card reference points
+  const canonFollowUp = normalizeWord(canonicalizeMathAndSpeech(clean));
+  const targetContext = normalizeWord(
+    canonicalizeMathAndSpeech(
+      `${followUpQuestion} ${card.examTip ?? ''} ${card.answerPoints.join(' ')} ${card.mathFormulaLatex ?? ''}`,
+    ),
+  );
+  const targetStems = new Set(
+    extractMeaningfulWords(targetContext).map(getStem),
+  );
+  const studentStems = extractMeaningfulWords(canonFollowUp).map(getStem);
+
+  let semanticTargetHits = 0;
+  for (const st of studentStems) {
+    if (targetStems.has(st) || targetContext.includes(st)) {
+      semanticTargetHits++;
+    } else {
+      for (const grp of SYNONYM_GROUPS) {
+        if (
+          grp.some((g) => targetContext.includes(g)) &&
+          grp.some((g) => canonFollowUp.includes(g))
+        ) {
+          semanticTargetHits++;
+          break;
+        }
+      }
+    }
+  }
+
+  const combinedCheck = evaluateStudentAnswer(
+    card,
+    `${initialAnswer} ${clean}`,
+  );
+  const scoreImproved = combinedCheck.scorePct >= initialScorePct + 6;
+  const passed =
+    (semanticTargetHits >= 2 && studentStems.length >= 2) ||
+    (semanticTargetHits >= 1 && scoreImproved) ||
+    combinedCheck.scorePct >= Math.max(58, initialScorePct + 8);
+
   const updatedScorePct = passed
-    ? Math.min(100, Math.max(initialScorePct + 14, localCheck.scorePct))
+    ? Math.min(100, Math.max(initialScorePct + 16, combinedCheck.scorePct))
     : initialScorePct;
   const recommendedGrade: RecallGrade =
-    updatedScorePct >= 82
+    updatedScorePct >= 78
       ? 'easy'
-      : updatedScorePct >= 55
+      : updatedScorePct >= 50
         ? 'good'
-        : updatedScorePct >= 28
+        : updatedScorePct >= 25
           ? 'hard'
           : 'again';
 
@@ -1475,8 +2108,15 @@ export async function evaluateFollowUpWithProfessor(
     updatedScorePct,
     recommendedGrade,
     professorReply: passed
-      ? 'Хорошо, уточнение принято — логика понятна, балл можно повысить.'
-      : 'Пока уточнение не до конца закрывает вопрос. Сверьтесь с эталонным ответом на обороте карточки.',
+      ? `Отлично! Уточнение по существу принято (раскрыто смысловых маркеров: ${Math.max(1, semanticTargetHits)}) — итоговая оценка повышена до «${
+          recommendedGrade === 'easy'
+            ? '4 · Легко'
+            : recommendedGrade === 'good'
+              ? '3 · Хорошо'
+              : '2 · Сложно'
+        }».`
+      : 'В ответе пока нет ключевых терминов или условий, о которых спрашивалось в дополнительном вопросе. Сверьтесь с эталоном и ловушкой экзамена на обороте карточки.',
   };
 }
+
 

@@ -73,6 +73,46 @@ function shuffleArray<T>(items: T[]): T[] {
   return arr;
 }
 
+/**
+ * Generates a realistic exam-trap distractor by subtly mutating quantifiers, signs,
+ * matrix order, or necessary/sufficient conditions in the card's keyThesis.
+ */
+function generateSubtleTrapDistractor(card: TheoryCard): string | null {
+  const thesis = card.keyThesis;
+  const mutations: [RegExp, string][] = [
+    [/необходимое(?=\s+условие)/i, 'достаточное'],
+    [/достаточное(?=\s+условие)/i, 'только необходимое (но не достаточное)'],
+    [/только\s+в\s+произведении\s+и\s+частном/i, 'в любой алгебраической сумме и разности'],
+    [/из\s+дифференцируемости\s+следует\s+непрерывность/i, 'из непрерывности функции в точке всегда следует её дифференцируемость'],
+    [/B\^\{?-1\}?\s*A\^\{?-1\}?/g, 'A⁻¹ B⁻¹ (в прямом порядке)'],
+    [/B\^T\s*A\^T/g, 'Aᵀ Bᵀ (в прямом порядке)'],
+    [/в\s+обратном\s+порядке/i, 'в прямом порядке сомножителей'],
+    [/не\s+равен\s+нулю/i, 'равен нулю (матрица вырождена)'],
+    [/≠\s*0/g, '= 0'],
+    [/\\neq\s*0/g, '= 0'],
+    [/рангу\s+расширенной/i, 'числу строк минус ранг расширенной'],
+    [/число\s+неизвестных\s+минус\s+ранг/i, 'сумма числа неизвестных и ранга матрицы'],
+    [/n\s*−\s*r/g, 'n + r'],
+    [/конечны\s+и\s+равны/i, 'бесконечны или не существуют'],
+    [/оба\s+односторонних\s+предела\s+конечны/i, 'хотя бы один односторонний предел равен бесконечности'],
+    [/НЕ\s+вызывает/g, 'автоматически вызывает'],
+    [/не\s+вызывают\s+конструктор/i, 'автоматически вызывают конструктор и деструктор'],
+    [/виртуальным\s*\(virtual\)/i, 'обычным невиртуальным (static)'],
+    [/с\s+нуля\s*\(0\)/i, 'с единицы (1)'],
+    [/для\s+любого\s+ε\s*>\s*0\s+существует\s+δ\s*>\s*0/i, 'существует одно фиксированное ε > 0 для всех δ < 0'],
+  ];
+
+  for (const [pattern, replacement] of mutations) {
+    if (pattern.test(thesis)) {
+      const mutated = thesis.replace(pattern, replacement);
+      if (mutated !== thesis) {
+        return mutated;
+      }
+    }
+  }
+  return null;
+}
+
 function buildQuizItems(
   allCards: TheoryCard[],
   srMap: Record<number, CardSRState>,
@@ -120,20 +160,39 @@ function buildQuizItems(
   const picked = pool.slice(0, Math.min(count, pool.length));
 
   return picked.map((card) => {
-    const sameChapter = allCards.filter(
-      (c) => c.id !== card.id && c.chapter === card.chapter,
-    );
-    const otherChapter = allCards.filter(
-      (c) => c.id !== card.id && c.chapter !== card.chapter,
-    );
-    const distractors = [
-      ...shuffleArray(sameChapter),
-      ...shuffleArray(otherChapter),
-    ].slice(0, 3);
+    const targetLen = card.keyThesis.length;
+    // Prefer same-chapter cards of closely matching length so the right answer doesn't stand out
+    const sameChapter = allCards
+      .filter((c) => c.id !== card.id && c.chapter === card.chapter)
+      .sort(
+        (a, b) =>
+          Math.abs(a.keyThesis.length - targetLen) -
+          Math.abs(b.keyThesis.length - targetLen) +
+          (Math.random() * 18 - 9),
+      );
+    const otherChapter = allCards
+      .filter((c) => c.id !== card.id && c.chapter !== card.chapter)
+      .sort(
+        (a, b) =>
+          Math.abs(a.keyThesis.length - targetLen) -
+          Math.abs(b.keyThesis.length - targetLen) +
+          (Math.random() * 18 - 9),
+      );
+
+    const subtleTrap = generateSubtleTrapDistractor(card);
+    const neededFromDeck = subtleTrap ? 2 : 3;
+    const deckDistractors = [...sameChapter, ...otherChapter]
+      .slice(0, neededFromDeck)
+      .map((d) => ({id: d.id, text: d.keyThesis}));
+
+    const trapOption = subtleTrap
+      ? [{id: -card.id - 9000, text: subtleTrap}]
+      : [];
 
     const options = shuffleArray([
       {id: card.id, text: card.keyThesis},
-      ...distractors.map((d) => ({id: d.id, text: d.keyThesis})),
+      ...trapOption,
+      ...deckDistractors,
     ]);
 
     const kw = getCardQuizPromptAndKeyword(card);
@@ -1023,6 +1082,16 @@ export function BlitzQuiz({
                             {isWrongSpot && (
                               <p className="text-[11px] font-medium text-rose-700 dark:text-rose-400">
                                 Должен стоять на позиции #{origIndex + 1}
+                                {origIndex === 0
+                                  ? ' (это отправной шаг / постановка условия доказательства)'
+                                  : origIndex === proofStepOrder.length - 1
+                                    ? ' (это финальный вывод / завершение цепочки)'
+                                    : ` (логический переход: Шаг ${origIndex} → Шаг ${origIndex + 1}, опирается на «${(currentItem.card.answerPoints[origIndex - 1] ?? '').slice(0, 48)}…»)`}
+                              </p>
+                            )}
+                            {isRightSpot && origIndex > 0 && (
+                              <p className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                Логический переход Шаг {origIndex} → Шаг {origIndex + 1} собран верно
                               </p>
                             )}
                           </div>
@@ -1259,10 +1328,65 @@ export function BlitzQuiz({
                 </div>
 
                 {voiceEval && (
-                  <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0E1522] p-3.5 space-y-2">
+                  <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0E1522] p-3.5 space-y-2.5">
                     <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-[#E5E7EB]">
                       {voiceEval.verdictDetail}
                     </p>
+                    {voiceEval.detectedMistakes &&
+                      voiceEval.detectedMistakes.length > 0 && (
+                        <div className="rounded-lg border border-rose-400/45 bg-rose-500/10 px-3 py-2 text-xs text-rose-900 dark:text-rose-200 space-y-1">
+                          <p className="font-bold">
+                            Поймана ловушка экзаменатора:
+                          </p>
+                          {voiceEval.detectedMistakes.map((m, idx) => (
+                            <p key={idx}>• {m}</p>
+                          ))}
+                        </div>
+                      )}
+                    {voiceEval.rubric && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+                        {[
+                          {
+                            label: 'Определение',
+                            pct: voiceEval.rubric.definitionPct,
+                          },
+                          {
+                            label: 'Доказательство / Формула',
+                            pct: voiceEval.rubric.proofAndFormulaPct,
+                          },
+                          {
+                            label: 'Условия / Ловушки',
+                            pct: voiceEval.rubric.edgeCasesPct,
+                          },
+                        ].map((r) => (
+                          <div
+                            key={r.label}
+                            className="rounded-lg border border-slate-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#131B2B] px-2.5 py-1.5 space-y-1"
+                          >
+                            <div className="flex items-center justify-between text-[11px]">
+                              <span className="text-slate-600 dark:text-[#9CA3AF] truncate">
+                                {r.label}
+                              </span>
+                              <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-[#F8FAFC]">
+                                {r.pct}%
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#070B12] overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  r.pct >= 75
+                                    ? 'bg-emerald-500'
+                                    : r.pct >= 45
+                                      ? 'bg-sky-500'
+                                      : 'bg-amber-500'
+                                }`}
+                                style={{width: `${Math.max(4, r.pct)}%`}}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {voiceEval.matchedKeywords.length > 0 && (
                       <p className="text-xs text-emerald-700 dark:text-emerald-400">
                         <strong>Верно раскрыто по смыслу:</strong>{' '}

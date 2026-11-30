@@ -91,9 +91,36 @@ function makeNumericChecker(
         feedback: `Верно! Точный ответ: ${displayAnswer}.`,
       };
     }
+    const fmtVal = val.toFixed(3).replace(/\.?0+$/, '');
+    if (Math.abs(target) > 1e-6 && Math.abs(val + target) <= 0.015) {
+      return {
+        isCorrect: false,
+        feedback: `Ошибка только в ЗНАКЕ (получено ${fmtVal} вместо противоположного по знаку числа)! Проверьте минус в формуле Маклорена или определителе.`,
+      };
+    }
+    if (
+      Math.abs(target) > 1e-6 &&
+      (Math.abs(val - target * 2) <= 0.02 ||
+        Math.abs(val - target / 2) <= 0.015)
+    ) {
+      return {
+        isCorrect: false,
+        feedback: `Ответ (${fmtVal}) отличается от верного ровно в 2 раза! Проверьте, не потеряли ли вы деление на 2! = 2 (например, в 1 − cos u ~ u²/2).`,
+      };
+    }
+    if (
+      Math.abs(target) > 1e-6 &&
+      (Math.abs(val - target * 6) <= 0.03 ||
+        Math.abs(val - target / 6) <= 0.015)
+    ) {
+      return {
+        isCorrect: false,
+        feedback: `Ответ (${fmtVal}) отличается ровно в 6 раз (3! = 6)! Проверьте знаменатель 6 в разложении sin u = u − u³/6 + o(u³).`,
+      };
+    }
     return {
       isCorrect: false,
-      feedback: `Пока не сходится (получено ${val.toFixed(3).replace(/\.?0+$/, '')}). Проверьте знак и сокращение коэффициентов.`,
+      feedback: `Пока не сходится (получено ${fmtVal}). Проверьте знак и сокращение коэффициентов.`,
     };
   };
 }

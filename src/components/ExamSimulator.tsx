@@ -335,6 +335,9 @@ export function ExamSimulator({
   const [theoryRevealed, setTheoryRevealed] = useState<Record<number, boolean>>(
     {},
   );
+  const [theoryChecklists, setTheoryChecklists] = useState<
+    Record<number, [boolean, boolean, boolean, boolean]>
+  >({});
   const [evaluatingCardId, setEvaluatingCardId] = useState<number | null>(null);
   const [recordingCardId, setRecordingCardId] = useState<number | null>(null);
 
@@ -364,6 +367,7 @@ export function ExamSimulator({
     setTheoryEvals({});
     setTheoryScores({});
     setTheoryRevealed({});
+    setTheoryChecklists({});
     setTaskInputs({});
     setTaskFeedbacks({});
     setTaskScores({});
@@ -979,7 +983,7 @@ export function ExamSimulator({
               </div>
 
               {ev && (
-                <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1522] p-3 text-xs space-y-1">
+                <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0E1522] p-3 text-xs space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold text-slate-900 dark:text-[#F3F4F6]">
                       {ev.verdictTitle} ({ev.scorePct}%)
@@ -993,11 +997,57 @@ export function ExamSimulator({
                   <p className="text-slate-700 dark:text-[#D1D5DB]">
                     {ev.verdictDetail}
                   </p>
+                  {ev.detectedMistakes && ev.detectedMistakes.length > 0 && (
+                    <div className="rounded-lg border border-rose-400/45 bg-rose-500/10 px-2.5 py-1.5 text-rose-900 dark:text-rose-200 space-y-0.5">
+                      <p className="font-bold">Поймана ловушка экзаменатора:</p>
+                      {ev.detectedMistakes.map((m, i) => (
+                        <p key={i}>• {m}</p>
+                      ))}
+                    </div>
+                  )}
+                  {ev.rubric && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-0.5">
+                      {[
+                        {label: 'Определение', pct: ev.rubric.definitionPct},
+                        {
+                          label: 'Доказательство / Формула',
+                          pct: ev.rubric.proofAndFormulaPct,
+                        },
+                        {label: 'Условия / Ловушки', pct: ev.rubric.edgeCasesPct},
+                      ].map((r) => (
+                        <div
+                          key={r.label}
+                          className="rounded-lg border border-slate-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#131B2B] px-2.5 py-1.5 space-y-1"
+                        >
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="text-slate-600 dark:text-[#9CA3AF] truncate">
+                              {r.label}
+                            </span>
+                            <span className="font-mono font-bold tabular-nums text-slate-900 dark:text-[#F8FAFC]">
+                              {r.pct}%
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-[#070B12] overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                r.pct >= 75
+                                  ? 'bg-emerald-500'
+                                  : r.pct >= 45
+                                    ? 'bg-sky-500'
+                                    : 'bg-amber-500'
+                              }`}
+                              style={{width: `${Math.max(4, r.pct)}%`}}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
               {isOpen && (
-                <div className="rounded-lg border border-sky-200/80 dark:border-sky-900/50 bg-sky-50/50 dark:bg-sky-950/20 p-3.5 space-y-2 text-xs sm:text-sm">
+                <div className="rounded-lg border border-sky-200/80 dark:border-sky-900/50 bg-sky-50/50 dark:bg-sky-950/20 p-3.5 space-y-3 text-xs sm:text-sm">
                   <p className="font-bold text-slate-900 dark:text-[#F3F4F6]">
                     {item.card.keyThesis}
                   </p>
@@ -1016,6 +1066,93 @@ export function ExamSimulator({
                       />
                     </div>
                   )}
+
+                  {/* Interactive 4-item Self-Check Criteria Checklist for Exam Ticket Theory */}
+                  {(() => {
+                    const flags = theoryChecklists[cardId] ?? [
+                      false,
+                      false,
+                      false,
+                      false,
+                    ];
+                    const checkedCount = flags.filter(Boolean).length;
+                    const checklistItems = [
+                      'Назвал главный тезис / строгое определение',
+                      'Перечислил все шаги вывода / доказательства',
+                      'Вспомнил формулу / синтаксис без потери знаков и индексов',
+                      'Учёл граничное условие / частую ловушку экзаменатора',
+                    ];
+                    return (
+                      <div className="pt-2.5 border-t border-sky-200/70 dark:border-sky-800/45 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-semibold text-slate-800 dark:text-[#E5E7EB]">
+                            Быстрый чек-лист самоконтроля по билету:
+                          </span>
+                          <span className="font-mono text-sky-700 dark:text-sky-300">
+                            Критериев выполнено: {checkedCount}/4
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {checklistItems.map((lbl, idx) => {
+                            const checked = flags[idx];
+                            return (
+                              <label
+                                key={idx}
+                                className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer select-none ${
+                                  checked
+                                    ? 'border-sky-500/50 bg-sky-500/10 text-slate-900 dark:text-[#F8FAFC] font-medium'
+                                    : 'border-slate-200/80 dark:border-white/[0.07] bg-white/80 dark:bg-[#0E1522] text-slate-600 dark:text-[#9CA3AF]'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => {
+                                    const nextFlags: [
+                                      boolean,
+                                      boolean,
+                                      boolean,
+                                      boolean,
+                                    ] = [...flags] as [
+                                      boolean,
+                                      boolean,
+                                      boolean,
+                                      boolean,
+                                    ];
+                                    nextFlags[idx] = !nextFlags[idx];
+                                    setTheoryChecklists((prev) => ({
+                                      ...prev,
+                                      [cardId]: nextFlags,
+                                    }));
+                                    const nextCount =
+                                      nextFlags.filter(Boolean).length;
+                                    const autoPts = Math.round(
+                                      (nextCount / 4) * item.maxPoints,
+                                    );
+                                    setTheoryScores((prev) => ({
+                                      ...prev,
+                                      [cardId]: autoPts,
+                                    }));
+                                    const grade: RecallGrade =
+                                      nextCount <= 1
+                                        ? 'again'
+                                        : nextCount === 2
+                                          ? 'hard'
+                                          : nextCount === 3
+                                            ? 'good'
+                                            : 'easy';
+                                    onRateCard(cardId, grade);
+                                  }}
+                                  className="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
+                                />
+                                <span>{lbl}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </article>
