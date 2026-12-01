@@ -1487,6 +1487,67 @@ export function normalizeFormulaToken(rawText: string): string[] {
     tokens.add('formula_continuity');
   }
 
+  // 12. Element-wise matrix operations: c_ij = a_ij + b_ij, b_ij = \lambda a_ij, (A^T)_ij = a_ji
+  if (
+    /(?:c_?\{?ij\}?|\(\s*a\s*\+\s*b\s*\)_?\{?ij\}?)\s*=\s*a_?\{?ij\}?\s*\+\s*b_?\{?ij\}?/i.test(
+      lower,
+    ) ||
+    /(?:стоящ[а-я]*\s+)?на\s+(?:одинаков[а-я]+|одних\s+и\s+тех\s+же|соответствующ[а-я]+)\s+(?:позици[а-я]+|мест[а-я]+)/i.test(
+      lower,
+    ) ||
+    /сумм[а-я]*\s+соответствующ[а-я]+\s+элемент[а-я]+/i.test(lower) ||
+    /поэлементн[а-я]+\s+(?:сумм[а-я]+|сложени[а-я]+|складыва[а-я]+)/i.test(
+      lower,
+    ) ||
+    /кажд[а-я]*\s+элемент[а-я]*\s+рав[а-я]+\s+сумм[а-я]+\s+элемент[а-я]*/i.test(
+      lower,
+    )
+  ) {
+    tokens.add('formula_matrix_add_entry');
+  }
+
+  if (
+    /(?:b_?\{?ij\}?|\(\s*(?:\\lambda|lambda|λ|k|alpha|\\alpha)\s*(?:\\cdot|\*|·)?\s*a\s*\)_?\{?ij\}?)\s*=\s*(?:\\lambda|lambda|λ|k|alpha|\\alpha)\s*(?:\\cdot|\*|·)?\s*a_?\{?ij\}?/i.test(
+      lower,
+    ) ||
+    /(?:умножени[а-я]*|умножа[а-я]*|произведени[а-я]*)\s+(?:всех|каждого|каждй|любого)\s+элемент[а-я]*\s+(?:матриц[а-я]*\s+)?на\s+(?:это\s+|заданное\s+)?числ[а-я]+/i.test(
+      lower,
+    ) ||
+    /(?:кажд[а-я]*|все)\s+элемент[а-я]*\s+(?:матриц[а-я]*\s+)?умножа[а-я]+\s+на\s+(?:это\s+|заданное\s+)?числ[а-я]+/i.test(
+      lower,
+    )
+  ) {
+    tokens.add('formula_matrix_scale_entry');
+  }
+
+  if (
+    /(?:\(\s*a\s*(?:\^\{?t\}?|ᵀ)\s*\)_?\{?ij\}?|a\s*(?:\^\{?t\}?|ᵀ)_?\{?ij\}?)\s*=\s*a_?\{?ji\}?/i.test(
+      lower,
+    ) ||
+    /строк[а-я]+\s+(?:и\s+столбц[а-я]+\s+меня[а-я]+\s+местами|станов[а-я]+\s+столбц[а-я]+|заменя[а-я]+\s+столбц[а-я]+|переход[а-я]+\s+в\s+столбц[а-я]+)/i.test(
+      lower,
+    )
+  ) {
+    tokens.add('formula_matrix_transpose_entry');
+  }
+
+  // 13. Linear closure of homogeneous SLAE solutions: x_1 + x_2 and \lambda x_1
+  if (
+    /\bx\s*(?:\^\(?1\)?|_?1)\s*\+\s*x\s*(?:\^\(?2\)?|_?2)\b/i.test(lower) ||
+    /\ba\s*\(\s*x\s*(?:\^\(?1\)?|_?1)\s*\+\s*x\s*(?:\^\(?2\)?|_?2)\s*\)\s*=\s*0/i.test(
+      lower,
+    ) ||
+    /\bc_?1\s*(?:\\cdot|\*|·)?\s*x\s*(?:\^\(?1\)?|_?1)\s*\+\s*c_?2\s*(?:\\cdot|\*|·)?\s*x\s*(?:\^\(?2\)?|_?2)/i.test(
+      lower,
+    ) ||
+    (/сумм[а-я]*\s+(?:любых\s+)?(?:двух\s+)?решени[а-я]*/i.test(lower) &&
+      /(?:произведени[а-я]*|умножени[а-я]*)\s+(?:любого\s+)?(?:ее\s+)?решени[а-я]*\s+на\s+(?:любое\s+|произвольное\s+)?числ[а-я]*/i.test(
+        lower,
+      ))
+  ) {
+    tokens.add('formula_linear_comb_solutions');
+  }
+
   return Array.from(tokens);
 }
 
@@ -1542,8 +1603,46 @@ function extractQuestionStopStems(questionText: string): Set<string> {
 }
 
 /**
- * Word-boundary token stem matcher:
- * Russian words of length >= 4 match ONLY by the start of a whole word token (`userTokens.some(t => t.startsWith(stem))`).
+ * Fast bounded Levenshtein distance check (returns true if edit distance <= 1).
+ * Used for tolerance to 1-character typos in words of length >= 5 (e.g., `каждй` -> `каждый`, `элеметов` -> `элементов`).
+ */
+function isWithinOneEdit(a: string, b: string): boolean {
+  if (a === b) return true;
+  const lenA = a.length;
+  const lenB = b.length;
+  if (Math.abs(lenA - lenB) > 1) return false;
+
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+
+  while (i < lenA && j < lenB) {
+    if (a[i] === b[j]) {
+      i++;
+      j++;
+    } else {
+      edits++;
+      if (edits > 1) return false;
+      if (lenA > lenB) {
+        i++;
+      } else if (lenB > lenA) {
+        j++;
+      } else {
+        i++;
+        j++;
+      }
+    }
+  }
+  if (i < lenA || j < lenB) {
+    edits++;
+  }
+  return edits <= 1;
+}
+
+/**
+ * Word-boundary token stem matcher with 1-character typo tolerance for Russian words >= 5 chars:
+ * Russian words of length >= 4 match ONLY by the start of a whole word token (`userTokens.some(t => t.startsWith(stem))`)
+ * or within Levenshtein distance <= 1 for stems/words of length >= 5.
  * Single letters and short 1–2 char fragments NEVER match Russian word stems.
  */
 function matchesUserTokenStem(
@@ -1564,12 +1663,32 @@ function matchesUserTokenStem(
   }
   if (userStems.has(stem)) return true;
 
+  const isCyrillicStem = /^[а-я]+$/.test(stem);
+
   for (const tok of userTokens) {
     if (tok.length <= 2) continue;
     if (tok === stem || tok === targetWordOrStem) return true;
     if (tok.length >= 4 && stem.length >= 4) {
       if (tok.startsWith(stem) || stem.startsWith(tok)) {
         return true;
+      }
+      // Fuzzy match (Levenshtein <= 1) for Cyrillic words/stems of length >= 5
+      if (
+        isCyrillicStem &&
+        /^[а-я]+$/.test(tok) &&
+        Math.max(tok.length, stem.length) >= 5
+      ) {
+        const tokStem = getStem(tok);
+        if (
+          (tokStem.length >= 5 &&
+            stem.length >= 5 &&
+            isWithinOneEdit(tokStem, stem)) ||
+          (targetWordOrStem.length >= 5 &&
+            tok.length >= 4 &&
+            isWithinOneEdit(tok, targetWordOrStem))
+        ) {
+          return true;
+        }
       }
     }
   }
@@ -1592,10 +1711,15 @@ function phraseMatchesTokens(
 
 /**
  * Two-Way Math Formula ↔ Spoken Russian Canonicalizer.
- * Converts symbolic / LaTeX formulas and spoken microphone transcripts into unified semantic tokens
- * so a student can write `det A != 0` or say «определитель не равен нулю» and match identically.
+ * Converts symbolic / LaTeX formulas and spoken microphone transcripts into unified semantic tokens.
+ * When `allowedFormulaExpansionSet` is provided (for student answers), only formulas relevant to the active card
+ * are expanded into Russian words, preventing foreign formulas from other cards (e.g. `k = n - r` on Card 220)
+ * from injecting bogus Russian keyword hits.
  */
-export function canonicalizeMathAndSpeech(rawText: string): string {
+export function canonicalizeMathAndSpeech(
+  rawText: string,
+  allowedFormulaExpansionSet?: Set<string>,
+): string {
   const lower = (rawText || '')
     .toLowerCase()
     .replace(/ё/g, 'е')
@@ -1603,66 +1727,136 @@ export function canonicalizeMathAndSpeech(rawText: string): string {
 
   const formulaTokens = normalizeFormulaToken(rawText);
   const extras: string[] = [...formulaTokens];
+  const canExpand = (f: string) =>
+    !allowedFormulaExpansionSet || allowedFormulaExpansionSet.has(f);
 
-  if (formulaTokens.includes('formula_det_nonzero')) {
+  if (
+    formulaTokens.includes('formula_det_nonzero') &&
+    canExpand('formula_det_nonzero')
+  ) {
     extras.push('canon_det_nonzero определитель невырожденная обратима');
   }
-  if (formulaTokens.includes('formula_det_zero')) {
+  if (
+    formulaTokens.includes('formula_det_zero') &&
+    canExpand('formula_det_zero')
+  ) {
     extras.push('canon_det_zero определитель вырожденная');
   }
-  if (formulaTokens.includes('formula_kronecker_capelli')) {
+  if (
+    formulaTokens.includes('formula_kronecker_capelli') &&
+    canExpand('formula_kronecker_capelli')
+  ) {
     extras.push(
       'canon_kronecker_capelli ранг основной матрицы равен рангу расширенной матрицы совместна кронекера капелли',
     );
   }
-  if (formulaTokens.includes('formula_fsr_dim')) {
+  if (
+    formulaTokens.includes('formula_fsr_dim') &&
+    canExpand('formula_fsr_dim')
+  ) {
     extras.push(
       'canon_fsr_dim число неизвестных минус ранг матрицы свободных переменных фср фундаментальная',
     );
   }
-  if (formulaTokens.includes('formula_inv_product')) {
+  if (
+    formulaTokens.includes('formula_inv_product') &&
+    canExpand('formula_inv_product')
+  ) {
     extras.push(
       'canon_inv_reverse произведение обратных матриц обратном порядке',
     );
   }
-  if (formulaTokens.includes('formula_transpose_product')) {
+  if (
+    formulaTokens.includes('formula_transpose_product') &&
+    canExpand('formula_transpose_product')
+  ) {
     extras.push(
       'canon_transpose_reverse произведение транспонированных матриц обратном порядке',
     );
   }
-  if (formulaTokens.includes('formula_inverse_adjugate')) {
+  if (
+    formulaTokens.includes('formula_inverse_adjugate') &&
+    canExpand('formula_inverse_adjugate')
+  ) {
     extras.push(
       'canon_inverse_adjugate присоединенная союзная матрица алгебраических дополнений транспонированная деленная определитель',
     );
   }
-  if (formulaTokens.includes('formula_cramer')) {
+  if (formulaTokens.includes('formula_cramer') && canExpand('formula_cramer')) {
     extras.push(
       'canon_cramer формулы крамера отношение вспомогательного определителя главному определителю замена столбца свободных членов',
     );
   }
-  if (formulaTokens.includes('formula_asymp_sin')) {
+  if (
+    formulaTokens.includes('formula_asymp_sin') &&
+    canExpand('formula_asymp_sin')
+  ) {
     extras.push(
       'canon_sin_equiv синус эквивалентен первый замечательный предел отношение синуса аргументу единице',
     );
   }
-  if (formulaTokens.includes('formula_asymp_cos')) {
+  if (
+    formulaTokens.includes('formula_asymp_cos') &&
+    canExpand('formula_asymp_cos')
+  ) {
     extras.push(
       'canon_cos_equiv один минус косинус эквивалентен квадрат пополам',
     );
   }
-  if (formulaTokens.includes('formula_lagrange')) {
+  if (
+    formulaTokens.includes('formula_lagrange') &&
+    canExpand('formula_lagrange')
+  ) {
     extras.push(
       'canon_lagrange приращение функции равно производной промежуточной точке умноженной длину отрезка лагранжа',
     );
   }
-  if (formulaTokens.includes('formula_rolle_fermat')) {
+  if (
+    formulaTokens.includes('formula_rolle_fermat') &&
+    canExpand('formula_rolle_fermat')
+  ) {
     extras.push(
       'canon_deriv_zero производная точке равна нулю стационарная точка необходимое условие экстремума ферма ролля',
     );
   }
-  if (formulaTokens.includes('formula_continuity')) {
+  if (
+    formulaTokens.includes('formula_continuity') &&
+    canExpand('formula_continuity')
+  ) {
     extras.push(
       'canon_continuity предел функции точке равен значению функции непрерывна',
+    );
+  }
+  if (
+    formulaTokens.includes('formula_matrix_add_entry') &&
+    canExpand('formula_matrix_add_entry')
+  ) {
+    extras.push(
+      'canon_matrix_add_entry сумма соответствующих элементов одинаковых позициях поэлементно элементами',
+    );
+  }
+  if (
+    formulaTokens.includes('formula_matrix_scale_entry') &&
+    canExpand('formula_matrix_scale_entry')
+  ) {
+    extras.push(
+      'canon_matrix_scale_entry произведение каждого элемента матрицы число умножение всех элементов элементами',
+    );
+  }
+  if (
+    formulaTokens.includes('formula_matrix_transpose_entry') &&
+    canExpand('formula_matrix_transpose_entry')
+  ) {
+    extras.push(
+      'canon_matrix_transpose_entry строки столбцы меняются местами соответствующими',
+    );
+  }
+  if (
+    formulaTokens.includes('formula_linear_comb_solutions') &&
+    canExpand('formula_linear_comb_solutions')
+  ) {
+    extras.push(
+      'canon_linear_comb_solutions сумма двух решений произведение решения число линейная комбинация решений однородной',
     );
   }
 
@@ -1717,6 +1911,34 @@ export function canonicalizeMathAndSpeech(rawText: string): string {
   }
 
   return `${lower} ${extras.join(' ')}`.trim();
+}
+
+/**
+ * Cleanly summarizes a reference clause for `matchedKeywords` and `missedKeywords`
+ * without cutting mid-preposition, mid-conjunction, or mid-formula (e.g. never `...того же размера с...`).
+ */
+function summarizeClauseCleanly(clause: string, maxLen = 120): string {
+  const cleaned = clause.replace(/\s+/g, ' ').trim();
+  if (cleaned.length <= maxLen) {
+    return cleaned;
+  }
+
+  // Prefer cutting at a natural sentence or semicolon boundary if one exists between 45 and maxLen
+  const prefix = cleaned.slice(0, maxLen);
+  const sentenceBreakMatch = prefix.match(/^(.{45,}?)[.;]\s+/);
+  if (sentenceBreakMatch && sentenceBreakMatch[1]) {
+    return `${sentenceBreakMatch[1].trim()}.`;
+  }
+
+  // Otherwise cut at the last full word boundary and strip trailing prepositions/conjunctions/1-2 char symbols
+  let truncated = prefix.replace(/\s+\S*$/, '').trim();
+  const trailingPrepositionsOrSymbols =
+    /\s+(?:с|со|в|во|на|и|а|но|или|по|из|к|ко|у|о|об|от|до|за|при|для|без|под|над|про|что|как|где|то|же|не|ни|равна|равен|равно|[a-zа-я0-9_]{1,2}|[=+\-*/×·])$/i;
+  while (trailingPrepositionsOrSymbols.test(truncated)) {
+    truncated = truncated.replace(trailingPrepositionsOrSymbols, '').trim();
+  }
+  truncated = truncated.replace(/[.,;:—\-+(]+$/, '').trim();
+  return `${truncated}…`;
 }
 
 interface ExamTrapContradictionRule {
@@ -1819,8 +2041,8 @@ const EXAM_TRAP_CONTRADICTIONS: ExamTrapContradictionRule[] = [
     id: 'rk_dot_vs_cross_product_type',
     cardSignals: ['скалярн', 'векторн', 'смешанн', 'произведен'],
     contradictionPatterns: [
-      /скалярн[а-я]+\s+произведени[а-я]*\s+(?:—\s*|это\s+)?вектор/i,
-      /векторн[а-я]+\s+произведени[а-я]*\s+(?:—\s*|это\s+|равно\s+)?(?:числ[а-я]+|скаляр)/i,
+      /скалярн[а-я]+\s+произведени[а-я]*(?:\s+двух\s+векторов|\s+векторов)?\s+(?:—\s*|это\s+|является\s+|дает\s+|равно\s+)вектор(?:ом|у)?(?![а-я])/i,
+      /векторн[а-я]+\s+произведени[а-я]*(?:\s+двух\s+векторов|\s+векторов)?\s+(?:—\s*|это\s+|является\s+|дает\s+|равно\s+)(?:числ[а-я]+|скаляр[а-я]*)(?![а-я])/i,
       /ортогональн[а-я]+[a-zа-я\s,]*если\s+векторн[а-я]+\s+произведени[а-я]*\s+равн[а-я]+\s+(?:нулю|0)/i,
       /коллинеарн[а-я]+[a-zа-я\s,]*если\s+скалярн[а-я]+\s+произведени[а-я]*\s+равн[а-я]+\s+(?:нулю|0)/i,
     ],
@@ -2093,13 +2315,19 @@ function detectExamContradictions(
 
 /**
  * Strips editorial boilerplate from `card.examTip` and builds a clean, natural follow-up question from the professor.
+ * Never embeds truncated ellipsis fragments inside the question.
  */
 function buildNaturalFollowUpQuestion(
   card: TheoryCard,
   detectedMistakes: string[],
   missedKeywords: string[],
   edgeCasesPct: number,
+  customFollowUpOverride?: string,
 ): string {
+  if (customFollowUpOverride) {
+    return customFollowUpOverride;
+  }
+
   const questionLower = card.question.toLowerCase().replace(/ё/g, 'е');
   const tipRaw = (card.examTip ?? '').trim();
 
@@ -2108,6 +2336,16 @@ function buildNaturalFollowUpQuestion(
       return 'Уточняющий вопрос по граничным случаям: почему для однородной системы Ax = 0 сумма двух решений всегда является решением, а для неоднородной СЛАУ Ax = b (при b ≠ 0) сумма двух решений решением уже не является?';
     }
     return `Уточняющий вопрос экзаменатора на исправление ошибки: сформулируйте точное математическое условие и поясните, почему в вашем ответе возникло противоречие (${detectedMistakes[0].replace(/\.$/, '')})?`;
+  }
+
+  // If missedKeywords mentions matrix addition same-dimension requirement (e.g. Card 203), prioritize that targeted question
+  if (
+    missedKeywords.some((m) =>
+      /одинакового\s+размера|m\s*×\s*n|разных\s+размеров/i.test(m),
+    ) &&
+    /сумм[а-я]*\s+матриц/i.test(questionLower)
+  ) {
+    return 'Уточняющий вопрос экзаменатора: для любых ли двух матриц определена операция сложения, или на их размеры накладывается обязательное условие?';
   }
 
   // If edgeCasesPct < 70% and card has examTip, ask about the essence of examTip
@@ -2123,63 +2361,292 @@ function buildNaturalFollowUpQuestion(
 
     const cleanedTip = tipRaw
       .replace(
-        /^(?:обратите\s+внимание|на\s+экзамене\s+часто\s+спрашивают|на\s+экзамене|запомните|помните|важно|типичная\s+ошибка|ловушка(?:\s+экзамена)?|совет)\s*[:!—-]\s*/i,
+        /этот\s+вопрос\s+входит\s+в\s+типовой\s+вариант[^.!]*[.!]\s*/gi,
         '',
       )
       .replace(
-        /этот\s+вопрос\s+входит\s+в\s+типовой\s+вариант[^.!]*[.!]\s*/i,
+        /^(?:обратите\s+внимание|на\s+экзамене\s+часто\s+спрашивают|на\s+экзамене(?:\s+важно|\s+нужно)?|типичная\s+ошибка|частая\s+ошибка|ловушка(?:\s+экзамена)?|совет|примечание)\s*[:!—-]?\s*/i,
         '',
       )
-      .replace(/^(?:обязательно|не\s+забудьте)\s+/i, '')
-      .replace(/[!]+$/g, '.')
+      .replace(
+        /^(?:обязательно|всегда|не\s+забудьте|не\s+забывайте|не\s+путайте|нужно|следует|важно)\s+(?:выпишите|укажите|указать|упомяните|упомянуть|напоминайте|напомнить|проверьте|проверяйте|поясните|пояснить|отметьте|отметить|знать|помнить|различать|освобождать)?\s*(?:про\s+|о\s+|об\s+|,?\s*что\s+|:)?\s*/i,
+        '',
+      )
+      .replace(
+        /^(?:запомните(?:\s+[а-я]+){0,3}|помните(?:\s+про|\s+о)?|важно(?:\s+помнить|\s+знать|\s+указать|\s+понимать)?)\s*[:!—-]?\s*/i,
+        '',
+      )
+      .replace(
+        /^(?:указать|упомянуть|пояснить|отметить|напомнить|проверить|различайте|сравните)\s*(?:про\s+|о\s+|об\s+|,?\s*что\s+|:)?\s*/i,
+        '',
+      )
+      .replace(
+        /\.\s*(?:не\s+забывайте|не\s+забудьте|обязательно|всегда\s+напоминайте|всегда\s+проверяйте)\s+/gi,
+        '; также важно ',
+      )
+      .replace(/!(?!=)/g, '')
       .trim();
 
     if (cleanedTip.endsWith('?')) {
       return `Уточняющий вопрос по граничным случаям: ${cleanedTip}`;
     }
     if (cleanedTip.length > 10) {
-      const headless = cleanedTip.replace(/[.]+$/, '');
-      return `Уточняющий вопрос по граничным случаям: как вы поясните и обоснуете на примере следующий нюанс — ${headless}?`;
+      const headless = cleanedTip.replace(/[.?:;—-]+$/, '').trim();
+      return `Уточняющий вопрос по граничным случаям: поясните, пожалуйста, следующий нюанс — «${headless}». Почему это важно учитывать?`;
     }
   }
 
-  // If examTip is already disclosed (or absent), ask about the first missed point from missedKeywords
+  // If examTip is already disclosed (or absent), ask about the first missed point using a complete logical sentence (no ellipsis)
   if (missedKeywords.length > 0) {
-    const cleanMissed = missedKeywords[0]
+    const rawMissedClause =
+      card.answerPoints.find((ap) =>
+        ap.startsWith(missedKeywords[0].replace(/…|\.\.\.$/, '').slice(0, 25)),
+      ) ?? missedKeywords[0];
+    const firstSentence = rawMissedClause
       .replace(
         /^(?:свойство|утверждение|шаг|пункт)\s*\d*\s*(?:\([^)]*\))?\s*[:.—-]?\s*/i,
         '',
       )
       .replace(/^[0-9]+[).]\s*/, '')
       .replace(/^•\s*/, '')
-      .replace(/\.\.\.$/, '')
-      .replace(/[.]+$/, '')
+      .split(/[.;]\s+/)[0]
+      .replace(/…|\.\.\.$/, '')
+      .replace(/[.?:;—-]+$/, '')
       .trim();
-    return `Уточняющий вопрос экзаменатора по пропущенному пункту: раскройте подробнее и обоснуйте тезис — «${cleanMissed}».`;
+    return `Уточняющий вопрос экзаменатора по пропущенному пункту: раскройте подробнее и обоснуйте тезис — «${firstSentence}».`;
   }
 
-  return '';
+  return 'Уточняющий вопрос экзаменатора: приведите конкретный пример или поясните граничные условия применимости данного утверждения.';
+}
+
+/**
+ * True Mathematical Evaluator for Card №216 («Коммутативно ли умножение матриц? Привести пример.»).
+ * Parses any two 2×2 matrices A and B from the student's text, computes AB and BA directly,
+ * and checks whether AB != BA (valid counterexample) or AB == BA (commuting matrices error).
+ */
+function evaluateMatrixNonCommutativeExample(
+  card: TheoryCard,
+  rawAnswer: string,
+  detectedMistakes: string[],
+): AnswerEvaluationResult | null {
+  const isCard216 =
+    card.id === 216 ||
+    /коммутативн[а-я]*\s+ли\s+умножени[а-я]*\s+матриц/i.test(card.question);
+  if (!isCard216 || detectedMistakes.length > 0) {
+    return null;
+  }
+
+  const lower = rawAnswer.toLowerCase().replace(/ё/g, 'е');
+
+  // Check if student gave a valid rectangular dimension counterexample (e.g., m x k and k x m, or 2x3 and 3x2)
+  const hasRectangularDimensionProof =
+    (/(?:размер[а-я]*|прямоугольн[а-я]*)/i.test(lower) &&
+      (/\bm\s*[*x×х]\s*[kn]\b/i.test(lower) ||
+        /\b[1-9]\s*[*x×х]\s*[1-9]\b.*\b[1-9]\s*[*x×х]\s*[1-9]\b/i.test(
+          lower,
+        )) &&
+      /(?:не\s+коммутатив|нельзя\s+перестав|не\s+существ|разн[а-я]+\s+размер|ab\s*(?:!=|≠)\s*ba|нет\b)/i.test(
+        lower,
+      ));
+
+  // Strip dimension tokens like "2x2", "2×2", "2 на 2", "1-й" before extracting matrix numbers
+  const strippedDimensions = lower
+    .replace(/\b\d+\s*(?:x|×|х|\*|на)\s*\d+\b/gi, ' ')
+    .replace(/\b\d+\s*-\s*[йяго]+\b/gi, ' ')
+    .replace(/[ab]_?\{?[12]{2}\}?/gi, ' ');
+
+  const numMatches = strippedDimensions.match(/-?\d+(?:\.\d+)?/g);
+  const nums = numMatches ? numMatches.map(Number) : [];
+
+  if (nums.length >= 8) {
+    const A = nums.slice(0, 4);
+    const B = nums.slice(4, 8);
+
+    const AB = [
+      A[0] * B[0] + A[1] * B[2],
+      A[0] * B[1] + A[1] * B[3],
+      A[2] * B[0] + A[3] * B[2],
+      A[2] * B[1] + A[3] * B[3],
+    ];
+    const BA = [
+      B[0] * A[0] + B[1] * A[2],
+      B[0] * A[1] + B[1] * A[3],
+      B[2] * A[0] + B[3] * A[2],
+      B[2] * A[1] + B[3] * A[3],
+    ];
+
+    const commutes =
+      AB[0] === BA[0] &&
+      AB[1] === BA[1] &&
+      AB[2] === BA[2] &&
+      AB[3] === BA[3];
+
+    const fmtMat = (m: number[]) => `((${m[0]}, ${m[1]}), (${m[2]}, ${m[3]}))`;
+
+    if (commutes) {
+      const commuteMsg = `Внимание: для выбранных вами матриц A = ${fmtMat(A)} и B = ${fmtMat(B)} произведения AB и BA совпадают (AB = BA = ${fmtMat(AB)}, матрицы коммутируют)! Возьмите недиагональные матрицы, например A = ((1, 0), (0, 0)) и B = ((0, 1), (0, 0)).`;
+      return {
+        scorePct: 22,
+        recommendedGrade: 'again',
+        verdictTitle: 'Контрпример не работает (AB = BA) — «1 · Не помню»',
+        verdictDetail: commuteMsg,
+        matchedKeywords: [],
+        missedKeywords: [
+          summarizeClauseCleanly(card.keyThesis),
+          summarizeClauseCleanly(card.answerPoints[1] ?? ''),
+        ].filter(Boolean),
+        detectedMistakes: [commuteMsg],
+        rubric: {
+          definitionPct: 30,
+          proofAndFormulaPct: 15,
+          edgeCasesPct: 0,
+        },
+        followUpQuestion:
+          'Уточняющий вопрос экзаменатора: подберите две матрицы 2×2 так, чтобы в произведении AB ненулевой элемент остался, а в произведении BA получилась нулевая матрица.',
+        evaluatedBy: 'local-fallback',
+      };
+    }
+
+    // If the student also wrote 16 numbers (including their computed AB and BA), verify their arithmetic
+    if (nums.length >= 16) {
+      const userP1 = nums.slice(8, 12);
+      const userP2 = nums.slice(12, 16);
+      const eqMat = (m1: number[], m2: number[]) =>
+        m1[0] === m2[0] &&
+        m1[1] === m2[1] &&
+        m1[2] === m2[2] &&
+        m1[3] === m2[3];
+      const productsAccurate =
+        (eqMat(userP1, AB) && eqMat(userP2, BA)) ||
+        (eqMat(userP1, BA) && eqMat(userP2, AB));
+
+      if (!productsAccurate) {
+        return {
+          scorePct: 72,
+          recommendedGrade: 'good',
+          verdictTitle:
+            'Матрицы выбраны верно (AB ≠ BA), но есть неточность в вычислении произведения — «3 · Хорошо»',
+          verdictDetail: `Сами матрицы A = ${fmtMat(A)} и B = ${fmtMat(B)} действительно не коммутируют (AB = ${fmtMat(AB)}, а BA = ${fmtMat(BA)}), но проверьте арифметику при перемножении элементов.`,
+          matchedKeywords: [
+            summarizeClauseCleanly(card.keyThesis),
+            `Верный выбор некоммутирующих матриц A = ${fmtMat(A)} и B = ${fmtMat(B)}`,
+          ],
+          missedKeywords: [],
+          detectedMistakes: [],
+          rubric: {
+            definitionPct: 90,
+            proofAndFormulaPct: 70,
+            edgeCasesPct: 50,
+          },
+          followUpQuestion:
+            'Уточняющий вопрос по граничным случаям: а могут ли матрицы A и B быть таких размеров, что произведение AB существует, а произведение BA даже нельзя вычислить?',
+          evaluatedBy: 'local-fallback',
+        };
+      }
+    }
+
+    return {
+      scorePct: 95,
+      recommendedGrade: 'easy',
+      verdictTitle: 'Зачтено уверенно — «4 · Легко»',
+      verdictDetail: `Отлично! Проверил ваш пример матриц 2×2 (A = ${fmtMat(A)}, B = ${fmtMat(B)}): для них AB = ${fmtMat(AB)}, а BA = ${fmtMat(BA)} — действительно AB ≠ BA, некоммутативность доказана.`,
+      matchedKeywords: [
+        summarizeClauseCleanly(card.keyThesis),
+        `Математически проверен контрпример 2×2: AB = ${fmtMat(AB)} ≠ BA = ${fmtMat(BA)}`,
+      ],
+      missedKeywords: [],
+      detectedMistakes: [],
+      rubric: {
+        definitionPct: 100,
+        proofAndFormulaPct: 95,
+        edgeCasesPct: 80,
+      },
+      followUpQuestion:
+        'Уточняющий вопрос по граничным случаям: а могут ли матрицы A и B быть таких размеров, что произведение AB существует, а произведение BA даже не определено?',
+      evaluatedBy: 'local-fallback',
+    };
+  }
+
+  if (hasRectangularDimensionProof) {
+    return {
+      scorePct: 92,
+      recommendedGrade: 'easy',
+      verdictTitle: 'Зачтено уверенно — «4 · Легко»',
+      verdictDetail:
+        'Отлично! Доказательство некоммутативности через прямоугольные размеры матриц (когда AB и BA имеют разные размеры или одно из произведений не существует) абсолютно строгое.',
+      matchedKeywords: [
+        summarizeClauseCleanly(card.keyThesis),
+        summarizeClauseCleanly(card.answerPoints[0] ?? ''),
+      ].filter(Boolean),
+      missedKeywords: [],
+      detectedMistakes: [],
+      rubric: {
+        definitionPct: 95,
+        proofAndFormulaPct: 90,
+        edgeCasesPct: 90,
+      },
+      followUpQuestion:
+        'Уточняющий вопрос экзаменатора: а для квадратных матриц одинакового порядка 2×2 можете привести числовой пример, где AB ≠ BA?',
+      evaluatedBy: 'local-fallback',
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Checks whether a specific target stem belongs to a synonym group AND that group is present in both `sourceWords` and `candidateWords`.
+ */
+function matchesViaSynonymGroup(
+  stem: string,
+  sourceWords: string[],
+  sourceStems: Set<string>,
+  candidateWords: string[],
+  candidateStems: Set<string>,
+  excludeStems?: Set<string>,
+): boolean {
+  const singleStemList = [stem];
+  const singleStemSet = new Set([stem]);
+
+  for (const group of SYNONYM_GROUPS) {
+    const stemBelongsToGroup = group.some((g) => {
+      const gWords = extractMeaningfulWords(g, excludeStems);
+      return (
+        gWords.length > 0 &&
+        gWords.some((gw) =>
+          matchesUserTokenStem(gw, singleStemList, singleStemSet),
+        ) &&
+        phraseMatchesTokens(g, sourceWords, sourceStems, excludeStems)
+      );
+    });
+    if (!stemBelongsToGroup) continue;
+
+    const candidateHasGroup = group.some((g) =>
+      phraseMatchesTokens(g, candidateWords, candidateStems, excludeStems),
+    );
+    if (candidateHasGroup) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
  * Multi-layer autonomous semantic evaluator for oral & written answers.
  * Strictly implements:
  * 1) Word-boundary stem matching (`userTokens`) + canonical math tokens (`userMathTokens`) + Question-Echo / Letter-Spam protection
- * 2) High score support for concise, mathematically exact formula answers (`normalizeFormulaToken`)
- * 3) True clause concept coverage without `Math.min(words.length, 5)` denominator distortion
- * 4) Reliable factual error & exam-trap detector capped at `<= 30%`
- * 5) Honest 3-scale rubric (`definitionPct`, `proofAndFormulaPct`, `edgeCasesPct` starting at 0%)
- * 6) Clean, natural professor `followUpQuestion`.
+ * 2) Strict Formula Binding to `card.keyThesis` / `card.mathFormulaLatex` + Cross-Card Formula Confusion protection
+ * 3) Hard Requirement on Definition Core (`keyThesis` Gate) + Purely Symbolic Answer Guard on theoretical cards
+ * 4) Echo Filter v2 + Index Formula ↔ Verbal Equivalences + Levenshtein `<= 1` typo tolerance
+ * 5) True 2×2 Matrix Counterexample Verification on Card №216
+ * 6) Clean sentence/word-boundary truncation in `matchedKeywords`, `missedKeywords`, and `followUpQuestion`.
  */
 export function evaluateStudentAnswer(
   card: TheoryCard,
   userAnswer: string,
 ): AnswerEvaluationResult {
   const rawTrimmed = (userAnswer || '').trim();
-  const canonicalUser = canonicalizeMathAndSpeech(rawTrimmed);
-  const cleanUser = normalizeWord(canonicalUser);
-
-  if (!rawTrimmed || !cleanUser) {
+  if (!rawTrimmed) {
     return {
       scorePct: 0,
       recommendedGrade: 'again',
@@ -2201,10 +2668,69 @@ export function evaluateStudentAnswer(
   // Step 0: Detect explicit factual contradictions & exam traps
   const detectedMistakes = detectExamContradictions(card, rawTrimmed);
 
-  // Step 1: Separate student answer into word tokens (`userTokens`) and canonical math expressions (`userMathTokens`)
-  const questionStopStems = extractQuestionStopStems(card.question);
+  // Step 0.5: True Mathematical 2x2 Matrix Counterexample Evaluator for Card №216
+  const matrixExampleResult = evaluateMatrixNonCommutativeExample(
+    card,
+    rawTrimmed,
+    detectedMistakes,
+  );
+  if (matrixExampleResult) {
+    return matrixExampleResult;
+  }
+
+  // Step 1: Identify target formulas strictly bound to `card.keyThesis` and `card.mathFormulaLatex` (primary)
+  // vs formulas appearing only in secondary `card.answerPoints`.
+  const kwObj = getCardQuizPromptAndKeyword(card);
+  const questionFormulaSet = new Set(normalizeFormulaToken(card.question));
+
+  const primaryFormulaSource = `${card.keyThesis} ${card.mathFormulaLatex ?? ''}`;
+  const primaryTargetFormulas = normalizeFormulaToken(
+    primaryFormulaSource,
+  ).filter((f) => !questionFormulaSet.has(f));
+  const primaryTargetFormulaSet = new Set(primaryTargetFormulas);
+
+  const referenceAnswerRaw = `${kwObj.keyword} ${card.keyThesis} ${card.answerPoints.join(' ')} ${card.mathFormulaLatex ?? ''} ${card.codeSnippet?.code ?? ''}`;
+  const allCardFormulas = normalizeFormulaToken(referenceAnswerRaw);
+  const allCardFormulaSet = new Set(allCardFormulas);
+
+  // Canonicalize student answer allowing Russian expansion ONLY for formulas that actually belong to this card!
+  // This prevents foreign formulas (like `k = n - r` on Card 220) from injecting bogus Russian keyword hits.
+  const canonicalUser = canonicalizeMathAndSpeech(
+    rawTrimmed,
+    allCardFormulaSet,
+  );
+  const cleanUser = normalizeWord(canonicalUser);
+
+  // Count raw Russian content words directly typed by the student (before canonical expansion)
+  const questionCanonical = canonicalizeMathAndSpeech(card.question);
+  const questionStopStems = extractQuestionStopStems(questionCanonical);
+
+  const rawCyrillicMatches =
+    rawTrimmed
+      .toLowerCase()
+      .replace(/ё/g, 'е')
+      .match(/[а-я]{3,}/g) ?? [];
+  const rawRussianContentWords = rawCyrillicMatches.filter(
+    (w) => !STOP_WORDS.has(w) && !STOP_WORDS.has(getStem(w)),
+  );
+  const rawNewRussianWords = rawRussianContentWords.filter(
+    (w) => !questionStopStems.has(w) && !questionStopStems.has(getStem(w)),
+  );
+
   const userMathTokens = normalizeFormulaToken(rawTrimmed);
   const userMathSet = new Set(userMathTokens);
+  const userNewMathSet = new Set(
+    userMathTokens.filter((f) => !questionFormulaSet.has(f)),
+  );
+
+  // Matched PRIMARY target formulas (from keyThesis or mathFormulaLatex)
+  const matchedPrimaryFormulas = primaryTargetFormulas.filter((f) =>
+    userNewMathSet.has(f),
+  );
+  // Foreign formulas written by the student that do NOT belong to this card's primary formulas
+  const foreignUserFormulas = userMathTokens.filter(
+    (f) => !primaryTargetFormulaSet.has(f) && !questionFormulaSet.has(f),
+  );
 
   // Word tokens (all meaningful words >= 4 chars or in ALLOWED_SHORT_TERMS; 1-2 char fragments are never included)
   const userAllTokens = extractMeaningfulWords(canonicalUser);
@@ -2214,17 +2740,9 @@ export function evaluateStudentAnswer(
   const userNewTokens = extractMeaningfulWords(canonicalUser, questionStopStems);
   const userNewStems = new Set(userNewTokens.map(getStem));
 
-  // Reference body tokens (excluding words from card.question)
-  const kwObj = getCardQuizPromptAndKeyword(card);
   const fullCardTextRaw = `${card.question} ${kwObj.keyword} ${card.keyThesis} ${card.answerPoints.join(' ')} ${card.mathFormulaLatex ?? ''} ${card.codeSnippet?.code ?? ''} ${card.examTip ?? ''}`;
   const fullCardContext = normalizeWord(
     canonicalizeMathAndSpeech(fullCardTextRaw),
-  );
-
-  const referenceAnswerRaw = `${kwObj.keyword} ${card.keyThesis} ${card.answerPoints.join(' ')} ${card.mathFormulaLatex ?? ''} ${card.codeSnippet?.code ?? ''}`;
-  const cardTargetFormulas = normalizeFormulaToken(referenceAnswerRaw);
-  const matchedTargetFormulas = cardTargetFormulas.filter((f) =>
-    userMathSet.has(f),
   );
 
   const referenceNewWords = extractMeaningfulWords(
@@ -2237,32 +2755,18 @@ export function evaluateStudentAnswer(
   let newReferenceWordHits = 0;
   for (const st of userNewStems) {
     if (st.startsWith('formula_') || st.startsWith('canon_')) continue;
-    if (matchesUserTokenStem(st, referenceNewWords, referenceNewStems)) {
+    if (
+      matchesUserTokenStem(st, referenceNewWords, referenceNewStems) ||
+      matchesViaSynonymGroup(
+        st,
+        userNewTokens,
+        userNewStems,
+        referenceNewWords,
+        referenceNewStems,
+        questionStopStems,
+      )
+    ) {
       newReferenceWordHits++;
-    } else {
-      for (const grp of SYNONYM_GROUPS) {
-        if (
-          grp.some((g) =>
-            phraseMatchesTokens(
-              g,
-              referenceNewWords,
-              referenceNewStems,
-              questionStopStems,
-            ),
-          ) &&
-          grp.some((g) =>
-            phraseMatchesTokens(
-              g,
-              userNewTokens,
-              userNewStems,
-              questionStopStems,
-            ),
-          )
-        ) {
-          newReferenceWordHits++;
-          break;
-        }
-      }
     }
   }
 
@@ -2279,24 +2783,86 @@ export function evaluateStudentAnswer(
       ? shortTokensCount / rawWhitespaceTokens.length
       : 1;
 
-  const hasValidTargetFormula =
-    matchedTargetFormulas.length > 0 && detectedMistakes.length === 0;
+  // A formula only counts as a valid primary target formula if it comes from keyThesis / mathFormulaLatex
+  const hasValidPrimaryFormula =
+    matchedPrimaryFormulas.length > 0 && detectedMistakes.length === 0;
+
+  // Specific check for Card №220 (properties of solutions of homogeneous SLAE):
+  // Mandatory semantic core is (A) sum/addition of solutions OR (B) product of a solution by a number / linear combination.
+  const isHomogeneousPropertiesCard =
+    card.id === 220 ||
+    (/свойств[а-я]*\s+решени[а-я]*\s+однородн[а-я]*\s+слау/i.test(
+      card.question,
+    ) &&
+      /сумм[а-я]*\s+любых\s+двух\s+решени/i.test(card.keyThesis));
+
+  const mentionsHomogeneousClosureCore =
+    userMathSet.has('formula_linear_comb_solutions') ||
+    /(?:сумм[а-я]*|сложен[а-я]*|складыва[а-я]*|произведени[а-я]*|умнож[а-я]*|линейн[а-я]+\s+комбинаци[а-я]*)/i.test(
+      rawTrimmed,
+    ) ||
+    /\bx\s*(?:\^\(?1\)?|_?1)\s*\+\s*x\s*(?:\^\(?2\)?|_?2)\b/i.test(rawTrimmed);
+
+  // Detect foreign ФСР dimension formulas (`k = n - r`, `c1 ... ck`, `RgA < n`) entered on Card №220 without closure properties
+  if (isHomogeneousPropertiesCard && !mentionsHomogeneousClosureCore) {
+    const wroteFsrFormulas =
+      userMathSet.has('formula_fsr_dim') ||
+      userMathSet.has('formula_rang_lt_n') ||
+      /\bc_?1\b.*\bc_?k\b/i.test(rawTrimmed) ||
+      /\bk\s*=\s*n\s*-\s*r/i.test(rawTrimmed);
+
+    if (wroteFsrFormulas || rawRussianContentWords.length < 4) {
+      const missedList = [
+        summarizeClauseCleanly(card.keyThesis),
+        ...card.answerPoints
+          .slice(0, 2)
+          .map((ap) => summarizeClauseCleanly(ap)),
+      ];
+      return {
+        scorePct: 12,
+        recommendedGrade: 'again',
+        verdictTitle:
+          'Формулы относятся к другой теореме (размерность ФСР) — «1 · Не помню»',
+        verdictDetail:
+          'Эти формулы относятся к размерности ФСР (k = n − r), а в билете спрашивается теорема о свойствах самих решений однородной СЛАУ (сумма двух решений и произведение решения на число).',
+        matchedKeywords: [],
+        missedKeywords: missedList,
+        detectedMistakes: [],
+        rubric: {
+          definitionPct: 10,
+          proofAndFormulaPct: 15,
+          edgeCasesPct: 0,
+        },
+        followUpQuestion:
+          'Уточняющий вопрос экзаменатора: если x₁ и x₂ — решения однородной системы Ax = 0, то почему их сумма x₁ + x₂ и произведение λx₁ на любое число λ тоже являются решениями этой системы?',
+        evaluatedBy: 'local-fallback',
+      };
+    }
+  }
 
   // Rule 1.3: Question-Echo & Letter-Spam Protection
-  // If the student only repeated words from card.question and/or typed random 1-2 char symbols
-  // (new meaningful words from reference < 2 AND no valid target formula of the card):
+  // If the student only repeated words from card.question and/or typed random 1-2 char symbols or foreign formulas
   const isQuestionEchoOrLetterSpam =
-    (newReferenceWordHits < 2 && !hasValidTargetFormula) ||
-    (shortTokenRatio > 0.55 && newReferenceWordHits < 3 && !hasValidTargetFormula);
+    (newReferenceWordHits < 2 && !hasValidPrimaryFormula) ||
+    (shortTokenRatio > 0.55 &&
+      newReferenceWordHits < 3 &&
+      !hasValidPrimaryFormula);
 
-  // Only allow question words to count as auxiliary support if the student ALSO provided new concepts or target formulas
-  const effectiveExcludeStems = isQuestionEchoOrLetterSpam
-    ? questionStopStems
-    : questionStopStems;
+  // Echo Filter v2 (Part B.1):
+  // For `keyThesis` (idx === 0), if the student wrote a connected Russian answer (`rawRussianContentWords.length >= 6` and `newReferenceWordHits >= 2`),
+  // we allow domain words from `card.question` to participate in `keyThesis` coverage PROVIDED `thesisStrictNewHits >= 2`.
+  // For `answerPoints` (idx > 0) and `examTip`, we ALWAYS exclude `questionStopStems` so that repeating words from the question
+  // (`матрица`, `умножение`, `число`, `разрыв`) never falsely matches unrelated proof points or edge cases!
+  const hasConnectedProseAnswer =
+    !isQuestionEchoOrLetterSpam &&
+    rawRussianContentWords.length >= 6 &&
+    newReferenceWordHits >= 2 &&
+    shortTokenRatio <= 0.5;
+
   const activeUserTokens = userNewTokens;
   const activeUserStems = userNewStems;
 
-  // Step 2: Check direct conceptual equivalences & concise exact formula answers (Point 2)
+  // Step 2: Check direct conceptual equivalences & concise exact formula answers
   let semanticFloorScore = 0;
   const semanticHits: string[] = [];
 
@@ -2312,40 +2878,81 @@ export function evaluateStudentAnswer(
       }
     }
 
-    // Concise, mathematically exact formula answer floor (Point 2.2)
-    if (hasValidTargetFormula) {
+    // Concise, mathematically exact formula answer floor ONLY for primary target formulas (from keyThesis or mathFormulaLatex)
+    if (hasValidPrimaryFormula) {
       if (
-        matchedTargetFormulas.length >= 2 ||
-        (matchedTargetFormulas.length >= 1 && newReferenceWordHits >= 3)
+        matchedPrimaryFormulas.length >= 2 ||
+        (matchedPrimaryFormulas.length >= 1 && newReferenceWordHits >= 3)
       ) {
         semanticFloorScore = Math.max(semanticFloorScore, 82);
       } else if (
-        matchedTargetFormulas.length >= 1 &&
+        matchedPrimaryFormulas.length >= 1 &&
         newReferenceWordHits >= 1
       ) {
         semanticFloorScore = Math.max(semanticFloorScore, 75);
+      } else if (
+        matchedPrimaryFormulas.length >= 1 &&
+        rawRussianContentWords.length >= 2
+      ) {
+        semanticFloorScore = Math.max(semanticFloorScore, 68);
       }
     }
   }
 
-  // Step 3: Evaluate coverage of `keyThesis` and `answerPoints[i]` (Point 3 — no Math.min(words.length, 5)!)
+  // Step 3: Evaluate coverage of `keyThesis` and `answerPoints[i]`
   const allClauses = [card.keyThesis, ...card.answerPoints.slice(0, 4)];
   const matchedKeywords: string[] = [...semanticHits];
   const missedKeywords: string[] = [];
   let thesisCoverage = 0;
+  let thesisRawRatio = 0;
+  let thesisStrictNewHits = 0;
+  let thesisStrictNewTotal = 0;
   let proofPointsWeightedSum = 0;
-  const totalProofPoints = Math.max(1, card.answerPoints.slice(0, 4).length);
+  let proofPointsDisclosedCount = 0;
+  let evaluableProofPointsCount = 0;
+  let maxClauseRatio = 0;
 
   for (let idx = 0; idx < allClauses.length; idx++) {
     const clause = allClauses[idx];
     const clauseCanon = canonicalizeMathAndSpeech(clause);
     const clauseFormulas = normalizeFormulaToken(clause);
 
-    // Extract meaningful non-question words in this clause (fallback to all clause words only if clause has <2 non-question words)
-    let clauseWords = extractMeaningfulWords(
-      clauseCanon,
-      effectiveExcludeStems,
-    );
+    // Always measure strict non-question hits on keyThesis (idx === 0) to enforce the keyThesis Core Gate
+    if (idx === 0) {
+      const strictThesisWords = extractMeaningfulWords(
+        clauseCanon,
+        questionStopStems,
+      );
+      const strictThesisStems = Array.from(
+        new Set(strictThesisWords.map(getStem)),
+      );
+      thesisStrictNewTotal = strictThesisStems.length;
+      for (const st of strictThesisStems) {
+        if (
+          matchesUserTokenStem(st, userNewTokens, userNewStems) ||
+          matchesViaSynonymGroup(
+            st,
+            strictThesisWords,
+            new Set(strictThesisStems),
+            userNewTokens,
+            userNewStems,
+            questionStopStems,
+          )
+        ) {
+          thesisStrictNewHits++;
+        }
+      }
+    }
+
+    // Use Echo Filter v2 (including question domain words) ONLY on keyThesis (idx === 0) when the student
+    // already matched >= 2 non-question concepts in keyThesis; for answerPoints (idx > 0), always exclude questionStopStems.
+    const allowQuestionWordsInClause =
+      idx === 0 && hasConnectedProseAnswer && thesisStrictNewHits >= 2;
+    const clauseExcludeStems = allowQuestionWordsInClause
+      ? undefined
+      : questionStopStems;
+
+    let clauseWords = extractMeaningfulWords(clauseCanon, clauseExcludeStems);
     const useAllTokensFallback = clauseWords.length < 2;
     if (useAllTokensFallback) {
       clauseWords = extractMeaningfulWords(clauseCanon);
@@ -2362,69 +2969,56 @@ export function evaluateStudentAnswer(
     }
 
     if (uniqueClauseStems.length === 0) continue;
+    if (idx > 0) {
+      evaluableProofPointsCount++;
+    }
 
-    const tokensToCheck = useAllTokensFallback ? userAllTokens : activeUserTokens;
-    const stemsToCheck = useAllTokensFallback ? userAllStems : activeUserStems;
+    const useAllUserTokens = useAllTokensFallback || allowQuestionWordsInClause;
+    const tokensToCheck = useAllUserTokens ? userAllTokens : activeUserTokens;
+    const stemsToCheck = useAllUserTokens ? userAllStems : activeUserStems;
 
     let hits = 0;
     for (const stem of uniqueClauseStems) {
-      let matched = matchesUserTokenStem(stem, tokensToCheck, stemsToCheck);
-      if (!matched) {
-        for (const group of SYNONYM_GROUPS) {
-          const clauseHasGroup = group.some((g) =>
-            phraseMatchesTokens(
-              g,
-              clauseWords,
-              seenInClause,
-              useAllTokensFallback ? undefined : questionStopStems,
-            ),
-          );
-          const userHasGroup =
-            clauseHasGroup &&
-            group.some((g) =>
-              phraseMatchesTokens(
-                g,
-                tokensToCheck,
-                stemsToCheck,
-                useAllTokensFallback ? undefined : questionStopStems,
-              ),
-            );
-          if (userHasGroup) {
-            matched = true;
-            break;
-          }
-        }
-      }
+      const matched =
+        matchesUserTokenStem(stem, tokensToCheck, stemsToCheck) ||
+        matchesViaSynonymGroup(
+          stem,
+          clauseWords,
+          seenInClause,
+          tokensToCheck,
+          stemsToCheck,
+          useAllUserTokens ? undefined : questionStopStems,
+        );
       if (matched) hits++;
     }
 
-    // Check if the clause has a canonical formula that the student wrote accurately
+    // Check if the clause has a canonical formula that the student wrote accurately.
+    // Secondary formulas (idx > 0) require at least 2 Russian content words in the answer so naked foreign formulas don't trigger them.
     const clauseFormulaMatched =
       clauseFormulas.length > 0 &&
-      clauseFormulas.some((cf) => userMathSet.has(cf)) &&
+      clauseFormulas.some((cf) =>
+        idx === 0
+          ? userNewMathSet.has(cf) ||
+            (newReferenceWordHits >= 2 && userMathSet.has(cf))
+          : rawNewRussianWords.length >= 2 && userNewMathSet.has(cf),
+      ) &&
       detectedMistakes.length === 0;
 
-    // True coverage share without Math.min(words.length, 5)
     let ratio = hits / Math.max(1, uniqueClauseStems.length);
     if (clauseFormulaMatched && hits >= 1) {
-      ratio = Math.max(ratio, 0.55);
+      ratio = Math.max(ratio, 0.62);
     }
+    maxClauseRatio = Math.max(maxClauseRatio, ratio);
 
-    const shortLabel =
-      clause.length > 96
-        ? `${clause.slice(0, 93).replace(/\s+\S*$/, '').trim()}...`
-        : clause;
+    const shortLabel = summarizeClauseCleanly(clause);
 
-    // Point 3.3 thresholds:
-    // - >= 45% (or exact formula + concept): fully disclosed -> matchedKeywords
-    // - 20..44%: partial score contribution, AND placed in missedKeywords so student sees it's incomplete
-    // - < 20%: 0 score contribution, placed in missedKeywords
     let clauseContribution = 0;
     if (!isQuestionEchoOrLetterSpam && ratio >= 0.45) {
-      clauseContribution = Math.min(1, 0.75 + ratio * 0.35);
+      clauseContribution = Math.min(1, 0.78 + ratio * 0.3);
       matchedKeywords.push(shortLabel);
+      if (idx > 0) proofPointsDisclosedCount++;
     } else if (!isQuestionEchoOrLetterSpam && ratio >= 0.2) {
-      clauseContribution = ratio;
+      clauseContribution = ratio * 1.15;
       missedKeywords.push(shortLabel);
     } else {
       clauseContribution = 0;
@@ -2432,31 +3026,74 @@ export function evaluateStudentAnswer(
     }
 
     if (idx === 0) {
-      thesisCoverage = Math.min(1, ratio >= 0.45 ? Math.max(ratio, 0.78) : ratio >= 0.2 ? ratio : 0);
+      thesisRawRatio = ratio;
+      thesisCoverage = Math.min(
+        1,
+        ratio >= 0.45 ? Math.max(ratio, 0.8) : ratio >= 0.2 ? ratio * 1.15 : 0,
+      );
     } else {
       proofPointsWeightedSum += clauseContribution;
     }
   }
 
-  // Step 4: Calculate 3-Layer Rubric Breakdown (Point 5)
-  // 5.1: Определение (definitionPct) — percentage of disclosure of card.keyThesis
+  // Card №203 / Matrix Addition Dimension Nuance:
+  // If the card defines matrix addition (requiring "одинакового размера m × n") and the student explained element-wise sum & scalar multiplication
+  // but omitted the same-size requirement ("одинакового размера" / "одного размера" / "m x n"),
+  // explicitly add that requirement to `missedKeywords` and adjust `definitionPct` to ~78-82%.
+  const isMatrixAddScaleCard =
+    card.id === 203 ||
+    (/сумм[а-я]*\s+матриц/i.test(card.question) &&
+      /одинакового\s+размера/i.test(card.keyThesis));
+  const studentMentionedSameSize =
+    /(?:одинаков[а-я]+|одн[а-я]+\s+и\s+т[а-я]+\s+же|равн[а-я]+|совпада[а-я]+)\s+размер[а-я]*/i.test(
+      rawTrimmed,
+    ) || /\bm\s*[*x×х]\s*n\b/i.test(rawTrimmed);
+
+  if (
+    isMatrixAddScaleCard &&
+    !studentMentionedSameSize &&
+    !isQuestionEchoOrLetterSpam
+  ) {
+    const sameSizeReminder =
+      'Складывать можно только матрицы одинакового размера m × n (для матриц разных размеров сумма не определена)';
+    if (
+      !missedKeywords.some((m) =>
+        /одинакового\s+размера|разных\s+размеров/i.test(m),
+      )
+    ) {
+      missedKeywords.unshift(sameSizeReminder);
+    }
+  }
+
+  // Step 4: Calculate 3-Layer Rubric Breakdown
   let definitionPct = Math.min(
     100,
     Math.round(Math.max(thesisCoverage * 100, semanticFloorScore)),
   );
 
-  // 5.2: Доказательство / Формула (proofAndFormulaPct) — average disclosure of answerPoints and target formula/code
-  const avgAnswerPointsPct =
-    (proofPointsWeightedSum / Math.max(1, totalProofPoints)) * 100;
-  const formulaOrCodeRaw = `${card.mathFormulaLatex ?? ''} ${card.codeSnippet?.code ?? ''}`.trim();
-  let formulaOrCodePct = avgAnswerPointsPct;
+  if (
+    isMatrixAddScaleCard &&
+    !studentMentionedSameSize &&
+    definitionPct > 82
+  ) {
+    definitionPct = 80;
+  }
+
+  const effectiveProofDenom = Math.max(
+    1,
+    Math.min(Math.max(1, evaluableProofPointsCount), 2.4),
+  );
+  const avgAnswerPointsPct = Math.min(
+    100,
+    (proofPointsWeightedSum / effectiveProofDenom) * 100,
+  );
+  const formulaOrCodeRaw =
+    `${card.mathFormulaLatex ?? ''} ${card.codeSnippet?.code ?? ''}`.trim();
+  let formulaOrCodePct = 0;
   if (formulaOrCodeRaw) {
-    if (cardTargetFormulas.length > 0 && hasValidTargetFormula) {
-      formulaOrCodePct = Math.max(
-        avgAnswerPointsPct,
-        Math.round(
-          (matchedTargetFormulas.length / cardTargetFormulas.length) * 100,
-        ),
+    if (primaryTargetFormulas.length > 0 && hasValidPrimaryFormula) {
+      formulaOrCodePct = Math.round(
+        (matchedPrimaryFormulas.length / primaryTargetFormulas.length) * 100,
       );
     } else {
       const codeWords = extractMeaningfulWords(
@@ -2482,11 +3119,46 @@ export function evaluateStudentAnswer(
     100,
     Math.round(
       Math.max(
-        avgAnswerPointsPct * 0.65 + formulaOrCodePct * 0.35,
-        hasValidTargetFormula ? semanticFloorScore * 0.9 : 0,
+        avgAnswerPointsPct,
+        avgAnswerPointsPct * 0.7 + formulaOrCodePct * 0.3,
+        hasValidPrimaryFormula ? semanticFloorScore * 0.9 : 0,
+        evaluableProofPointsCount <= 1 &&
+          definitionPct >= 80 &&
+          newReferenceWordHits >= 5
+          ? definitionPct * 0.85
+          : 0,
       ),
     ),
   );
+
+  // ONLY allow proofAndFormulaPct to lift definitionPct when keyThesis itself had < 2 non-question words
+  // (e.g. short formula cards where keyThesis just echoes the question title).
+  if (
+    thesisStrictNewTotal < 2 &&
+    definitionPct < 50 &&
+    proofAndFormulaPct >= 75
+  ) {
+    definitionPct = Math.max(
+      definitionPct,
+      Math.round(proofAndFormulaPct * 0.88),
+    );
+  }
+
+  // Hard Requirement on Definition Core (`keyThesis` Gate — Part A.2):
+  // If keyThesis has >= 2 non-question concepts, and the student matched 0 non-question concepts from keyThesis,
+  // 0 primary formulas from keyThesis/mathFormulaLatex, and 0 semantic equivalences (or failed homogeneous closure core on Card 220),
+  // cap `definitionPct <= 20%` and overall `scorePct <= 30%`.
+  const failedKeyThesisCoreGate =
+    (thesisStrictNewTotal >= 2 &&
+      thesisStrictNewHits === 0 &&
+      !hasValidPrimaryFormula &&
+      semanticHits.length === 0 &&
+      thesisRawRatio < 0.35) ||
+    (isHomogeneousPropertiesCard && !mentionsHomogeneousClosureCore);
+
+  if (failedKeyThesisCoreGate) {
+    definitionPct = Math.min(definitionPct, 18);
+  }
 
   // 5.3: Условия / Ловушки (edgeCasesPct) — NEVER 100% by default! Base value = 0%.
   let edgeCasesPct = 0;
@@ -2504,15 +3176,17 @@ export function evaluateStudentAnswer(
   const tipRatio =
     uniqueTipStems.length > 0 ? tipHits / uniqueTipStems.length : 0;
 
-  if (!isQuestionEchoOrLetterSpam && detectedMistakes.length === 0) {
+  if (
+    !isQuestionEchoOrLetterSpam &&
+    detectedMistakes.length === 0 &&
+    !failedKeyThesisCoreGate
+  ) {
     if (tipHits >= 2 && tipRatio >= 0.25) {
-      // Student explicitly mentioned boundary condition / nuance from examTip -> 70..100%
       edgeCasesPct = Math.min(
         100,
         Math.round(70 + Math.min(1, tipRatio / 0.6) * 30),
       );
-    } else if (definitionPct >= 75 && proofAndFormulaPct >= 70) {
-      // Student didn't touch examTip, but fully and accurately disclosed the main theory -> neutral 50%
+    } else if (definitionPct >= 70 && proofAndFormulaPct >= 55) {
       edgeCasesPct = 50;
     } else if (tipHits === 1) {
       edgeCasesPct = 30;
@@ -2521,9 +3195,9 @@ export function evaluateStudentAnswer(
     }
   }
 
-  // Step 5: Compute overall scorePct before mistake/echo caps
+  // Step 5: Compute overall scorePct before mistake/echo/symbolic caps
   const disclosedClausesCount = matchedKeywords.length - semanticHits.length;
-  const disclosedClauseBonus = Math.min(20, disclosedClausesCount * 6);
+  const disclosedClauseBonus = Math.min(18, disclosedClausesCount * 6);
   const rawCombinedScore = Math.round(
     definitionPct * 0.44 +
       proofAndFormulaPct * 0.44 +
@@ -2534,6 +3208,139 @@ export function evaluateStudentAnswer(
     100,
     Math.max(rawCombinedScore, semanticFloorScore),
   );
+
+  // Enforce keyThesis Core Gate cap on overall scorePct
+  if (failedKeyThesisCoreGate) {
+    const gateCap = proofPointsDisclosedCount >= 1 ? 30 : 18;
+    scorePct = Math.min(scorePct, gateCap);
+  }
+
+  // If on Card №203 the student omitted the mandatory same-dimension condition ("одинакового размера m × n"),
+  // ensure scorePct is in 72..74% ('good', «3 · Хорошо») when they explained both operations well.
+  if (isMatrixAddScaleCard && !studentMentionedSameSize) {
+    if (
+      userMathSet.has('formula_matrix_add_entry') &&
+      userMathSet.has('formula_matrix_scale_entry')
+    ) {
+      scorePct = Math.max(72, Math.min(scorePct, 74));
+    } else if (scorePct >= 75) {
+      scorePct = 74;
+    }
+  }
+
+  // Purely Symbolic Answer Guard on Theoretical Formulation Questions (Part A.3):
+  // If the question asks to formulate a theorem, give a definition, list properties, or prove a statement,
+  // and the student wrote < 4 Russian content words (only naked formulas/symbols):
+  const isTheoreticalFormulationCard =
+    /(?:сформулир[а-я]+|дать\s+определени|дайте\s+определени|определени[а-я]+\s+сумм|перечисл[а-я]+|доказ[а-я]+|докажит[а-я]+|свойств[а-я]+|теорем[а-я]+)/i.test(
+      card.question,
+    ) && !/запис[а-я]+\s+формул/i.test(card.question);
+
+  if (
+    isTheoreticalFormulationCard &&
+    rawRussianContentWords.length < 4 &&
+    !isQuestionEchoOrLetterSpam &&
+    detectedMistakes.length === 0
+  ) {
+    if (hasValidPrimaryFormula && foreignUserFormulas.length === 0) {
+      scorePct = Math.min(scorePct, 52);
+      definitionPct = Math.min(definitionPct, 50);
+      edgeCasesPct = 0;
+      const rubric: AnswerRubricBreakdown = {
+        definitionPct,
+        proofAndFormulaPct,
+        edgeCasesPct,
+      };
+      const followUpQuestion = buildNaturalFollowUpQuestion(
+        card,
+        detectedMistakes,
+        missedKeywords,
+        edgeCasesPct,
+      );
+      return {
+        scorePct,
+        recommendedGrade: 'hard',
+        verdictTitle:
+          'Только символьные обозначения без формулировки — «2 · Сложно»',
+        verdictDetail:
+          'Вы выписали только символьные обозначения без самой формулировки теоремы/определения. На экзамене необходимо словами пояснить суть утверждения.',
+        matchedKeywords: matchedKeywords.slice(0, 2),
+        missedKeywords: missedKeywords.slice(0, 3),
+        detectedMistakes: [],
+        rubric,
+        followUpQuestion,
+        evaluatedBy: 'local-fallback',
+      };
+    } else {
+      scorePct = Math.min(scorePct, 16);
+      definitionPct = Math.min(definitionPct, 15);
+      proofAndFormulaPct = Math.min(proofAndFormulaPct, 15);
+      edgeCasesPct = 0;
+      const rubric: AnswerRubricBreakdown = {
+        definitionPct,
+        proofAndFormulaPct,
+        edgeCasesPct,
+      };
+      const followUpQuestion = buildNaturalFollowUpQuestion(
+        card,
+        detectedMistakes,
+        missedKeywords,
+        edgeCasesPct,
+      );
+      return {
+        scorePct,
+        recommendedGrade: 'again',
+        verdictTitle:
+          'Отдельные символы без формулировки утверждения — «1 · Не помню»',
+        verdictDetail:
+          'Вы выписали только символьные обозначения, не раскрывающие формулировку данной теоремы/определения. На экзамене необходимо словами сформулировать утверждение.',
+        matchedKeywords: [],
+        missedKeywords: missedKeywords.slice(0, 3),
+        detectedMistakes: [],
+        rubric,
+        followUpQuestion,
+        evaluatedBy: 'local-fallback',
+      };
+    }
+  }
+
+  // Calibration for partial / half answers vs full answers:
+  if (
+    !isQuestionEchoOrLetterSpam &&
+    detectedMistakes.length === 0 &&
+    !failedKeyThesisCoreGate
+  ) {
+    // 1) Genuine partial answer floor: if student named >=2 new reference concepts on topic, score >= 32% ('hard')
+    if (newReferenceWordHits >= 2 || maxClauseRatio >= 0.25) {
+      const partialFloor = Math.min(
+        48,
+        26 + newReferenceWordHits * 4 + Math.round(maxClauseRatio * 15),
+      );
+      scorePct = Math.max(scorePct, partialFloor);
+    }
+
+    // 2) Single-clause half-answer cap: if student only gave a short partial fragment (<=7 whitespace tokens,
+    // or <=4 new content words in <=10 tokens, or <=1 disclosed clause, or no disclosed proof points when evaluableProofPointsCount > 0),
+    // cap at <= 70% ('hard' or 'good') so a half-answer without proof/conditions doesn't get 'easy'
+    const overallVocabRatio =
+      newReferenceWordHits / Math.max(1, referenceNewStems.size);
+    const isShortFragmentWithoutFullFormula =
+      (rawWhitespaceTokens.length <= 7 ||
+        (newReferenceWordHits <= 4 && rawWhitespaceTokens.length <= 10)) &&
+      matchedPrimaryFormulas.length < 2 &&
+      overallVocabRatio < 0.65;
+    const isPartialHalfAnswer =
+      isShortFragmentWithoutFullFormula ||
+      (!hasValidPrimaryFormula &&
+        ((disclosedClausesCount <= 1 && proofAndFormulaPct < 60) ||
+          (evaluableProofPointsCount > 0 &&
+            proofPointsDisclosedCount === 0 &&
+            proofAndFormulaPct < 60) ||
+          definitionPct < 45));
+    if (isPartialHalfAnswer) {
+      scorePct = Math.min(scorePct, 70);
+    }
+  }
 
   // Step 6: Apply Question-Echo / Letter-Spam guard (Point 1.3)
   if (isQuestionEchoOrLetterSpam) {
@@ -2628,7 +3435,7 @@ export function evaluateStudentAnswer(
     edgeCasesPct,
   );
 
-  if (scorePct >= 74) {
+  if (scorePct >= 75) {
     return {
       scorePct,
       recommendedGrade: 'easy',
@@ -2650,9 +3457,11 @@ export function evaluateStudentAnswer(
       recommendedGrade: 'good',
       verdictTitle: 'Суть понята верно — «3 · Хорошо»',
       verdictDetail:
-        semanticHits.length > 0
-          ? 'По смыслу ответ верный! Ты дал понятное определение или ключевую формулу. Для максимального балла на устной защите ответь на уточняющий вопрос ниже.'
-          : 'Главная мысль верная, видно, что тему ты понимаешь. На экзамене ответ засчитывается, но можно поднять оценку до «Легко», ответив на доп. вопрос.',
+        isMatrixAddScaleCard && !studentMentionedSameSize
+          ? 'По смыслу операции сложения матриц и умножения на число объяснены верно! Но на экзамене важно обязательно уточнить условие на размеры складываемых матриц — ответьте на уточняющий вопрос ниже.'
+          : semanticHits.length > 0
+            ? 'По смыслу ответ верный! Ты дал понятное определение или ключевую формулу. Для максимального балла на устной защите ответь на уточняющий вопрос ниже.'
+            : 'Главная мысль верная, видно, что тему ты понимаешь. На экзамене ответ засчитывается, но можно поднять оценку до «Легко», ответив на доп. вопрос.',
       matchedKeywords: matchedKeywords.slice(0, 4),
       missedKeywords: missedKeywords.slice(0, 3),
       detectedMistakes: [],
@@ -2662,7 +3471,7 @@ export function evaluateStudentAnswer(
     };
   }
 
-  if (scorePct >= 22) {
+  if (scorePct >= 25) {
     return {
       scorePct,
       recommendedGrade: 'hard',
@@ -2793,7 +3602,9 @@ export async function evaluateFollowUpWithProfessor(
   }
 
   // 2) Verify semantic match against card.examTip and missed points (rejecting letter spam or question echo)
-  const questionStopStems = extractQuestionStopStems(card.question);
+  const questionStopStems = extractQuestionStopStems(
+    canonicalizeMathAndSpeech(card.question),
+  );
   const canonFollowUp = canonicalizeMathAndSpeech(clean);
   const studentWords = extractMeaningfulWords(canonFollowUp, questionStopStems);
   const studentStems = new Set(studentWords.map(getStem));
@@ -2808,32 +3619,18 @@ export async function evaluateFollowUpWithProfessor(
 
   let semanticTargetHits = 0;
   for (const st of studentStems) {
-    if (matchesUserTokenStem(st, targetWords, targetStems)) {
+    if (
+      matchesUserTokenStem(st, targetWords, targetStems) ||
+      matchesViaSynonymGroup(
+        st,
+        studentWords,
+        studentStems,
+        targetWords,
+        targetStems,
+        questionStopStems,
+      )
+    ) {
       semanticTargetHits++;
-    } else {
-      for (const grp of SYNONYM_GROUPS) {
-        if (
-          grp.some((g) =>
-            phraseMatchesTokens(
-              g,
-              targetWords,
-              targetStems,
-              questionStopStems,
-            ),
-          ) &&
-          grp.some((g) =>
-            phraseMatchesTokens(
-              g,
-              studentWords,
-              studentStems,
-              questionStopStems,
-            ),
-          )
-        ) {
-          semanticTargetHits++;
-          break;
-        }
-      }
     }
   }
 
