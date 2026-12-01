@@ -96,6 +96,8 @@ import {
   computeAllSubjectsDailyPlans,
   computeSubjectDailyPlan,
   isCardDueNow,
+  rebuildOrExtendDailyAssignedCards,
+  setDailyBonusQuota,
 } from './utils/dailySubjectPlanner';
 import {
   addDaysToDateKey,
@@ -950,6 +952,7 @@ export default function App() {
   };
 
   const handleUpdateExamDate = (category: StudyCategory, dateIso: string) => {
+    setDailyBonusQuota(getLocalDateKey(), category, 0);
     setPlannerSettings((prev) => ({
       ...prev,
       examDates: {...prev.examDates, [category]: dateIso},
@@ -1350,6 +1353,8 @@ export default function App() {
     };
   }, [plannerSettings.examDates, studyCategory, activeCategoryCards, srMap]);
 
+  const [assignedPackRevision, setAssignedPackRevision] = useState<number>(0);
+
   const activeSubjectPlan = useMemo(
     () =>
       computeSubjectDailyPlan({
@@ -1384,6 +1389,7 @@ export default function App() {
       taskMastery,
       activityLog,
       plannerSettings,
+      assignedPackRevision,
     ],
   );
 
@@ -1404,6 +1410,7 @@ export default function App() {
       taskMastery,
       activityLog,
       plannerSettings,
+      assignedPackRevision,
     ],
   );
 
@@ -1442,6 +1449,7 @@ export default function App() {
     const clamped = Number.isFinite(parsed)
       ? Math.max(1, Math.min(100, Math.round(parsed)))
       : activeSubjectDailyGoal;
+    setDailyBonusQuota(getLocalDateKey(), studyCategory, 0);
     handleUpdatePlanner({
       dailyGoal: clamped,
       dailyGoalsBySubject: {
@@ -1453,6 +1461,7 @@ export default function App() {
   };
 
   const handleResetSubjectGoalToAuto = () => {
+    setDailyBonusQuota(getLocalDateKey(), studyCategory, 0);
     setPlannerSettings((prev) => {
       const nextMap = {...(prev.dailyGoalsBySubject ?? {})};
       delete nextMap[studyCategory];
@@ -1474,6 +1483,7 @@ export default function App() {
     category: StudyCategory,
     mode: SubjectPlanIntensityMode,
   ) => {
+    setDailyBonusQuota(getLocalDateKey(), category, 0);
     setPlannerSettings((prev) => {
       const nextGoalsBySubject = {...(prev.dailyGoalsBySubject ?? {})};
       if (mode !== 'manual') {
@@ -1495,6 +1505,7 @@ export default function App() {
     limit: number,
   ) => {
     const clamped = Math.max(1, Math.min(100, Math.round(limit)));
+    setDailyBonusQuota(getLocalDateKey(), category, 0);
     setPlannerSettings((prev) => ({
       ...prev,
       dailyGoal: category === studyCategory ? clamped : prev.dailyGoal,
@@ -1505,6 +1516,69 @@ export default function App() {
     }));
     if (category === studyCategory) {
       setDailyGoalDraft(String(clamped));
+    }
+  };
+
+  const handleStartLearnDailyNorm = (targetCardId?: number) => {
+    const packIds = activeSubjectPlan.assignedCardIds;
+    if (packIds.length === 0) {
+      setExternalChapter(null);
+      setSkillSubset(null);
+      setCardFilter('unseen');
+      if (targetCardId !== undefined) {
+        setSelectedQuestionId(targetCardId);
+      }
+      setSection('flashcards');
+      window.scrollTo({top: 0, behavior: 'smooth'});
+      return;
+    }
+    const startId =
+      targetCardId ??
+      activeSubjectPlan.firstUnlearnedCardId ??
+      packIds[0];
+    handleOpenTopicInDeck(
+      `План на сегодня · ${activeSubjectPlan.shortTitle}`,
+      packIds,
+      startId,
+    );
+  };
+
+  const handleRebuildDailyPack = (extraCount?: number) => {
+    const nextPackIds = rebuildOrExtendDailyAssignedCards({
+      category: studyCategory,
+      cards: activeCategoryCards,
+      srMap,
+      currentAssignedIds: activeSubjectPlan.assignedCardIds,
+      baseQuota: Math.max(1, activeSubjectPlan.targetCardsToday),
+      extraCountToAdd: extraCount,
+    });
+    setAssignedPackRevision((v) => v + 1);
+
+    const firstUnlearned =
+      nextPackIds.find((id) => getCardSRState(srMap, id).status !== 'known') ??
+      nextPackIds[0];
+
+    if (
+      (extraCount && extraCount > 0) ||
+      skillSubset?.label.startsWith('План на сегодня')
+    ) {
+      handleOpenTopicInDeck(
+        `План на сегодня · ${activeSubjectPlan.shortTitle}`,
+        nextPackIds,
+        firstUnlearned,
+      );
+    }
+
+    if (extraCount && extraCount > 0) {
+      showTempBanner(
+        'ok',
+        `Добавлено +${extraCount} карт. сверх плана (всего на сегодня: ${nextPackIds.length})`,
+      );
+    } else {
+      showTempBanner(
+        'ok',
+        `Пачка карточек на сегодня обновлена (${nextPackIds.length} карт.)`,
+      );
     }
   };
 
@@ -2100,16 +2174,10 @@ export default function App() {
             onChangeExamDate={handleUpdateExamDate}
             onChangeIntensityMode={handleUpdateSubjectIntensityMode}
             onChangeManualLimit={handleUpdateSubjectManualLimit}
-            onStartLearnNorm={(firstCardId) => {
-              setExternalChapter(null);
-              setSkillSubset(null);
-              setCardFilter('unseen');
-              if (firstCardId !== undefined) {
-                setSelectedQuestionId(firstCardId);
-              }
-              setSection('flashcards');
-              window.scrollTo({top: 0, behavior: 'smooth'});
-            }}
+            onStartLearnNorm={(firstCardId) =>
+              handleStartLearnDailyNorm(firstCardId)
+            }
+            onRebuildAssignedCards={() => handleRebuildDailyPack()}
             onStartRepeatDue={(firstDueCardId) => {
               setExternalChapter(null);
               setSkillSubset(null);
@@ -2582,6 +2650,14 @@ export default function App() {
             onOpenFeynman={(card) => setFeynmanCard(card)}
             skillSubset={skillSubset}
             onClearSkillSubset={() => setSkillSubset(null)}
+            onAddExtraDailyCards={(extra) => handleRebuildDailyPack(extra)}
+            onGoToTasks={() => {
+              if (activeSubjectPlan.firstUnsolvedTaskId) {
+                setSelectedTaskId(activeSubjectPlan.firstUnsolvedTaskId);
+              }
+              setSection('tasks');
+              window.scrollTo({top: 0, behavior: 'smooth'});
+            }}
           />
         )}
 

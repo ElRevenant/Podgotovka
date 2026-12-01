@@ -40,6 +40,7 @@ import {
 } from '../types/study';
 import {getCardHint} from '../utils/cardHelpers';
 import {
+  computeNextSRState,
   formatIntervalLabel,
   getCardMasteryPercent,
   getCardSRState,
@@ -103,6 +104,8 @@ interface FlashcardStageProps {
   onOpenFeynman?: (card: TheoryCard) => void;
   skillSubset?: {label: string; cardIds: number[]} | null;
   onClearSkillSubset?: () => void;
+  onAddExtraDailyCards?: (extraCount: number) => void;
+  onGoToTasks?: () => void;
 }
 
 const GRADE_LABELS: Record<RecallGrade, string> = {
@@ -131,6 +134,8 @@ export function FlashcardStage({
   onOpenFeynman,
   skillSubset,
   onClearSkillSubset,
+  onAddExtraDailyCards,
+  onGoToTasks,
 }: FlashcardStageProps) {
   const [chapterFilter, setChapterFilter] = useState<'all' | QuestionChapter>('all');
   const [lectureFilter, setLectureFilter] = useState<'all' | LectureId>('all');
@@ -244,80 +249,91 @@ export function FlashcardStage({
       skillSubset && skillSubset.cardIds.length > 0
         ? new Set(skillSubset.cardIds)
         : null;
+    const isDailyPlanSubset = Boolean(
+      skillSubset && skillSubset.label.startsWith('План на сегодня'),
+    );
 
     const base = allCards.filter((card) => {
       if (skillIdSet && !skillIdSet.has(card.id)) return false;
-      if (scopeFilter === 'official50' && card.id > 50) return false;
-      if (
-        scopeFilter === 'extras' &&
-        (card.id <= 50 || card.id > 62 || card.isCustom)
-      )
-        return false;
-      if (scopeFilter === 'aip_textbook' && (card.id < 63 || card.id > 90))
-        return false;
-      if (scopeFilter === 'rk_basic' && (card.id < 201 || card.id > 224)) return false;
-      if (scopeFilter === 'rk_advanced' && (card.id < 225 || card.id > 232))
-        return false;
-      if (scopeFilter === 'rk_tasks' && (card.id < 233 || card.id > 249))
-        return false;
-      if (
-        scopeFilter === 'rk_ticket' &&
-        !card.slides.some((s) => s.lectureId === 'rk2_angeom' && s.page === 4)
-      ) {
-        return false;
-      }
-      if (scopeFilter === 'rk1_basic' && (card.id < 251 || card.id > 280)) {
-        return false;
-      }
-      if (scopeFilter === 'rk1_proofs' && (card.id < 281 || card.id > 290)) {
-        return false;
-      }
-      if (
-        scopeFilter === 'angeom_lectures' &&
-        (card.id < 291 || card.id > 302)
-      ) {
-        return false;
-      }
-      if (scopeFilter === 'matan_theorems' && (card.id < 501 || card.id > 549)) {
-        return false;
-      }
-      if (scopeFilter === 'matan_defs' && (card.id < 551 || card.id > 598)) {
-        return false;
-      }
-      if (scopeFilter === 'custom' && !card.isCustom) return false;
+      if (!skillIdSet) {
+        if (scopeFilter === 'official50' && card.id > 50) return false;
+        if (
+          scopeFilter === 'extras' &&
+          (card.id <= 50 || card.id > 62 || card.isCustom)
+        )
+          return false;
+        if (scopeFilter === 'aip_textbook' && (card.id < 63 || card.id > 90))
+          return false;
+        if (scopeFilter === 'rk_basic' && (card.id < 201 || card.id > 224))
+          return false;
+        if (scopeFilter === 'rk_advanced' && (card.id < 225 || card.id > 232))
+          return false;
+        if (scopeFilter === 'rk_tasks' && (card.id < 233 || card.id > 249))
+          return false;
+        if (
+          scopeFilter === 'rk_ticket' &&
+          !card.slides.some((s) => s.lectureId === 'rk2_angeom' && s.page === 4)
+        ) {
+          return false;
+        }
+        if (scopeFilter === 'rk1_basic' && (card.id < 251 || card.id > 280)) {
+          return false;
+        }
+        if (scopeFilter === 'rk1_proofs' && (card.id < 281 || card.id > 290)) {
+          return false;
+        }
+        if (
+          scopeFilter === 'angeom_lectures' &&
+          (card.id < 291 || card.id > 302)
+        ) {
+          return false;
+        }
+        if (
+          scopeFilter === 'matan_theorems' &&
+          (card.id < 501 || card.id > 549)
+        ) {
+          return false;
+        }
+        if (scopeFilter === 'matan_defs' && (card.id < 551 || card.id > 598)) {
+          return false;
+        }
+        if (scopeFilter === 'custom' && !card.isCustom) return false;
 
-      if (chapterFilter !== 'all' && card.chapter !== chapterFilter) {
-        return false;
-      }
-      if (
-        lectureFilter !== 'all' &&
-        !card.slides.some((s) => s.lectureId === lectureFilter)
-      ) {
-        return false;
+        if (chapterFilter !== 'all' && card.chapter !== chapterFilter) {
+          return false;
+        }
+        if (
+          lectureFilter !== 'all' &&
+          !card.slides.some((s) => s.lectureId === lectureFilter)
+        ) {
+          return false;
+        }
       }
 
-      const sr = getCardSRState(srMap, card.id);
-      if (activeFilter === 'weak_sprint') {
-        const isWeak =
-          sr.lapses > 0 ||
-          sr.status === 'hard' ||
-          (sr.nextReviewAt !== undefined && sr.nextReviewAt <= now);
-        if (!isWeak) return false;
-      }
-      if (activeFilter === 'hard_unlearned' && sr.status === 'known') {
-        return false;
-      }
-      if (activeFilter === 'due_now') {
-        const isDue =
-          sr.status === 'hard' ||
-          (sr.nextReviewAt !== undefined && sr.nextReviewAt <= now);
-        if (!isDue) return false;
-      }
-      if (activeFilter === 'known' && sr.status !== 'known') {
-        return false;
-      }
-      if (activeFilter === 'unseen' && sr.status !== 'unseen') {
-        return false;
+      if (!isDailyPlanSubset) {
+        const sr = getCardSRState(srMap, card.id);
+        if (activeFilter === 'weak_sprint') {
+          const isWeak =
+            sr.lapses > 0 ||
+            sr.status === 'hard' ||
+            (sr.nextReviewAt !== undefined && sr.nextReviewAt <= now);
+          if (!isWeak) return false;
+        }
+        if (activeFilter === 'hard_unlearned' && sr.status === 'known') {
+          return false;
+        }
+        if (activeFilter === 'due_now') {
+          const isDue =
+            sr.status === 'hard' ||
+            (sr.nextReviewAt !== undefined && sr.nextReviewAt <= now);
+          if (!isDue) return false;
+        }
+        if (activeFilter === 'known' && sr.status !== 'known') {
+          return false;
+        }
+        if (activeFilter === 'unseen' && sr.status !== 'unseen') {
+          return false;
+        }
       }
 
       if (q) {
@@ -341,6 +357,15 @@ export function FlashcardStage({
         if (scoreB !== scoreA) return scoreB - scoreA;
         return a.id - b.id;
       });
+    }
+
+    if (skillSubset && skillSubset.cardIds.length > 0) {
+      const orderRank = new Map(
+        skillSubset.cardIds.map((id, idx) => [id, idx]),
+      );
+      return [...base].sort(
+        (a, b) => (orderRank.get(a.id) ?? 9999) - (orderRank.get(b.id) ?? 9999),
+      );
     }
 
     return base;
@@ -586,15 +611,43 @@ export function FlashcardStage({
     stopSpeaking();
     stopVoiceRecording();
     const currentId = activeCard.id;
-    const nextIdx =
-      currentIndex < filteredCards.length - 1 ? currentIndex + 1 : 0;
-    const nextCardId = filteredCards[nextIdx]?.id;
+    const predictedNextSR = computeNextSRState(
+      getCardSRState(srMap, currentId),
+      grade,
+    );
+
+    let nextCardId: number | undefined;
+
+    if (skillSubset && skillSubset.cardIds.length > 0 && filteredCards.length > 0) {
+      // Search circularly from currentIndex + 1 for the next card that is still !== 'known'
+      const len = filteredCards.length;
+      for (let offset = 1; offset <= len; offset++) {
+        const candidate = filteredCards[(currentIndex + offset) % len];
+        const statusAfter =
+          candidate.id === currentId
+            ? predictedNextSR.status
+            : getCardSRState(srMap, candidate.id).status;
+        if (statusAfter !== 'known') {
+          nextCardId = candidate.id;
+          break;
+        }
+      }
+    } else {
+      const nextIdx =
+        currentIndex < filteredCards.length - 1 ? currentIndex + 1 : 0;
+      nextCardId = filteredCards[nextIdx]?.id;
+    }
+
     onRateGrade(currentId, grade);
+
     if (nextCardId !== undefined && nextCardId !== currentId) {
       onSelectQuestionId(nextCardId);
     } else {
       setRevealed(false);
       setEvaluation(null);
+      setFollowUpOpen(false);
+      setFollowUpResult(null);
+      setSelfCheckFlags([false, false, false, false]);
     }
   };
 
@@ -782,28 +835,169 @@ export function FlashcardStage({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Active Skill Tree Topic / Prerequisite Subset Banner */}
-      {skillSubset && skillSubset.cardIds.length > 0 && (
-        <div className="rounded-2xl border border-violet-400/35 bg-violet-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2 text-violet-950 dark:text-violet-200 font-medium">
-            <Sparkles className="h-4 w-4 text-violet-500 dark:text-violet-400 shrink-0" />
-            <span>
-              Подборка из Дерева навыков:{' '}
-              <strong className="font-bold">{skillSubset.label}</strong> (
-              <span className="font-mono tabular-nums">{filteredCards.length}</span> карт.)
-            </span>
-          </div>
-          {onClearSkillSubset && (
-            <button
-              type="button"
-              onClick={onClearSkillSubset}
-              className="prism-tool-btn px-3 py-1 rounded-full text-violet-900 dark:text-violet-200 font-semibold cursor-pointer"
+      {/* Active Daily Plan Pack / Skill Tree Subset Banner */}
+      {skillSubset &&
+        skillSubset.cardIds.length > 0 &&
+        (() => {
+          const isDailyPlanSubset =
+            skillSubset.label.startsWith('План на сегодня');
+          const subsetCardMap = new Map(allCards.map((c) => [c.id, c]));
+          const subsetCards = skillSubset.cardIds
+            .map((id) => subsetCardMap.get(id))
+            .filter((c): c is TheoryCard => c !== undefined);
+          const subsetTotal = subsetCards.length;
+          const subsetKnownCount = subsetCards.filter(
+            (c) => getCardSRState(srMap, c.id).status === 'known',
+          ).length;
+          const subsetPct =
+            subsetTotal > 0
+              ? Math.min(100, Math.round((subsetKnownCount / subsetTotal) * 100))
+              : 100;
+          const allSubsetMastered =
+            subsetTotal > 0 && subsetKnownCount >= subsetTotal;
+
+          return (
+            <div
+              className={`rounded-2xl border px-4 py-3 space-y-2.5 text-xs transition-colors ${
+                allSubsetMastered
+                  ? 'border-emerald-400/45 bg-emerald-500/12'
+                  : isDailyPlanSubset
+                    ? 'border-cyan-400/40 bg-cyan-500/10'
+                    : 'border-violet-400/35 bg-violet-500/10'
+              }`}
             >
-              Показать всю колоду
-            </button>
-          )}
-        </div>
-      )}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 font-medium text-slate-900 dark:text-[#F8FAFC]">
+                  {allSubsetMastered ? (
+                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                  ) : (
+                    <Sparkles
+                      className={`h-4 w-4 shrink-0 ${
+                        isDailyPlanSubset
+                          ? 'text-cyan-500 dark:text-cyan-400'
+                          : 'text-violet-500 dark:text-violet-400'
+                      }`}
+                    />
+                  )}
+                  <span>
+                    {isDailyPlanSubset ? (
+                      <>
+                        Норма теории на сегодня: выучено{' '}
+                        <strong className="font-mono font-bold text-cyan-800 dark:text-cyan-200">
+                          {subsetKnownCount} из {subsetTotal}
+                        </strong>{' '}
+                        карт.{' '}
+                        <span className="text-slate-500 dark:text-[#9CA3AF]">
+                          ({skillSubset.label})
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        Подборка из Дерева навыков:{' '}
+                        <strong className="font-bold">
+                          {skillSubset.label}
+                        </strong>{' '}
+                        — выучено{' '}
+                        <span className="font-mono font-bold tabular-nums">
+                          {subsetKnownCount} из {subsetTotal}
+                        </span>{' '}
+                        карт.
+                      </>
+                    )}
+                  </span>
+                </div>
+
+                {onClearSkillSubset && (
+                  <button
+                    type="button"
+                    onClick={onClearSkillSubset}
+                    className="prism-tool-btn px-3 py-1 rounded-full text-slate-800 dark:text-[#F8FAFC] font-semibold cursor-pointer"
+                  >
+                    Показать всю колоду ({allCards.length})
+                  </button>
+                )}
+              </div>
+
+              {/* Live progress bar of today's pack */}
+              <div className="w-full h-2 rounded-full bg-slate-200/80 dark:bg-white/[0.08] overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    allSubsetMastered
+                      ? 'bg-emerald-500'
+                      : isDailyPlanSubset
+                        ? 'bg-cyan-500'
+                        : 'bg-violet-500'
+                  }`}
+                  style={{width: `${subsetPct}%`}}
+                />
+              </div>
+
+              {/* Interactive chip strip of all N cards in the pack */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {subsetCards.map((c) => {
+                  const sr = getCardSRState(srMap, c.id);
+                  const isKnown = sr.status === 'known';
+                  const isHard = !isKnown && (sr.status === 'hard' || sr.lapses > 0);
+                  const isCurrent = activeCard?.id === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => onSelectQuestionId(c.id)}
+                      title={`${c.badgeLabel ? c.badgeLabel + ' · ' : ''}${c.question}`}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-mono font-semibold border transition-all cursor-pointer ${
+                        isKnown
+                          ? 'bg-emerald-500/18 border-emerald-400/45 text-emerald-800 dark:text-emerald-300'
+                          : isHard
+                            ? 'bg-amber-500/18 border-amber-400/45 text-amber-800 dark:text-amber-300'
+                            : 'bg-cyan-500/14 border-cyan-400/35 text-cyan-800 dark:text-cyan-200'
+                      } ${
+                        isCurrent
+                          ? 'ring-2 ring-cyan-500 dark:ring-cyan-300 shadow-xs'
+                          : 'opacity-85 hover:opacity-100'
+                      }`}
+                    >
+                      <span>№{c.id}</span>
+                      {isKnown && <span>✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Completion notification when all N/N cards in the daily norm reach 'known' */}
+              {allSubsetMastered && (
+                <div className="rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-emerald-950 dark:text-emerald-100">
+                  <span className="font-semibold">
+                    Норма теории на сегодня ({subsetKnownCount}/{subsetTotal})
+                    полностью закрыта! Хотите взять ещё +3 карточки сверх плана
+                    или перейти к задачам?
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onAddExtraDailyCards && (
+                      <button
+                        type="button"
+                        onClick={() => onAddExtraDailyCards(3)}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition-colors cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>+3 карточки сверх плана</span>
+                      </button>
+                    )}
+                    {onGoToTasks && (
+                      <button
+                        type="button"
+                        onClick={onGoToTasks}
+                        className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-emerald-500/45 bg-white/80 dark:bg-white/10 text-emerald-900 dark:text-emerald-200 font-semibold hover:bg-white transition-colors cursor-pointer"
+                      >
+                        <span>Перейти к задачам →</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
 
       {/* Filter, Search & Spaced Repetition Controls */}
       <section className="prism-surface rounded-[20px] p-4 sm:p-5 space-y-3.5">
@@ -817,10 +1011,13 @@ export function FlashcardStage({
             <button
               type="button"
               role="tab"
-              aria-selected={activeFilter === 'all'}
-              onClick={() => onFilterChange('all')}
+              aria-selected={activeFilter === 'all' && !skillSubset}
+              onClick={() => {
+                onClearSkillSubset?.();
+                onFilterChange('all');
+              }}
               className={`px-3.5 py-1.5 text-xs font-medium rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
-                activeFilter === 'all'
+                activeFilter === 'all' && !skillSubset
                   ? 'prism-tab-active font-semibold'
                   : 'text-slate-600 hover:text-slate-950 dark:text-[#9CA3AF] dark:hover:text-[#F8FAFC]'
               }`}

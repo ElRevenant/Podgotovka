@@ -30,6 +30,7 @@ interface SubjectDailyPlanBarProps {
   ) => void;
   onChangeManualLimit?: (category: StudyCategory, limit: number) => void;
   onStartLearnNorm: (firstCardId?: number) => void;
+  onRebuildAssignedCards?: () => void;
   onStartRepeatDue: (firstDueCardId?: number) => void;
   onStartSolveTasks: (firstUnsolvedTaskId?: string) => void;
   onSelectCategory?: (category: StudyCategory) => void;
@@ -43,6 +44,7 @@ export function SubjectDailyPlanBar({
   onChangeIntensityMode,
   onChangeManualLimit,
   onStartLearnNorm,
+  onRebuildAssignedCards,
   onStartRepeatDue,
   onStartSolveTasks,
   onSelectCategory,
@@ -252,6 +254,57 @@ export function SubjectDailyPlanBar({
             />
           </div>
 
+          {activePlan.assignedCards.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+              {activePlan.assignedCards.map((item) => {
+                const isHard =
+                  !item.isKnown && (item.status === 'hard' || item.lapses > 0);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onStartLearnNorm(item.id)}
+                    title={`${item.badgeLabel ? item.badgeLabel + ' · ' : ''}${item.question} (${
+                      item.isKnown
+                        ? 'Выучено ✓'
+                        : isHard
+                          ? 'Сложная / с ошибками'
+                          : item.status === 'learning'
+                            ? 'В процессе (остался 1 шаг)'
+                            : 'Новая карточка'
+                    }) — нажмите, чтобы открыть в сегодняшней пачке`}
+                    className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition-colors cursor-pointer ${
+                      item.isKnown
+                        ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/25'
+                        : isHard
+                          ? 'bg-amber-500/15 border-amber-400/40 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25'
+                          : 'bg-cyan-500/12 border-cyan-400/35 text-cyan-800 dark:text-cyan-200 hover:bg-cyan-500/22'
+                    }`}
+                  >
+                    <span>№{item.id}</span>
+                    {item.isKnown && <span>✓</span>}
+                  </button>
+                );
+              })}
+
+              {onRebuildAssignedCards && activePlan.remainingCards > 0 && (
+                <button
+                  type="button"
+                  onClick={onRebuildAssignedCards}
+                  title={
+                    cardsDone
+                      ? 'Взять сверх плана ещё одну порцию следующих невыученных карточек'
+                      : 'Пересобрать оставшиеся невыученные карточки сегодняшней пачки'
+                  }
+                  className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-medium border border-slate-200/80 dark:border-white/[0.1] bg-slate-100/80 dark:bg-white/[0.04] text-slate-600 dark:text-[#9CA3AF] hover:text-cyan-700 dark:hover:text-cyan-300 hover:border-cyan-400/40 transition-colors cursor-pointer"
+                >
+                  <span>Пересобрать пачку</span>
+                  <RotateCcw className="h-2.5 w-2.5" />
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="text-slate-500 dark:text-[#9CA3AF] truncate">
               Осталось до экзамена: {activePlan.remainingCards} из{' '}
@@ -262,7 +315,7 @@ export function SubjectDailyPlanBar({
               onClick={() => onStartLearnNorm(activePlan.firstUnlearnedCardId)}
               className="inline-flex items-center gap-1 font-semibold text-cyan-700 dark:text-cyan-300 hover:underline shrink-0 cursor-pointer"
             >
-              <span>{cardsDone ? 'Учить ещё' : 'Учить норму'}</span>
+              <span>{cardsDone ? 'Открыть норму' : 'Учить норму'}</span>
               <ArrowRight className="h-3 w-3" />
             </button>
           </div>
