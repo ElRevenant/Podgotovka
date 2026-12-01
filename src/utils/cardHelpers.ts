@@ -173,6 +173,9 @@ export function loadActivityLog(): DailyActivityMap {
               reviews: number;
               tasksSolved: number;
               focusMinutes: number;
+              learnedCardIds: number[];
+              clearedReviewCardIds: number[];
+              solvedTaskIds: string[];
             }>
           >;
         }>;
@@ -183,16 +186,54 @@ export function loadActivityLog(): DailyActivityMap {
             reviews: number;
             tasksSolved: number;
             focusMinutes: number;
+            learnedCardIds?: number[];
+            clearedReviewCardIds?: number[];
+            solvedTaskIds?: string[];
           }
         > = {};
         if (entry.bySubject && typeof entry.bySubject === 'object') {
           for (const [subjKey, subjVal] of Object.entries(entry.bySubject)) {
             if (subjVal && typeof subjVal === 'object') {
+              const learnedCardIds = Array.isArray(subjVal.learnedCardIds)
+                ? Array.from(
+                    new Set(
+                      subjVal.learnedCardIds.filter(
+                        (id): id is number =>
+                          typeof id === 'number' && Number.isInteger(id),
+                      ),
+                    ),
+                  )
+                : undefined;
+              const clearedReviewCardIds = Array.isArray(
+                subjVal.clearedReviewCardIds,
+              )
+                ? Array.from(
+                    new Set(
+                      subjVal.clearedReviewCardIds.filter(
+                        (id): id is number =>
+                          typeof id === 'number' && Number.isInteger(id),
+                      ),
+                    ),
+                  )
+                : undefined;
+              const solvedTaskIds = Array.isArray(subjVal.solvedTaskIds)
+                ? Array.from(
+                    new Set(
+                      subjVal.solvedTaskIds.filter(
+                        (id): id is string =>
+                          typeof id === 'string' && id.length > 0,
+                      ),
+                    ),
+                  )
+                : undefined;
               cleanBySubject[subjKey] = {
                 newOrHardLearned: Math.max(0, Number(subjVal.newOrHardLearned) || 0),
                 reviews: Math.max(0, Number(subjVal.reviews) || 0),
                 tasksSolved: Math.max(0, Number(subjVal.tasksSolved) || 0),
                 focusMinutes: Math.max(0, Number(subjVal.focusMinutes) || 0),
+                learnedCardIds,
+                clearedReviewCardIds,
+                solvedTaskIds,
               };
             }
           }
@@ -232,7 +273,7 @@ export function loadPlannerSettings(): StudyPlannerSettings {
       typeof parsed.dailyGoalsBySubject === 'object'
     ) {
       for (const [k, v] of Object.entries(parsed.dailyGoalsBySubject)) {
-        if (typeof v === 'number' && Number.isFinite(v) && v >= 5 && v <= 100) {
+        if (typeof v === 'number' && Number.isFinite(v) && v >= 1 && v <= 100) {
           cleanGoalsBySubject[k] = Math.round(v);
         }
       }
@@ -252,7 +293,7 @@ export function loadPlannerSettings(): StudyPlannerSettings {
       examDates: mergedDates,
       dailyGoal:
         typeof parsed.dailyGoal === 'number' &&
-        parsed.dailyGoal >= 5 &&
+        parsed.dailyGoal >= 1 &&
         parsed.dailyGoal <= 100
           ? Math.round(parsed.dailyGoal)
           : DEFAULT_PLANNER_SETTINGS.dailyGoal,

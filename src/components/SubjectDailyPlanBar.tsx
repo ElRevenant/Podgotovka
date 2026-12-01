@@ -181,18 +181,18 @@ export function SubjectDailyPlanBar({
           {activePlan.intensityMode === 'manual' && onChangeManualLimit && (
             <input
               type="number"
-              min={5}
+              min={1}
               max={100}
               value={manualDraft}
               onChange={(e) => {
                 setManualDraft(e.target.value);
                 const n = Number(e.target.value);
-                if (Number.isFinite(n) && n >= 5 && n <= 100) {
+                if (Number.isFinite(n) && n >= 1 && n <= 100) {
                   onChangeManualLimit(activePlan.category, Math.round(n));
                 }
               }}
               className="prism-input w-14 h-6 px-1.5 text-[11px] font-mono font-semibold text-center rounded-md text-slate-900 dark:text-white"
-              title="Ручной дневной лимит карточек для этого предмета (5–100)"
+              title="Ручной дневной лимит карточек для этого предмета (1–100)"
             />
           )}
 

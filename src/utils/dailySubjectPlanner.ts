@@ -76,6 +76,18 @@ export function formatShortRuDate(dateIso: string): string {
   return `${match[3]}.${match[2]}`;
 }
 
+export function isCardDueNow(
+  sr: CardSRState,
+  nowMs: number = Date.now(),
+): boolean {
+  return (
+    sr.status === 'hard' ||
+    (sr.status !== 'unseen' &&
+      sr.nextReviewAt !== undefined &&
+      sr.nextReviewAt <= nowMs)
+  );
+}
+
 export function computeSubjectDailyPlan(params: {
   category: StudyCategory;
   shortTitle: string;
@@ -129,16 +141,26 @@ export function computeSubjectDailyPlan(params: {
   const subjToday: SubjectDailyActivity =
     todayEntry?.bySubject?.[category] ?? EMPTY_SUBJECT_ACTIVITY;
 
+  const subjectCardIds = new Set<number>();
   let knownCards = 0;
   let remainingCards = 0;
   let dueTodayCards = 0;
+  let knownReviewedTodayCount = 0;
+  let clearedDueTodayFallbackCount = 0;
   let firstUnlearnedCardId: number | undefined;
   let firstDueCardId: number | undefined;
 
   for (const card of cards) {
+    subjectCardIds.add(card.id);
     const sr = getCardSRState(srMap, card.id);
+    const reviewedToday =
+      sr.lastReviewedAt !== undefined && sr.lastReviewedAt >= todayMidnight;
+
     if (sr.status === 'known') {
       knownCards++;
+      if (reviewedToday) {
+        knownReviewedTodayCount++;
+      }
     } else {
       remainingCards++;
       if (firstUnlearnedCardId === undefined) {
@@ -146,24 +168,28 @@ export function computeSubjectDailyPlan(params: {
       }
     }
 
-    const isDueOrHard =
-      sr.status === 'hard' ||
-      (sr.status !== 'unseen' &&
-        sr.nextReviewAt !== undefined &&
-        sr.nextReviewAt <= nowMs);
+    const isDueOrHard = isCardDueNow(sr, nowMs);
     if (isDueOrHard) {
       dueTodayCards++;
       if (firstDueCardId === undefined) {
         firstDueCardId = card.id;
       }
+    } else if (
+      reviewedToday &&
+      (sr.lastGrade === 'good' || sr.lastGrade === 'easy') &&
+      sr.repetitions >= 2
+    ) {
+      clearedDueTodayFallbackCount++;
     }
   }
 
+  const subjectTaskIds = new Set<string>();
   let solvedTasks = 0;
   let remainingTasks = 0;
   let firstUnsolvedTaskId: string | undefined;
 
   for (const task of tasks) {
+    subjectTaskIds.add(task.id);
     const st = taskMastery[task.id] ?? 'unsolved';
     if (st === 'solved') {
       solvedTasks++;
@@ -175,52 +201,92 @@ export function computeSubjectDailyPlan(params: {
     }
   }
 
-  const doneCardsToday = subjToday.newOrHardLearned;
-  const doneReviewsToday = subjToday.reviews;
-  const doneTasksToday = subjToday.tasksSolved;
+  // 1) Unique cards that transitioned from !== 'known' to 'known' today and are still 'known'
+  const rawLearnedToday = Array.isArray(subjToday.learnedCardIds)
+    ? subjToday.learnedCardIds.filter(
+        (id) =>
+          subjectCardIds.has(id) &&
+          getCardSRState(srMap, id).status === 'known',
+      ).length
+    : Math.min(knownReviewedTodayCount, subjToday.newOrHardLearned);
+  const doneCardsToday = Math.min(knownCards, Math.max(0, rawLearnedToday));
+
+  // 2) Unique SM-2 due/hard cards that were cleared with 'good'/'easy' today and are no longer due
+  const rawReviewsClearedToday = Array.isArray(subjToday.clearedReviewCardIds)
+    ? subjToday.clearedReviewCardIds.filter(
+        (id) =>
+          subjectCardIds.has(id) &&
+          !isCardDueNow(getCardSRState(srMap, id), nowMs),
+      ).length
+    : Math.min(clearedDueTodayFallbackCount, subjToday.reviews);
+  const doneReviewsToday = Math.max(0, rawReviewsClearedToday);
+
+  // 3) Unique tasks of this subject that transitioned to 'solved' today (strictly bounded by solvedTasks)
+  const rawTasksSolvedToday = Array.isArray(subjToday.solvedTaskIds)
+    ? subjToday.solvedTaskIds.filter(
+        (id) =>
+          subjectTaskIds.has(id) && (taskMastery[id] ?? 'unsolved') === 'solved',
+      ).length
+    : subjToday.tasksSolved;
+  const doneTasksToday = Math.min(
+    solvedTasks,
+    Math.max(0, rawTasksSolvedToday),
+  );
+
   const doneFocusMinutesToday = subjToday.focusMinutes;
 
   const multiplier = intensityMode === 'boost' ? 1.3 : 1.0;
 
-  // 1) Target new/unmastered cards to learn today (including those already learned today)
-  let rawNeededCardsLeftToday = Math.ceil(
-    (remainingCards / effectiveStudyDays) * multiplier,
+  // 1) Fixed daily theory quota from invariant unlearnedAtStartOfDay = remainingCards + doneCardsToday
+  const unlearnedAtStartOfDay = Math.min(
+    cards.length,
+    remainingCards + doneCardsToday,
   );
-  if (intensityMode === 'manual') {
-    rawNeededCardsLeftToday = Math.max(
-      0,
-      Math.min(remainingCards, manualDailyLimit - doneCardsToday),
-    );
+  let targetCardsToday = 0;
+  if (unlearnedAtStartOfDay > 0) {
+    if (intensityMode === 'manual') {
+      targetCardsToday = Math.min(
+        cards.length,
+        unlearnedAtStartOfDay,
+        Math.max(1, manualDailyLimit),
+      );
+    } else {
+      targetCardsToday = Math.min(
+        cards.length,
+        unlearnedAtStartOfDay,
+        Math.max(
+          1,
+          Math.ceil((unlearnedAtStartOfDay / effectiveStudyDays) * multiplier),
+        ),
+      );
+    }
   }
-  const targetCardsToday =
-    remainingCards === 0 && doneCardsToday === 0
-      ? 0
-      : Math.max(doneCardsToday, doneCardsToday + rawNeededCardsLeftToday);
 
-  // 2) Target SM-2 due/hard cards to repeat today (including reviews already done today)
-  const targetDueToday =
-    dueTodayCards === 0 && doneReviewsToday === 0
-      ? 0
-      : doneReviewsToday + dueTodayCards;
+  // 2) Fixed daily SM-2 review quota: reviewsClearedToday + currentDueNowCount
+  const targetDueToday = doneReviewsToday + dueTodayCards;
 
-  // 3) Target tasks to solve today (including tasks already solved today)
-  let rawNeededTasksLeftToday =
-    remainingTasks > 0
-      ? Math.ceil((remainingTasks / effectiveStudyDays) * multiplier)
-      : 0;
-  if (intensityMode === 'manual' && remainingTasks > 0) {
-    rawNeededTasksLeftToday = Math.min(
-      remainingTasks,
-      Math.max(1, Math.round(manualDailyLimit * 0.25) - doneTasksToday),
-    );
-    rawNeededTasksLeftToday = Math.max(0, rawNeededTasksLeftToday);
+  // 3) Fixed daily tasks quota from invariant unsolvedAtStartOfDay = remainingTasks + doneTasksToday
+  const unsolvedAtStartOfDay = Math.min(
+    tasks.length,
+    remainingTasks + doneTasksToday,
+  );
+  let targetTasksToday = 0;
+  if (tasks.length > 0 && unsolvedAtStartOfDay > 0) {
+    if (intensityMode === 'manual') {
+      targetTasksToday = Math.min(
+        unsolvedAtStartOfDay,
+        Math.max(1, Math.round(manualDailyLimit * 0.25)),
+      );
+    } else {
+      targetTasksToday = Math.min(
+        unsolvedAtStartOfDay,
+        Math.max(
+          1,
+          Math.ceil((unsolvedAtStartOfDay / effectiveStudyDays) * multiplier),
+        ),
+      );
+    }
   }
-  const targetTasksToday =
-    tasks.length === 0
-      ? 0
-      : remainingTasks === 0 && doneTasksToday === 0
-        ? 0
-        : Math.max(doneTasksToday, doneTasksToday + rawNeededTasksLeftToday);
 
   const cardsProgressPct =
     targetCardsToday === 0

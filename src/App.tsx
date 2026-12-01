@@ -95,11 +95,11 @@ import {
 import {
   computeAllSubjectsDailyPlans,
   computeSubjectDailyPlan,
+  isCardDueNow,
 } from './utils/dailySubjectPlanner';
 import {
   addDaysToDateKey,
   computeActivityStreaks,
-  computeAdaptiveSubjectDailyGoal,
   DEFAULT_APP_PREFERENCES,
   DEFAULT_PLANNER_SETTINGS,
   DEFAULT_QUIZ_STATS,
@@ -510,6 +510,12 @@ export default function App() {
       focusMinutes?: number;
       newOrHardLearned?: number;
       subject?: StudyCategory;
+      learnedCardId?: number;
+      unlearnedCardId?: number;
+      clearedReviewCardId?: number;
+      failedReviewCardId?: number;
+      solvedTaskId?: string;
+      unsolvedTaskId?: string;
     }) => {
       const todayKey = getLocalDateKey();
       setActivityLog((prev) => {
@@ -520,6 +526,8 @@ export default function App() {
         };
         const targetSubj = delta.subject;
         let nextBySubject = curr.bySubject;
+        let actualTasksDelta = delta.tasksSolved ?? 0;
+
         if (targetSubj) {
           const prevSubj = curr.bySubject?.[targetSubj] ?? {
             newOrHardLearned: 0,
@@ -527,22 +535,80 @@ export default function App() {
             tasksSolved: 0,
             focusMinutes: 0,
           };
+
+          let nextLearnedIds = Array.isArray(prevSubj.learnedCardIds)
+            ? [...prevSubj.learnedCardIds]
+            : [];
+          if (
+            delta.learnedCardId !== undefined &&
+            !nextLearnedIds.includes(delta.learnedCardId)
+          ) {
+            nextLearnedIds.push(delta.learnedCardId);
+          }
+          if (delta.unlearnedCardId !== undefined) {
+            nextLearnedIds = nextLearnedIds.filter(
+              (id) => id !== delta.unlearnedCardId,
+            );
+          }
+
+          let nextClearedReviewIds = Array.isArray(
+            prevSubj.clearedReviewCardIds,
+          )
+            ? [...prevSubj.clearedReviewCardIds]
+            : [];
+          if (
+            delta.clearedReviewCardId !== undefined &&
+            !nextClearedReviewIds.includes(delta.clearedReviewCardId)
+          ) {
+            nextClearedReviewIds.push(delta.clearedReviewCardId);
+          }
+          if (delta.failedReviewCardId !== undefined) {
+            nextClearedReviewIds = nextClearedReviewIds.filter(
+              (id) => id !== delta.failedReviewCardId,
+            );
+          }
+
+          let nextSolvedTaskIds = Array.isArray(prevSubj.solvedTaskIds)
+            ? [...prevSubj.solvedTaskIds]
+            : [];
+          if (delta.solvedTaskId !== undefined) {
+            if (!nextSolvedTaskIds.includes(delta.solvedTaskId)) {
+              nextSolvedTaskIds.push(delta.solvedTaskId);
+              actualTasksDelta = 1;
+            } else {
+              actualTasksDelta = 0;
+            }
+          }
+          if (delta.unsolvedTaskId !== undefined) {
+            if (nextSolvedTaskIds.includes(delta.unsolvedTaskId)) {
+              nextSolvedTaskIds = nextSolvedTaskIds.filter(
+                (id) => id !== delta.unsolvedTaskId,
+              );
+              actualTasksDelta = -1;
+            } else {
+              actualTasksDelta = 0;
+            }
+          }
+
           nextBySubject = {
             ...(curr.bySubject ?? {}),
             [targetSubj]: {
-              newOrHardLearned:
-                prevSubj.newOrHardLearned + (delta.newOrHardLearned ?? 0),
-              reviews: prevSubj.reviews + (delta.reviews ?? 0),
-              tasksSolved: prevSubj.tasksSolved + (delta.tasksSolved ?? 0),
+              newOrHardLearned: nextLearnedIds.length,
+              reviews: nextClearedReviewIds.length,
+              tasksSolved: nextSolvedTaskIds.length,
               focusMinutes: prevSubj.focusMinutes + (delta.focusMinutes ?? 0),
+              learnedCardIds: nextLearnedIds,
+              clearedReviewCardIds: nextClearedReviewIds,
+              solvedTaskIds: nextSolvedTaskIds,
             },
           };
         }
+
         return {
           ...prev,
           [todayKey]: {
-            reviews: curr.reviews + (delta.reviews ?? 0),
-            tasksSolved: curr.tasksSolved + (delta.tasksSolved ?? 0),
+            reviews: Math.max(0, curr.reviews + (delta.reviews ?? 0)),
+            tasksSolved: Math.max(0, curr.tasksSolved + actualTasksDelta),
             focusMinutes: curr.focusMinutes + (delta.focusMinutes ?? 0),
             bySubject: nextBySubject,
           },
@@ -777,12 +843,19 @@ export default function App() {
     const hour = now.getHours();
     const isNightHour = hour >= 23 || hour < 5;
     const prevSR = getCardSRState(srMap, questionId);
+    const nextSR = computeNextSRState(prevSR, grade, nowMs);
     const wasWeakOrHard = prevSR.status === 'hard' || prevSR.lapses > 0;
+    const wasDueNow = isCardDueNow(prevSR, nowMs);
+    const isNowDueNow = isCardDueNow(nextSR, nowMs);
 
-    setSrMap((prev) => {
-      const nextState = computeNextSRState(prev[questionId], grade);
-      return {...prev, [questionId]: nextState};
-    });
+    const transitionedToKnown =
+      prevSR.status !== 'known' && nextSR.status === 'known';
+    const droppedFromKnown =
+      prevSR.status === 'known' && nextSR.status !== 'known';
+    const clearedDueReview = wasDueNow && !isNowDueNow;
+    const failedReview = isNowDueNow;
+
+    setSrMap((prev) => ({...prev, [questionId]: nextSR}));
     setSessionHistory((prev) => [
       ...prev,
       {questionId, grade, timestamp: nowMs},
@@ -805,11 +878,12 @@ export default function App() {
         },
       };
     });
-    const isNewOrUnmasteredLearn =
-      (grade === 'good' || grade === 'easy') && prevSR.status !== 'known';
     bumpTodayActivity({
-      reviews: 1,
-      newOrHardLearned: isNewOrUnmasteredLearn ? 1 : 0,
+      reviews: grade === 'good' || grade === 'easy' ? 1 : 0,
+      learnedCardId: transitionedToKnown ? questionId : undefined,
+      unlearnedCardId: droppedFromKnown ? questionId : undefined,
+      clearedReviewCardId: clearedDueReview ? questionId : undefined,
+      failedReviewCardId: failedReview ? questionId : undefined,
       subject: studyCategory,
     });
 
@@ -834,14 +908,21 @@ export default function App() {
   };
 
   const handleSetTaskMastery = (taskId: string, status: TaskMasteryStatus) => {
-    setTaskMastery((prev) => {
-      const previous = prev[taskId] ?? 'unsolved';
-      if (status === 'solved' && previous !== 'solved') {
-        bumpTodayActivity({tasksSolved: 1, subject: studyCategory});
-        grantStudyXp(8);
-      }
-      return {...prev, [taskId]: status};
-    });
+    const previous = taskMastery[taskId] ?? 'unsolved';
+    setTaskMastery((prev) => ({...prev, [taskId]: status}));
+    if (status === 'solved' && previous !== 'solved') {
+      bumpTodayActivity({
+        tasksSolved: 1,
+        solvedTaskId: taskId,
+        subject: studyCategory,
+      });
+      grantStudyXp(8);
+    } else if (status !== 'solved' && previous === 'solved') {
+      bumpTodayActivity({
+        unsolvedTaskId: taskId,
+        subject: studyCategory,
+      });
+    }
   };
 
   const handleSaveCardNote = (cardId: number, note: string) => {
@@ -1269,70 +1350,6 @@ export default function App() {
     };
   }, [plannerSettings.examDates, studyCategory, activeCategoryCards, srMap]);
 
-  const adaptiveDailyGoalForSubject = useMemo(
-    () =>
-      computeAdaptiveSubjectDailyGoal({
-        totalCards: dashboardStats.total,
-        knownCards: dashboardStats.known,
-        inProgressCards: dashboardStats.inProgress,
-        weakCount: quickPlanSummary.weakCount,
-        totalTasks: dashboardStats.tasksTotal,
-        solvedTasks: dashboardStats.tasksSolved,
-        daysLeft: quickPlanSummary.daysLeft,
-      }),
-    [
-      dashboardStats.total,
-      dashboardStats.known,
-      dashboardStats.inProgress,
-      dashboardStats.tasksTotal,
-      dashboardStats.tasksSolved,
-      quickPlanSummary.weakCount,
-      quickPlanSummary.daysLeft,
-    ],
-  );
-
-  const manualSubjectGoal =
-    plannerSettings.dailyGoalsBySubject?.[studyCategory];
-  const activeSubjectDailyGoal =
-    manualSubjectGoal ?? adaptiveDailyGoalForSubject;
-
-  useEffect(() => {
-    setDailyGoalDraft(String(activeSubjectDailyGoal));
-  }, [activeSubjectDailyGoal, studyCategory]);
-
-  const commitDailyGoal = (raw: string) => {
-    const parsed = Number(raw);
-    const clamped = Number.isFinite(parsed)
-      ? Math.max(5, Math.min(100, Math.round(parsed)))
-      : activeSubjectDailyGoal;
-    handleUpdatePlanner({
-      dailyGoal: clamped,
-      dailyGoalsBySubject: {
-        ...(plannerSettings.dailyGoalsBySubject ?? {}),
-        [studyCategory]: clamped,
-      },
-    });
-    setDailyGoalDraft(String(clamped));
-  };
-
-  const handleResetSubjectGoalToAuto = () => {
-    setPlannerSettings((prev) => {
-      const nextMap = {...(prev.dailyGoalsBySubject ?? {})};
-      delete nextMap[studyCategory];
-      return {
-        ...prev,
-        dailyGoal: adaptiveDailyGoalForSubject,
-        dailyGoalsBySubject: nextMap,
-      };
-    });
-    setDailyGoalDraft(String(adaptiveDailyGoalForSubject));
-  };
-
-  const {todayTotal, currentStreak, bestStreak} = useMemo(
-    () => computeActivityStreaks(activityLog, activeSubjectDailyGoal),
-    [activityLog, activeSubjectDailyGoal],
-  );
-
   const activeSubjectPlan = useMemo(
     () =>
       computeSubjectDailyPlan({
@@ -1390,24 +1407,94 @@ export default function App() {
     ],
   );
 
+  // Sum of fixed daily norms (Theory + SM-2 Due Reviews + Practice Tasks) for the active subject
+  const adaptiveDailyGoalForSubject = useMemo(
+    () =>
+      Math.max(
+        1,
+        activeSubjectPlan.targetCardsToday +
+          activeSubjectPlan.targetDueToday +
+          activeSubjectPlan.targetTasksToday,
+      ),
+    [
+      activeSubjectPlan.targetCardsToday,
+      activeSubjectPlan.targetDueToday,
+      activeSubjectPlan.targetTasksToday,
+    ],
+  );
+
+  const activeSubjectDoneToday =
+    activeSubjectPlan.doneCardsToday +
+    activeSubjectPlan.doneReviewsToday +
+    activeSubjectPlan.doneTasksToday;
+
+  const manualSubjectGoal =
+    plannerSettings.dailyGoalsBySubject?.[studyCategory];
+  const activeSubjectDailyGoal =
+    manualSubjectGoal ?? adaptiveDailyGoalForSubject;
+
+  useEffect(() => {
+    setDailyGoalDraft(String(activeSubjectDailyGoal));
+  }, [activeSubjectDailyGoal, studyCategory]);
+
+  const commitDailyGoal = (raw: string) => {
+    const parsed = Number(raw);
+    const clamped = Number.isFinite(parsed)
+      ? Math.max(1, Math.min(100, Math.round(parsed)))
+      : activeSubjectDailyGoal;
+    handleUpdatePlanner({
+      dailyGoal: clamped,
+      dailyGoalsBySubject: {
+        ...(plannerSettings.dailyGoalsBySubject ?? {}),
+        [studyCategory]: clamped,
+      },
+    });
+    setDailyGoalDraft(String(clamped));
+  };
+
+  const handleResetSubjectGoalToAuto = () => {
+    setPlannerSettings((prev) => {
+      const nextMap = {...(prev.dailyGoalsBySubject ?? {})};
+      delete nextMap[studyCategory];
+      return {
+        ...prev,
+        dailyGoal: adaptiveDailyGoalForSubject,
+        dailyGoalsBySubject: nextMap,
+      };
+    });
+    setDailyGoalDraft(String(adaptiveDailyGoalForSubject));
+  };
+
+  const {currentStreak, bestStreak} = useMemo(
+    () => computeActivityStreaks(activityLog, activeSubjectDailyGoal),
+    [activityLog, activeSubjectDailyGoal],
+  );
+
   const handleUpdateSubjectIntensityMode = (
     category: StudyCategory,
     mode: SubjectPlanIntensityMode,
   ) => {
-    setPlannerSettings((prev) => ({
-      ...prev,
-      intensityModesBySubject: {
-        ...(prev.intensityModesBySubject ?? {}),
-        [category]: mode,
-      },
-    }));
+    setPlannerSettings((prev) => {
+      const nextGoalsBySubject = {...(prev.dailyGoalsBySubject ?? {})};
+      if (mode !== 'manual') {
+        delete nextGoalsBySubject[category];
+      }
+      return {
+        ...prev,
+        dailyGoalsBySubject: nextGoalsBySubject,
+        intensityModesBySubject: {
+          ...(prev.intensityModesBySubject ?? {}),
+          [category]: mode,
+        },
+      };
+    });
   };
 
   const handleUpdateSubjectManualLimit = (
     category: StudyCategory,
     limit: number,
   ) => {
-    const clamped = Math.max(5, Math.min(100, Math.round(limit)));
+    const clamped = Math.max(1, Math.min(100, Math.round(limit)));
     setPlannerSettings((prev) => ({
       ...prev,
       dailyGoal: category === studyCategory ? clamped : prev.dailyGoal,
@@ -1819,7 +1906,7 @@ export default function App() {
             <div className="flex items-center gap-3 sm:gap-3.5 flex-1 min-w-0">
               <div className="flex items-center gap-2 shrink-0">
                 <DailyGoalRing
-                  todayTotal={todayTotal}
+                  todayTotal={activeSubjectDoneToday}
                   dailyGoal={activeSubjectDailyGoal}
                   onClick={() => setAllStatsOpen(true)}
                 />
@@ -1827,7 +1914,7 @@ export default function App() {
                   <div className="flex items-center gap-1">
                     <span
                       className="text-[10px] font-medium text-slate-500 dark:text-[#9CA3AF] leading-none"
-                      title={`Адаптивная дневная цель для этой вкладки рассчитывается по оставшимся карточкам (${dashboardStats.total - dashboardStats.known}), слабым темам (${quickPlanSummary.weakCount}) и дням до экзамена (${quickPlanSummary.daysLeft} дн.): рекомендуется ${adaptiveDailyGoalForSubject}/день`}
+                      title={`Фиксированная дневная цель предмета (Теория: ${activeSubjectPlan.targetCardsToday} + Повтор SM-2: ${activeSubjectPlan.targetDueToday} + Задачи: ${activeSubjectPlan.targetTasksToday} = ${adaptiveDailyGoalForSubject}/день)`}
                     >
                       Цель/день
                     </span>
@@ -1835,14 +1922,14 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleResetSubjectGoalToAuto}
-                        title={`Сбросить на адаптивную цель для этого предмета (${adaptiveDailyGoalForSubject}/день)`}
+                        title={`Сбросить на сумму фиксированных дневных норм предмета (${adaptiveDailyGoalForSubject}/день)`}
                         className="text-[9px] font-semibold px-1 py-0.2 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 hover:bg-cyan-500/25 cursor-pointer leading-none"
                       >
                         Авто:{adaptiveDailyGoalForSubject}
                       </button>
                     ) : (
                       <span
-                        title={`Автоматическая цель по твоей готовности (${dashboardStats.readinessPct}%) в этой вкладке`}
+                        title={`Сумма фиксированных дневных норм предмета на сегодня (${adaptiveDailyGoalForSubject})`}
                         className="text-[9px] font-semibold px-1 py-0.2 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 leading-none"
                       >
                         Авто
@@ -1851,7 +1938,7 @@ export default function App() {
                   </div>
                   <input
                     type="number"
-                    min={5}
+                    min={1}
                     max={100}
                     step={1}
                     inputMode="numeric"
@@ -1863,7 +1950,7 @@ export default function App() {
                       const parsed = Number(nextVal);
                       if (
                         Number.isFinite(parsed) &&
-                        parsed >= 5 &&
+                        parsed >= 1 &&
                         parsed <= 100
                       ) {
                         const rounded = Math.round(parsed);

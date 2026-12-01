@@ -223,6 +223,12 @@ export interface SubjectDailyActivity {
   reviews: number;
   tasksSolved: number;
   focusMinutes: number;
+  /** Unique card IDs that transitioned from !== 'known' to 'known' today */
+  learnedCardIds?: number[];
+  /** Unique card IDs from the SM-2 dueNow queue that were cleared with 'good'/'easy' today */
+  clearedReviewCardIds?: number[];
+  /** Unique task IDs of this subject that transitioned from !== 'solved' to 'solved' today */
+  solvedTaskIds?: string[];
 }
 
 export interface DailyActivityEntry {
