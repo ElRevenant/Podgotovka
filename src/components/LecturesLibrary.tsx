@@ -15,7 +15,9 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
       ? 'rk2_angeom'
       : category === 'matan'
         ? 'matan_theory'
-        : 'lec1',
+        : category === 'nachert'
+          ? 'nachert_part_1'
+          : 'lec1',
   );
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -26,7 +28,9 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
         ? 'rk2_angeom'
         : category === 'matan'
           ? 'matan_theory'
-          : 'lec1',
+          : category === 'nachert'
+            ? 'nachert_part_1'
+            : 'lec1',
     );
     setPage(1);
   }, [category]);
@@ -36,7 +40,14 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
       ? LECTURES.filter((l) => l.category === 'rk')
       : category === 'matan'
         ? LECTURES.filter((l) => l.category === 'matan')
-        : LECTURES.filter((l) => l.category !== 'rk' && l.category !== 'matan');
+        : category === 'nachert'
+          ? LECTURES.filter((l) => l.category === 'nachert')
+          : LECTURES.filter(
+              (l) =>
+                l.category !== 'rk' &&
+                l.category !== 'matan' &&
+                l.category !== 'nachert',
+            );
 
   if (category.startsWith('custom_')) {
     return (
@@ -68,14 +79,18 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
               ? 'PDF-материалы по Ангему (РК 1, РК 2 и Экзамен)'
               : category === 'matan'
                 ? 'PDF-документы Экзамена по Матану'
-                : 'Исходные PDF-материалы курса АИП'}
+                : category === 'nachert'
+                  ? 'PDF-материалы по Начертательной геометрии'
+                  : 'Исходные PDF-материалы курса АИП'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5 tabular-nums">
             {category === 'rk'
               ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: РК 1, РК 2 и лекции 1–5, 8–9`
               : category === 'matan'
                 ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: теория, задачи G22 и 3 методички МГТУ Ч.1–3`
-                : `${visibleLectures.length} документов · перечень и 8 лекций`}
+                : category === 'nachert'
+                  ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: 28 решённых вариантов экзамена, теория РК3 и билеты РК2–РК3`
+                  : `${visibleLectures.length} документов · перечень и 8 лекций`}
           </p>
         </div>
 

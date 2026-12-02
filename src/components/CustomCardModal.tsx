@@ -4,6 +4,7 @@ import {
   EXAM_QUESTION_CHAPTERS,
   LECTURES,
   MATAN_QUESTION_CHAPTERS,
+  NACHERT_QUESTION_CHAPTERS,
   RK_QUESTION_CHAPTERS,
 } from '../data';
 import {
@@ -31,18 +32,30 @@ export function CustomCardModal({
       ? [...RK_QUESTION_CHAPTERS]
       : category === 'matan'
         ? [...MATAN_QUESTION_CHAPTERS]
-        : category.startsWith('custom_')
-          ? ['Основной раздел', 'Теория и определения', 'Формулы и задачи']
-          : [...EXAM_QUESTION_CHAPTERS];
+        : category === 'nachert'
+          ? [...NACHERT_QUESTION_CHAPTERS]
+          : category.startsWith('custom_')
+            ? ['Основной раздел', 'Теория и определения', 'Формулы и задачи']
+            : [...EXAM_QUESTION_CHAPTERS];
   const availableLectures =
     category === 'rk'
       ? LECTURES.filter((l) => l.category === 'rk')
       : category === 'matan'
         ? LECTURES.filter((l) => l.category === 'matan')
-        : LECTURES.filter((l) => l.category !== 'rk' && l.category !== 'matan');
+        : category === 'nachert'
+          ? LECTURES.filter((l) => l.category === 'nachert')
+          : LECTURES.filter(
+              (l) =>
+                l.category !== 'rk' &&
+                l.category !== 'matan' &&
+                l.category !== 'nachert',
+            );
 
   const isMathCategory =
-    category === 'rk' || category === 'matan' || category.startsWith('custom_');
+    category === 'rk' ||
+    category === 'matan' ||
+    category === 'nachert' ||
+    category.startsWith('custom_');
 
   const [question, setQuestion] = useState('');
   const [chapter, setChapter] = useState<QuestionChapter>(availableChapters[0]);
@@ -60,7 +73,9 @@ export function CustomCardModal({
       ? 'rk2_angeom'
       : category === 'matan'
         ? 'matan_theory'
-        : 'lec1',
+        : category === 'nachert'
+          ? 'nachert_part_1'
+          : 'lec1',
   );
   const [slidePage, setSlidePage] = useState<number>(1);
   const [slideLabel, setSlideLabel] = useState<string>('Слайд конспекта');

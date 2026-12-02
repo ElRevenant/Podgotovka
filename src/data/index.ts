@@ -17,6 +17,9 @@ import {
   MATAN_OFFICIAL_TICKETS,
   MatanOfficialTicketSpec,
 } from './matanExamTickets';
+import {NACHERT_QUESTIONS_PART_1} from './nachertQuestionsPart1';
+import {NACHERT_QUESTIONS_PART_2} from './nachertQuestionsPart2';
+import {NACHERT_TASKS as BASE_NACHERT_TASKS} from './nachertTasks';
 import {QuestionChapter, TaskCard, TheoryCard} from '../types/study';
 
 export {LECTURES, LECTURE_MAP} from './lectures';
@@ -30,6 +33,8 @@ export {MATAN_THEOREMS} from './matanQuestionsTheorems';
 export {MATAN_DEFINITIONS} from './matanQuestionsDefs';
 export {MATAN_METODICHKA_CARDS} from './matanMetodichkaCards';
 export {MATAN_EXAM_TICKET_TASKS, MATAN_OFFICIAL_TICKETS};
+export {NACHERT_QUESTIONS_PART_1} from './nachertQuestionsPart1';
+export {NACHERT_QUESTIONS_PART_2} from './nachertQuestionsPart2';
 export type {MatanOfficialTicketSpec};
 
 export const TASKS_AND_EXAMPLES: TaskCard[] = [
@@ -41,6 +46,8 @@ export const MATAN_TASKS: TaskCard[] = [
   ...BASE_MATAN_TASKS,
   ...MATAN_EXAM_TICKET_TASKS,
 ];
+
+export const NACHERT_TASKS: TaskCard[] = [...BASE_NACHERT_TASKS];
 
 /** Official 50 exam questions from the exam sheet (IDs 1..50) */
 export const OFFICIAL_EXAM_QUESTIONS: TheoryCard[] = [
@@ -68,6 +75,12 @@ export const MATAN_QUESTIONS: TheoryCard[] = [
   ...MATAN_THEOREMS,
   ...MATAN_DEFINITIONS,
   ...MATAN_METODICHKA_CARDS,
+];
+
+/** Complete built-in Nachert (Descriptive Geometry) flashcard deck (IDs 801..870) */
+export const NACHERT_QUESTIONS: TheoryCard[] = [
+  ...NACHERT_QUESTIONS_PART_1,
+  ...NACHERT_QUESTIONS_PART_2,
 ];
 
 export const EXAM_QUESTION_CHAPTERS: QuestionChapter[] = [
@@ -99,6 +112,16 @@ export const MATAN_QUESTION_CHAPTERS: QuestionChapter[] = [
   'Матан · Монотонность, экстремумы и выпуклость (вопр. 43–49)',
   'Матан · Базовые определения (1–48)',
   'Матан · Методички МГТУ (Ч.1–3 · алгоритмы и таблицы)',
+];
+
+export const NACHERT_QUESTION_CHAPTERS: QuestionChapter[] = [
+  'Начерт · Точка, прямая и плоскость на эпюре Монжа',
+  'Начерт · Главные линии плоскости и теорема о прямом угле',
+  'Начерт · Способы преобразования чертежа и метрические задачи',
+  'Начерт · Поверхности, конические сечения и пересечение поверхностей',
+  'Начерт · Касательная плоскость, нормаль и теорема Монжа',
+  'Начерт Ч.2–3 · Замена плоскостей П4/П5, вращение и 4 основные задачи',
+  'Начерт Ч.2–3 · Многогранники, линейчатые, винтовые и поверхности вращения',
 ];
 
 export const QUESTION_CHAPTERS: QuestionChapter[] = EXAM_QUESTION_CHAPTERS;

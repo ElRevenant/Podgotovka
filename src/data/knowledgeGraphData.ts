@@ -326,6 +326,83 @@ const AIP_SKILL_TREE: SkillNodeDef[] = [
   },
 ];
 
+// ==================== НАЧЕРТАТЕЛЬНАЯ ГЕОМЕТРИЯ (70 карточек: 801..870) ====================
+const NACHERT_SKILL_TREE: SkillNodeDef[] = [
+  // Tier 0 (База)
+  {
+    id: 'nachert_ch1',
+    label: 'Раздел 1 · Метод проецирования и эпюр Монжа. Точка',
+    shortLabel: 'Эпюр Монжа и точка',
+    tier: 0,
+    col: 0,
+    description: 'Центральное и параллельное проецирование, инварианты, обратимость, [A₁A₂] ⊥ x₁₂, октанты.',
+    cardIds: [801, 802, 803, 804, 805],
+    prereqs: [],
+  },
+  // Tier 1
+  {
+    id: 'nachert_ch2',
+    label: 'Раздел 2 · Прямая линия, следы и Н.В. отрезка',
+    shortLabel: 'Прямая и Н.В. отрезка',
+    tier: 1,
+    col: 0,
+    description: 'Прямые уровня (h, f, p), проецирующие прямые, метод прямоугольного треугольника, конкурирующие точки.',
+    cardIds: [806, 807, 808, 809, 810],
+    prereqs: ['nachert_ch1'],
+  },
+  {
+    id: 'nachert_ch3',
+    label: 'Раздел 3 · Плоскость, главные линии и позиционные задачи',
+    shortLabel: 'Плоскость и пересечения',
+    tier: 1,
+    col: 1,
+    description: 'Задание плоскости, горизонталь h, фронталь f, линия наибольшего ската, алгоритм 3 шагов пересечения.',
+    cardIds: [811, 812, 813, 814, 815],
+    prereqs: ['nachert_ch1'],
+  },
+  // Tier 2
+  {
+    id: 'nachert_ch4',
+    label: 'Раздел 4 · Метрические задачи, замена П₄/П₅ и вращение (Ч.1–3)',
+    shortLabel: 'Метрика, П₄/П₅ и вращение',
+    tier: 2,
+    col: 0,
+    description: 'Перпендикуляр к плоскости, 4 основные задачи замены П₄/П₅, вращение, скрещивающиеся прямые, двугранный угол и задачи РК №2.',
+    cardIds: [
+      816, 817, 818, 819, 820,
+      836, 837, 838, 839, 840, 841, 842, 843, 844, 845, 846, 847, 848, 849, 850,
+    ],
+    prereqs: ['nachert_ch2', 'nachert_ch3'],
+  },
+  {
+    id: 'nachert_ch5_surf',
+    label: 'Раздел 5.1 · Многогранники, линейчатые, винтовые и поверхности вращения',
+    shortLabel: 'Многогранники и Φ(Γ)[A]',
+    tier: 2,
+    col: 1,
+    description: 'Кривые линии, определитель Φ(Γ)[A], сечение многогранника, тор, геликоиды, поверхности Каталана и 2-го порядка.',
+    cardIds: [
+      821, 822, 823, 824, 825, 826, 827,
+      851, 852, 853, 854, 855, 856, 857, 858, 859, 860, 861,
+    ],
+    prereqs: ['nachert_ch2', 'nachert_ch3'],
+  },
+  // Tier 3 (Финал / РК3 и Экзамен Модуля 4)
+  {
+    id: 'nachert_ch5_inter',
+    label: 'Раздел 5.2 · Пересечение прямой и поверхностей, теорема Монжа и нормаль',
+    shortLabel: 'Эпюры Мод.4, Монж и нормаль',
+    tier: 3,
+    col: 0,
+    description: 'Прямая ∩ конус/тор, секущие плоскости при смещённых осях, сферы [R_min, R_max], теорема Монжа, касательная плоскость τ и центр нормали S_n.',
+    cardIds: [
+      828, 829, 830, 831, 832, 833, 834, 835,
+      862, 863, 864, 865, 866, 867, 868, 869, 870,
+    ],
+    prereqs: ['nachert_ch4', 'nachert_ch5_surf'],
+  },
+];
+
 function buildCustomPdfSkillTree(cards: TheoryCard[]): SkillNodeDef[] {
   const byChapter = new Map<string, number[]>();
   for (const c of cards) {
@@ -366,7 +443,9 @@ export function buildComputedSkillGraph(
         ? RK_SKILL_TREE
         : category === 'exam'
           ? AIP_SKILL_TREE
-          : buildCustomPdfSkillTree(allCards);
+          : category === 'nachert'
+            ? NACHERT_SKILL_TREE
+            : buildCustomPdfSkillTree(allCards);
 
   // Group by tier to lay out coordinates cleanly in 1000 x 620 SVG viewport
   const tiers = new Map<number, SkillNodeDef[]>();

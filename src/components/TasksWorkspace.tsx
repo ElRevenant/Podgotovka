@@ -5,13 +5,18 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Copy,
+  Crop,
   Dices,
   Eye,
   EyeOff,
+  FileText,
   LayoutList,
   Lightbulb,
+  Maximize2,
   PenTool,
   RefreshCw,
   Send,
@@ -19,7 +24,9 @@ import {
   Terminal,
   XCircle,
 } from 'lucide-react';
+import {LECTURE_MAP} from '../data/lectures';
 import {
+  LectureId,
   StudyCategory,
   TaskCard,
   TaskMasteryStatus,
@@ -37,8 +44,11 @@ import {DrawingScratchpad} from './DrawingScratchpad';
 import {FunctionGraphCard, hasMatanGraph} from './FunctionGraphCard';
 import {GostFlowchart} from './GostFlowchart';
 import {MathBlock} from './MathBlock';
+import {PdfTaskCrop} from './PdfTaskCrop';
 import {PhotoSolutionChecker} from './PhotoSolutionChecker';
 import {SlideAttachmentsPanel} from './SlideAttachmentsPanel';
+import {SlideCanvas} from './SlideCanvas';
+import {SlideModal} from './SlideModal';
 
 interface TasksWorkspaceProps {
   category: StudyCategory;
@@ -60,7 +70,10 @@ type TaskFilterOption =
   | 'matan-2'
   | 'matan-3'
   | 'matan-4'
-  | 'matan-5';
+  | 'matan-5'
+  | 'nachert-pos'
+  | 'nachert-metr'
+  | 'nachert-epyr';
 
 type RkLayoutMode = 'book' | 'single';
 
@@ -103,6 +116,12 @@ export function TasksWorkspace({
   const [photoCheckerOpen, setPhotoCheckerOpen] = useState<Record<string, boolean>>({});
   const [graphOpen, setGraphOpen] = useState<Record<string, boolean>>({});
   const [scratchpadExports, setScratchpadExports] = useState<Record<string, string | null>>({});
+
+  // Nachert image-based task viewer state (per task)
+  const [nachertSlideIdx, setNachertSlideIdx] = useState<Record<string, number>>({});
+  const [nachertPageOverride, setNachertPageOverride] = useState<Record<string, number>>({});
+  const [nachertForceFullPage, setNachertForceFullPage] = useState<Record<string, boolean>>({});
+  const [modalSlide, setModalSlide] = useState<{lectureId: LectureId; page: number} | null>(null);
 
   // Infinite parametric practice generator state
   const [generatedTask, setGeneratedTask] = useState<GeneratedPracticeTask | null>(null);
@@ -163,10 +182,21 @@ export function TasksWorkspace({
 
   const handleToggleFullSolution = (task: TaskCard) => {
     const full = getFullLevel(task);
-    setRevealLevels((prev) => {
-      const curr = prev[task.id] ?? 0;
-      return {...prev, [task.id]: curr >= full ? 0 : full};
-    });
+    const curr = revealLevels[task.id] ?? 0;
+    const willOpen = curr < full;
+    setRevealLevels((prev) => ({
+      ...prev,
+      [task.id]: willOpen ? full : 0,
+    }));
+    if (willOpen && category === 'nachert' && task.slides.length > 1) {
+      const ansIdx = task.slides.findIndex((s) => s.isAnswerSlide);
+      const targetIdx = ansIdx >= 0 ? ansIdx : 1;
+      setNachertSlideIdx((prev) => ({...prev, [task.id]: targetIdx}));
+      setNachertPageOverride((prev) => ({
+        ...prev,
+        [task.id]: task.slides[targetIdx].page,
+      }));
+    }
   };
 
   const setAllSolutionsOpen = (open: boolean) => {
@@ -425,9 +455,9 @@ export function TasksWorkspace({
                   <p className="text-sm leading-relaxed text-slate-700 dark:text-[#D1D5DB]">
                     {step.detail}
                   </p>
-                  {step.latex && (
+                  {(step.latex ?? step.formulaLatex) && (
                     <div className="mt-2 pt-2 border-t border-slate-100 dark:border-white/[0.08]">
-                      <MathBlock latex={step.latex} displayMode={true} />
+                      <MathBlock latex={(step.latex ?? step.formulaLatex)!} displayMode={true} />
                     </div>
                   )}
                 </div>
@@ -528,7 +558,7 @@ export function TasksWorkspace({
 
           {photoCheckerOpen[task.id] && (
             <PhotoSolutionChecker
-              taskStatement={task.problemStatement}
+              taskStatement={task.problemStatement ?? task.problemTextClean ?? task.title}
               taskLatex={task.problemLatex}
               algorithmSummary={task.algorithmSummary}
               expectedOutput={task.expectedOutput}
@@ -540,6 +570,318 @@ export function TasksWorkspace({
             />
           )}
         </div>
+      </div>
+    );
+  };
+
+  const renderNachertImageTaskBody = (task: TaskCard) => {
+    const slides = task.slides;
+    const activeIdx = Math.min(
+      nachertSlideIdx[task.id] ?? 0,
+      Math.max(0, slides.length - 1),
+    );
+    const activeSlide = slides[activeIdx] ?? slides[0];
+    const currentPage =
+      nachertPageOverride[task.id] ?? activeSlide?.page ?? 1;
+    const lectureDoc = activeSlide ? LECTURE_MAP[activeSlide.lectureId] : undefined;
+    const maxPage = lectureDoc?.pageCount ?? 65;
+
+    const canShowCrop =
+      Boolean(task.pdfCrop) &&
+      activeIdx === 0 &&
+      currentPage === task.pdfCrop?.page &&
+      !nachertForceFullPage[task.id];
+
+    const fullLevel = getFullLevel(task);
+    const isSolutionOpen = (revealLevels[task.id] ?? 0) >= fullLevel;
+
+    const handleSelectSlide = (idx: number) => {
+      const targetSlide = slides[idx];
+      if (!targetSlide) return;
+      setNachertSlideIdx((prev) => ({...prev, [task.id]: idx}));
+      setNachertPageOverride((prev) => ({...prev, [task.id]: targetSlide.page}));
+    };
+
+    const handleStepPdfPage = (delta: number) => {
+      const nextPage = Math.max(1, Math.min(maxPage, currentPage + delta));
+      setNachertPageOverride((prev) => ({...prev, [task.id]: nextPage}));
+      setNachertForceFullPage((prev) => ({...prev, [task.id]: true}));
+    };
+
+    return (
+      <div className="space-y-4">
+        {/* Brief task description */}
+        {(task.problemTextClean ?? task.problemStatement) && (
+          <p className="text-sm sm:text-base text-slate-700 dark:text-[#D1D5DB] leading-relaxed">
+            {task.problemTextClean ?? task.problemStatement}
+          </p>
+        )}
+
+        {/* Convenient PDF Drawing Viewer Toolbar */}
+        {activeSlide && (
+          <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0B101B] p-3 sm:p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Slide Switcher Tabs: Условие / Чертёж -> Построение / Ответ */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {slides.map((slide, idx) => {
+                  const isActive = idx === activeIdx && currentPage === slide.page;
+                  const slideDoc = LECTURE_MAP[slide.lectureId];
+                  const label =
+                    idx === 0
+                      ? `Условие / Чертёж (стр. ${slide.page})`
+                      : slides.length === 2
+                        ? `Построение / Ответ (стр. ${slide.page})`
+                        : `Построение #${idx} (${slideDoc?.shortTitle?.split('·')[0]?.trim() ?? slide.lectureId}, стр. ${slide.page})`;
+                  return (
+                    <button
+                      key={`${slide.lectureId}-${slide.page}-${idx}`}
+                      type="button"
+                      onClick={() => handleSelectSlide(idx)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                        isActive
+                          ? slide.isAnswerSlide
+                            ? 'border-emerald-500 bg-emerald-600 text-white shadow-2xs'
+                            : 'border-sky-500 bg-sky-600 text-white shadow-2xs'
+                          : 'border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235]'
+                      }`}
+                    >
+                      <FileText className="h-3.5 w-3.5 shrink-0" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+
+                {task.pdfCrop && activeIdx === 0 && currentPage === task.pdfCrop.page && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNachertForceFullPage((prev) => ({
+                        ...prev,
+                        [task.id]: !prev[task.id],
+                      }))
+                    }
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] transition-colors cursor-pointer"
+                  >
+                    <Crop className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                    <span>
+                      {nachertForceFullPage[task.id]
+                        ? 'Показать крупный фрагмент задачи'
+                        : 'Показать весь лист PDF'}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* PDF Page Stepper & Fullscreen Button */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => handleStepPdfPage(-1)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] disabled:opacity-40 transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  <span>Предыдущая стр. PDF</span>
+                </button>
+
+                <span className="px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-white dark:bg-[#131B2B] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-[#D1D5DB]">
+                  {lectureDoc?.shortTitle?.split('·')[0]?.trim() ?? activeSlide.lectureId} · стр. {currentPage} / {maxPage}
+                </span>
+
+                <button
+                  type="button"
+                  disabled={currentPage >= maxPage}
+                  onClick={() => handleStepPdfPage(1)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] disabled:opacity-40 transition-colors cursor-pointer"
+                >
+                  <span>Следующая стр. PDF</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalSlide({
+                      lectureId: activeSlide.lectureId,
+                      page: currentPage,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-sky-300 dark:border-sky-600/60 bg-sky-50/90 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-950/60 transition-colors cursor-pointer"
+                >
+                  <Maximize2 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                  <span>Увеличить чертёж на весь экран</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Active Slide Caption */}
+            {activeSlide.caption && currentPage === activeSlide.page && (
+              <p className="text-xs text-slate-600 dark:text-[#94A3B8] font-medium">
+                {activeSlide.caption}
+              </p>
+            )}
+
+            {/* Large Centered PDF Task Image */}
+            <div className="flex justify-center">
+              {canShowCrop && task.pdfCrop ? (
+                <div className="w-full max-w-[920px]">
+                  <PdfTaskCrop
+                    crop={task.pdfCrop}
+                    label={`${task.badgeNumber} · ${task.title}`}
+                  />
+                </div>
+              ) : (
+                <div className="w-full max-w-[920px]">
+                  <SlideCanvas
+                    lectureId={activeSlide.lectureId}
+                    page={currentPage}
+                    maxWidth={920}
+                    className="shadow-sm"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Action Buttons Below Task Image */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-white/[0.08]">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleToggleFullSolution(task)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
+                isSolutionOpen
+                  ? 'border border-slate-200 dark:border-white/[0.08] bg-slate-100 text-slate-800 dark:bg-[#131B2B] dark:text-[#E5E7EB]'
+                  : 'prism-cta'
+              }`}
+            >
+              {isSolutionOpen ? (
+                <>
+                  <ChevronUp className="h-3.5 w-3.5" />
+                  <span>Скрыть ход построения</span>
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                  <span>Показать ход построения (решение)</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setScratchpadOpen((prev) => ({
+                  ...prev,
+                  [task.id]: !prev[task.id],
+                }))
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                scratchpadOpen[task.id]
+                  ? 'border-sky-400 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/40 dark:text-sky-200'
+                  : 'border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235]'
+              }`}
+            >
+              <PenTool className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <span>Черновик (рисовать построение)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setPhotoCheckerOpen((prev) => ({
+                  ...prev,
+                  [task.id]: !prev[task.id],
+                }))
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                photoCheckerOpen[task.id]
+                  ? 'border-sky-400 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/40 dark:text-sky-200'
+                  : 'border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235]'
+              }`}
+            >
+              <Camera className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+              <span>Проверить свой чертёж по фото</span>
+            </button>
+          </div>
+
+          {renderMasteryButtons(task.id)}
+        </div>
+
+        {/* Drawing Scratchpad */}
+        {scratchpadOpen[task.id] && (
+          <DrawingScratchpad
+            taskKey={task.id}
+            onSendToPhotoCheck={(dataUrl) => {
+              setPhotoCheckerOpen((prev) => ({...prev, [task.id]: true}));
+              setScratchpadExports((prev) => ({...prev, [task.id]: dataUrl}));
+            }}
+          />
+        )}
+
+        {/* Photo Solution Checker */}
+        {photoCheckerOpen[task.id] && (
+          <PhotoSolutionChecker
+            taskStatement={task.problemTextClean ?? task.problemStatement ?? task.title}
+            taskLatex={task.problemLatex}
+            algorithmSummary={task.algorithmSummary}
+            expectedOutput={task.expectedOutput}
+            externalImageDataUrl={scratchpadExports[task.id]}
+            onClearExternalImage={() =>
+              setScratchpadExports((prev) => ({...prev, [task.id]: null}))
+            }
+            onSolved={() => onSetTaskMastery(task.id, 'solved')}
+          />
+        )}
+
+        {/* Collapsible Construction Steps & Algorithm */}
+        {isSolutionOpen && (
+          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-white/[0.08]">
+            <div className="rounded-xl border border-sky-200/80 dark:border-sky-900/50 bg-sky-50/60 dark:bg-sky-950/20 p-4">
+              <p className="text-xs font-semibold text-sky-800 dark:text-sky-300 mb-1">
+                Алгоритм построения на эпюре
+              </p>
+              <p className="text-sm leading-relaxed text-slate-800 dark:text-[#E5E7EB]">
+                {task.algorithmSummary}
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {task.explanationSteps.map((step, idx) => {
+                const formula = step.latex ?? step.formulaLatex;
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0E1522] p-4 space-y-2"
+                  >
+                    <p className="text-sm font-semibold text-slate-900 dark:text-[#F3F4F6]">
+                      {step.title}
+                    </p>
+                    <p className="text-sm leading-relaxed text-slate-700 dark:text-[#D1D5DB]">
+                      {step.detail}
+                    </p>
+                    {formula && (
+                      <div className="mt-2 pt-2 border-t border-slate-100 dark:border-white/[0.08]">
+                        <MathBlock latex={formula} displayMode={true} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {task.answerLatex && (
+              <div className="rounded-xl border-2 border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/70 dark:bg-emerald-950/25 p-4">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 mb-2">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>Геометрическое условие / результат построения</span>
+                </div>
+                <MathBlock latex={task.answerLatex} displayMode={true} />
+              </div>
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -556,21 +898,29 @@ export function TasksWorkspace({
     'matan-5': tasks.filter((t) => t.kind === 'matan-5').length,
   };
 
-  if (category === 'rk' || category === 'matan') {
+  const nachertCounts = {
+    'nachert-pos': tasks.filter((t) => t.kind === 'nachert-pos').length,
+    'nachert-metr': tasks.filter((t) => t.kind === 'nachert-metr').length,
+    'nachert-epyr': tasks.filter((t) => t.kind === 'nachert-epyr').length,
+  };
+
+  if (category === 'rk' || category === 'matan' || category === 'nachert') {
     const anySolutionOpen = visibleTasks.some(
       (t) => (revealLevels[t.id] ?? 0) >= getFullLevel(t),
     );
 
     return (
       <div className="flex flex-col gap-6">
-        {/* Top Control Bar for Math Practice Tasks (РК 2 & Матан G22) */}
+        {/* Top Control Bar for Math & Descriptive Geometry Practice Tasks */}
         <section className="prism-surface rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F3F4F6]">
                 {category === 'matan'
                   ? `Практика Матан · ${tasks.length} решённых задач (G22 + Методички МГТУ Ч.1–3)`
-                  : 'Практика РК 2 · Все 17 задач с подсказками и автопроверкой ответа'}
+                  : category === 'nachert'
+                    ? `Задачи Начерт · ${tasks.length} карточек с чертежами и эпюрами напрямую из PDF`
+                    : 'Практика РК 2 · Все 17 задач с подсказками и автопроверкой ответа'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
                 Решил сам:{' '}
@@ -581,7 +931,9 @@ export function TasksWorkspace({
                 <strong className="text-amber-700 dark:text-amber-400">
                   {masteryCounts.hint}
                 </strong>{' '}
-                · Раскрывайте решение пошагово: Идея → Шаги → Ответ
+                {category === 'nachert'
+                  ? '· Листайте чертежи из PDF, открывайте построение и тренируйтесь на черновике'
+                  : '· Раскрывайте решение пошагово: Идея → Шаги → Ответ'}
               </p>
             </div>
 
@@ -624,6 +976,44 @@ export function TasksWorkspace({
                       }`}
                     >
                       {tab.label} ({matanSetCounts[tab.id]})
+                    </button>
+                  ))}
+                </>
+              ) : category === 'nachert' ? (
+                <>
+                  {(
+                    [
+                      {
+                        id: 'nachert-pos',
+                        label: '1. Позиционные задачи',
+                        first: 'nachert-task-1',
+                      },
+                      {
+                        id: 'nachert-metr',
+                        label: '2. Метрические задачи и замена П4/П5',
+                        first: 'nachert-task-5',
+                      },
+                      {
+                        id: 'nachert-epyr',
+                        label: '3. Поверхности и пересечения',
+                        first: 'nachert-task-19',
+                      },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setKindFilter(tab.id);
+                        onSelectTaskId(tab.first);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        kindFilter === tab.id
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-[#F3F4F6]'
+                      }`}
+                    >
+                      {tab.label} ({nachertCounts[tab.id]})
                     </button>
                   ))}
                 </>
@@ -739,7 +1129,7 @@ export function TasksWorkspace({
                   }`}
                 >
                   <SplitSquareVertical className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
-                  <span>По одной + лист PDF</span>
+                  <span>По одной задаче</span>
                 </button>
               </div>
 
@@ -763,24 +1153,26 @@ export function TasksWorkspace({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() =>
-                  handleSpawnGeneratedTask(
-                    kindFilter !== 'all' ? kindFilter : undefined,
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg prism-cta transition-colors cursor-pointer"
-              >
-                <Dices className="h-3.5 w-3.5" />
-                <span>Аналог с новыми числами</span>
-              </button>
+              {category !== 'nachert' && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSpawnGeneratedTask(
+                      kindFilter !== 'all' ? kindFilter : undefined,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg prism-cta transition-colors cursor-pointer"
+                >
+                  <Dices className="h-3.5 w-3.5" />
+                  <span>Аналог с новыми числами</span>
+                </button>
+              )}
             </div>
           </div>
         </section>
 
         {/* Infinite Parametric Practice Task Generator Panel */}
-        {generatedTask && (
+        {category !== 'nachert' && generatedTask && (
           <section className="rounded-xl border-2 border-sky-400/70 dark:border-sky-500/60 bg-white dark:bg-[#131B2B] p-5 sm:p-6 space-y-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -912,7 +1304,7 @@ export function TasksWorkspace({
 
             {genPhotoOpen && (
               <PhotoSolutionChecker
-                taskStatement={generatedTask.problemStatement}
+                taskStatement={generatedTask.problemStatement ?? generatedTask.title}
                 taskLatex={generatedTask.problemLatex}
                 algorithmSummary={generatedTask.algorithmSummary}
                 expectedOutput={generatedTask.expectedOutput}
@@ -971,25 +1363,46 @@ export function TasksWorkspace({
                       </h3>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectTaskId(task.id);
-                        setLayoutMode('single');
-                      }}
-                      className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] transition-colors cursor-pointer"
-                    >
-                      Весь лист PDF
-                    </button>
+                    {category !== 'nachert' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelectTaskId(task.id);
+                          setLayoutMode('single');
+                        }}
+                        className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] transition-colors cursor-pointer"
+                      >
+                        Весь лист PDF
+                      </button>
+                    )}
                   </div>
 
-                  {renderRkProblemCondition(task)}
-                  {renderRkAnswerChecker(task)}
-                  {renderProgressiveControlsAndSolution(task)}
+                  {category === 'nachert' ? (
+                    renderNachertImageTaskBody(task)
+                  ) : (
+                    <>
+                      {renderRkProblemCondition(task)}
+                      {renderRkAnswerChecker(task)}
+                      {renderProgressiveControlsAndSolution(task)}
+                    </>
+                  )}
                 </article>
               );
             })}
           </div>
+        ) : category === 'nachert' ? (
+          /* MODE 2 for Nachert: Single centered large image task card */
+          <article className="prism-surface rounded-2xl p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-[#94A3B8] mb-2">
+              <span className="font-mono font-semibold text-sky-700 dark:text-sky-400">
+                {activeTask.badgeNumber}
+              </span>
+            </div>
+            <h3 className="text-xl font-semibold text-slate-900 dark:text-[#F3F4F6] mb-4">
+              {activeTask.title}
+            </h3>
+            {renderNachertImageTaskBody(activeTask)}
+          </article>
         ) : (
           /* MODE 2: Single Task Split View + Full PDF Sheet */
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -1026,6 +1439,14 @@ export function TasksWorkspace({
               />
             </aside>
           </div>
+        )}
+
+        {modalSlide && (
+          <SlideModal
+            lectureId={modalSlide.lectureId}
+            initialPage={modalSlide.page}
+            onClose={() => setModalSlide(null)}
+          />
         )}
       </div>
     );
@@ -1239,7 +1660,7 @@ export function TasksWorkspace({
                     </span>
                     <button
                       type="button"
-                      onClick={() => handleCopy(activeTask.code)}
+                      onClick={() => handleCopy(activeTask.code ?? '')}
                       className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs text-slate-300 hover:text-white rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {copied ? (

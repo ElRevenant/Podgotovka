@@ -29,6 +29,8 @@ type AuditFilter =
   | 'matan_theorems'
   | 'matan_defs'
   | 'matan_metodichka'
+  | 'nachert_p1'
+  | 'nachert_surfaces'
   | 'unseen';
 
 export function CompletenessAudit({
@@ -57,7 +59,9 @@ export function CompletenessAudit({
             )
               .map((kind) => tasks.find((t) => t.kind === kind))
               .filter((t): t is TaskCard => Boolean(t))
-          : tasks.filter((t) => t.kind === 'exam'),
+          : category === 'nachert'
+            ? tasks.slice(0, 6)
+            : tasks.filter((t) => t.kind === 'exam'),
     [category, tasks],
   );
 
@@ -73,6 +77,10 @@ export function CompletenessAudit({
         if (!idsPresent.has(i)) missingOfficial++;
       }
       for (let i = 551; i <= 598; i++) {
+        if (!idsPresent.has(i)) missingOfficial++;
+      }
+    } else if (category === 'nachert') {
+      for (let i = 801; i <= 870; i++) {
         if (!idsPresent.has(i)) missingOfficial++;
       }
     } else if (!category.startsWith('custom_')) {
@@ -97,6 +105,16 @@ export function CompletenessAudit({
     const matanDocs = LECTURES.filter((d) => d.category === 'matan');
     const matanPdfCount = matanDocs.length;
     const matanPdfPages = matanDocs.reduce((sum, d) => sum + d.pageCount, 0);
+
+    const nachertBaseCount = allCards.filter(
+      (q) => (q.id >= 801 && q.id <= 820) || (q.id >= 836 && q.id <= 850),
+    ).length;
+    const nachertSurfacesCount = allCards.filter(
+      (q) => (q.id >= 821 && q.id <= 835) || (q.id >= 851 && q.id <= 870),
+    ).length;
+    const nachertDocs = LECTURES.filter((d) => d.category === 'nachert');
+    const nachertPdfCount = nachertDocs.length;
+    const nachertPdfPages = nachertDocs.reduce((sum, d) => sum + d.pageCount, 0);
 
     const extraCount = allCards.filter(
       (q) => q.id > 50 && !q.isCustom,
@@ -123,6 +141,10 @@ export function CompletenessAudit({
       matanMetodichkaCount,
       matanPdfCount,
       matanPdfPages,
+      nachertBaseCount,
+      nachertSurfacesCount,
+      nachertPdfCount,
+      nachertPdfPages,
       extraCount,
       customCount,
       examTasksCount: examTasks.length,
@@ -172,6 +194,18 @@ export function CompletenessAudit({
       if (
         coverageFilter === 'matan_metodichka' &&
         (item.id < 601 || item.id > 699)
+      ) {
+        return false;
+      }
+      if (
+        coverageFilter === 'nachert_p1' &&
+        !((item.id >= 801 && item.id <= 820) || (item.id >= 836 && item.id <= 850))
+      ) {
+        return false;
+      }
+      if (
+        coverageFilter === 'nachert_surfaces' &&
+        !((item.id >= 821 && item.id <= 835) || (item.id >= 851 && item.id <= 870))
       ) {
         return false;
       }
@@ -294,6 +328,59 @@ export function CompletenessAudit({
             </p>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-[#D1D5DB] tabular-nums">
               {stats.matanPdfPages} стр. PDF (конспект + G22 + 3 метод.) · Своих: {stats.customCount}
+            </p>
+          </div>
+        </section>
+      ) : category === 'nachert' ? (
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Ч.1–3 · Эпюр Монжа, метрика, замена П₄/П₅ и вращение
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.nachertBaseCount} / 35
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Прямая, плоскость, 4 задачи П₄/П₅, вращение, РК №2</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Многогранники, поверхности Ф(Г)[А], Монж и нормаль
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.nachertSurfacesCount} / 35
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Линейчатые, винтовые, тор, сферы, эпюры Мод. 4 и РК 3</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Практические задачи с чертежами из PDF
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {tasks.length} / {tasks.length}
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Позиционные, метрические П₄/П₅ и поверхности из PDF</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Привязка к PDF Начерта ({stats.nachertPdfCount} документов)
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.withAnswerSlides} / {stats.totalCards}
+            </p>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-[#D1D5DB] tabular-nums">
+              {stats.nachertPdfPages} стр. PDF (Части 1–4 + 60 вопр. + билеты РК/Экз)
             </p>
           </div>
         </section>
@@ -478,6 +565,64 @@ export function CompletenessAudit({
               ))}
             </div>
           </>
+        ) : category === 'nachert' ? (
+          <>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-[#F3F4F6]">
+              Полный аудит Начертательной геометрии (Части 1–4): 70 карточек теории + {tasks.length} карточек с чертежами задач ({stats.nachertPdfCount} PDF · {stats.nachertPdfPages} стр.)
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-[#D1D5DB]">
+              Разобраны все 6 PDF-документов по Начертательной геометрии (МГТУ им. Н.Э. Баумана, каф. РК1): Часть 1 (56 стр. — метод Монжа, точка, прямая, плоскость, метрика), Часть 2 (65 стр. — решённые билеты РК 2 и РК 3 на нормаль/касательную плоскость и 27 экзаменационных эпюров Модуля 4), Часть 3 (65 стр. — билеты Модуля 3 №1–17 по замене плоскостей П₄/П₅ и вращению вокруг проецирующей оси) и Часть 4 (62 стр. — полные решения 25 билетов по 3 задачи, теорема Монжа, концентрические и эксцентрические сферы, чистовые эпюры РК 2–3), плюс список 60 вопросов и сборник билетов.
+            </p>
+
+            <div className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3">
+              {[801, 807, 813, 832].map((qId) => {
+                const card = allCards.find((q) => q.id === qId);
+                if (!card) return null;
+                return (
+                  <button
+                    key={qId}
+                    type="button"
+                    onClick={() => onOpenQuestion(qId)}
+                    className="text-left rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0B101B] p-3.5 hover:border-sky-400 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-400">
+                        {card.badgeLabel ?? `№${qId}`}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-900 dark:text-[#F3F4F6] line-clamp-2">
+                      {card.question}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 pt-4 border-t border-slate-100 dark:border-white/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {examTasks.map((task) => (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => onOpenTask(task.id)}
+                  className="text-left rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0B101B] p-3.5 hover:border-sky-400 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      {task.badgeNumber}
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+                  </div>
+                  <p className="mt-1 text-xs font-medium text-slate-900 dark:text-[#F3F4F6] line-clamp-1">
+                    {task.title}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-[#94A3B8] line-clamp-1">
+                    {task.chapter}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </>
         ) : (
           <>
             <h3 className="text-base font-semibold text-slate-900 dark:text-[#F3F4F6]">
@@ -629,6 +774,31 @@ export function CompletenessAudit({
                   }`}
                 >
                   Методички Ч.1–3 ({stats.matanMetodichkaCount})
+                </button>
+              </>
+            ) : category === 'nachert' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCoverageFilter('nachert_p1')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    coverageFilter === 'nachert_p1'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8]'
+                  }`}
+                >
+                  Часть 1 · Прямая, плоскость, метрика ({stats.nachertBaseCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCoverageFilter('nachert_surfaces')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    coverageFilter === 'nachert_surfaces'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8]'
+                  }`}
+                >
+                  Часть 2 · Поверхности и РК 2–3 ({stats.nachertSurfacesCount})
                 </button>
               </>
             ) : (

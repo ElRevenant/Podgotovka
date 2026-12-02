@@ -14,6 +14,8 @@ import {
   EXAM_QUESTIONS,
   MATAN_QUESTIONS,
   MATAN_TASKS,
+  NACHERT_QUESTIONS,
+  NACHERT_TASKS,
   RK_QUESTIONS,
   RK_TASKS,
   TASKS_AND_EXAMPLES,
@@ -375,9 +377,11 @@ export function computeSubjectDailyPlan(params: {
     plannerSettings.examDates[category] ??
     (category === 'rk'
       ? addDaysToDateKey(7)
-      : category === 'matan'
-        ? addDaysToDateKey(14)
-        : addDaysToDateKey(21));
+      : category === 'nachert'
+        ? addDaysToDateKey(10)
+        : category === 'matan'
+          ? addDaysToDateKey(14)
+          : addDaysToDateKey(21));
 
   const todayMidnight = new Date(`${todayKey}T00:00:00`).getTime();
   const targetMidnight = new Date(`${examDateIso}T00:00:00`).getTime();
@@ -752,12 +756,17 @@ export function computeAllSubjectsDailyPlans(params: {
     ...RK_QUESTIONS,
     ...customCards.filter((c) => c.category === 'rk'),
   ];
+  const nachertCards = [
+    ...NACHERT_QUESTIONS,
+    ...customCards.filter((c) => c.category === 'nachert'),
+  ];
   const examCards = [
     ...EXAM_QUESTIONS,
     ...customCards.filter(
       (c) =>
         c.category !== 'rk' &&
         c.category !== 'matan' &&
+        c.category !== 'nachert' &&
         !String(c.category ?? '').startsWith('custom_'),
     ),
   ];
@@ -781,6 +790,18 @@ export function computeAllSubjectsDailyPlans(params: {
       fullTitle: 'Ангем · РК и Экзамен',
       cards: rkCards,
       tasks: RK_TASKS,
+      srMap,
+      taskMastery,
+      activityLog,
+      plannerSettings,
+      nowMs,
+    }),
+    computeSubjectDailyPlan({
+      category: 'nachert',
+      shortTitle: 'Начерт',
+      fullTitle: 'Начерт · Экзамен и РК',
+      cards: nachertCards,
+      tasks: NACHERT_TASKS,
       srMap,
       taskMastery,
       activityLog,

@@ -28,6 +28,7 @@ import {
   EXAM_QUESTION_CHAPTERS,
   LECTURES,
   MATAN_QUESTION_CHAPTERS,
+  NACHERT_QUESTION_CHAPTERS,
   RK_QUESTION_CHAPTERS,
 } from '../data';
 import {
@@ -219,6 +220,7 @@ export function FlashcardStage({
   const availableChapters = useMemo(() => {
     if (category === 'rk') return RK_QUESTION_CHAPTERS;
     if (category === 'matan') return MATAN_QUESTION_CHAPTERS;
+    if (category === 'nachert') return NACHERT_QUESTION_CHAPTERS;
     if (category.startsWith('custom_')) {
       return Array.from(new Set(allCards.map((c) => c.chapter)));
     }
@@ -231,14 +233,17 @@ export function FlashcardStage({
         ? LECTURES.filter((l) => l.category === 'rk')
         : category === 'matan'
           ? LECTURES.filter((l) => l.category === 'matan')
-          : category.startsWith('custom_')
-            ? []
-            : LECTURES.filter(
-                (l) =>
-                  l.category !== 'rk' &&
-                  l.category !== 'matan' &&
-                  l.id !== 'exam',
-              ),
+          : category === 'nachert'
+            ? LECTURES.filter((l) => l.category === 'nachert')
+            : category.startsWith('custom_')
+              ? []
+              : LECTURES.filter(
+                  (l) =>
+                    l.category !== 'rk' &&
+                    l.category !== 'matan' &&
+                    l.category !== 'nachert' &&
+                    l.id !== 'exam',
+                ),
     [category],
   );
 
@@ -1134,7 +1139,9 @@ export function FlashcardStage({
                   ? 'Быстрый поиск (вектор, базис, минор, ранг, квадрика)...'
                   : category === 'matan'
                     ? 'Быстрый поиск (предел, Коши, Лагранж, Тейлор)...'
-                    : 'Быстрый поиск (термин, вопрос, оператор C++)...'
+                    : category === 'nachert'
+                      ? 'Быстрый поиск (эпюр Монжа, горизонталь, нормаль, теорема Монжа)...'
+                      : 'Быстрый поиск (термин, вопрос, оператор C++)...'
               }
               aria-label="Поиск по всем вопросам и ответам"
               className="prism-input w-full h-[42px] pl-10 pr-3.5 text-xs rounded-xl text-slate-900 dark:text-[#F3F4F6] placeholder:text-slate-400 dark:placeholder:text-[#64748B]"
@@ -1166,6 +1173,11 @@ export function FlashcardStage({
                   <option value="matan_defs">48 базовых определений (1–48)</option>
                   <option value="custom">Свои карточки</option>
                 </>
+              ) : category === 'nachert' ? (
+                <>
+                  <option value="all">Весь Начерт ({allCards.length})</option>
+                  <option value="custom">Свои карточки</option>
+                </>
               ) : (
                 <>
                   <option value="all">Вся база ({allCards.length})</option>
@@ -1192,7 +1204,9 @@ export function FlashcardStage({
                   ? `Все PDF Ангема (${availableLectures.length} док. · ${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
                   : category === 'matan'
                     ? 'Все PDF Матана (5 док. · 190 с.)'
-                    : 'Все лекции (1.1–1.8) и Учебник C++'}
+                    : category === 'nachert'
+                      ? `Все PDF Начерта (${availableLectures.length} док. · ${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
+                      : 'Все лекции (1.1–1.8) и Учебник C++'}
               </option>
               {availableLectures.map((lec) => (
                 <option key={lec.id} value={lec.id}>
@@ -1216,7 +1230,9 @@ export function FlashcardStage({
                   ? `Все разделы Ангема (${availableChapters.length})`
                   : category === 'matan'
                     ? 'Все разделы Матана (7)'
-                    : `Все разделы АИП (${availableChapters.length})`}
+                    : category === 'nachert'
+                      ? `Все разделы Начерта (${availableChapters.length})`
+                      : `Все разделы АИП (${availableChapters.length})`}
               </option>
               {availableChapters.map((ch) => (
                 <option key={ch} value={ch}>
@@ -1914,7 +1930,8 @@ export function FlashcardStage({
                       </div>
 
                       {activeCard.category === 'rk' ||
-                      activeCard.category === 'matan' ? (
+                      activeCard.category === 'matan' ||
+                      activeCard.category === 'nachert' ? (
                         (activeCard.mathFormulaLatex || activeCard.codeSnippet) && (
                           <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.06] p-4 space-y-2">
                             <p className="text-xs font-semibold text-cyan-800 dark:text-cyan-300">
@@ -2337,7 +2354,9 @@ export function FlashcardStage({
                             ? `О${card.id - 550}`
                             : card.id >= 601 && card.id <= 618
                               ? `М${card.id - 600}`
-                              : `${card.id}`;
+                              : card.id >= 801 && card.id <= 899
+                                ? `Н${card.id - 800}`
+                                : `${card.id}`;
 
                 return (
                   <button

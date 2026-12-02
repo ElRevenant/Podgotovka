@@ -127,7 +127,7 @@ function buildQuizItems(
         ? allCards.filter((c) => c.id >= 201 && c.id <= 224)
         : category === 'matan'
           ? allCards.filter((c) => c.id >= 501 && c.id <= 549)
-          : category.startsWith('custom_')
+          : category === 'nachert' || category.startsWith('custom_')
             ? [...allCards]
             : allCards.filter((c) => c.id <= 50)
       : [...allCards];
@@ -688,7 +688,9 @@ export function BlitzQuiz({
               >
                 <Zap className="h-3.5 w-3.5 text-amber-500" />
                 <span>
-                  {category === 'rk' || category === 'matan'
+                  {category === 'rk' ||
+                  category === 'matan' ||
+                  category === 'nachert'
                     ? 'Формула за 10 сек'
                     : 'Термин за 10 сек'}
                 </span>
@@ -757,9 +759,11 @@ export function BlitzQuiz({
                   ? 'Только базовая теория РК 2 (1–24)'
                   : category === 'matan'
                     ? 'Только 49 экзаменационных вопросов (теоремы)'
-                    : category.startsWith('custom_')
-                      ? 'Все карточки предмета'
-                      : 'Только билеты экзамена (1–50)'}
+                    : category === 'nachert'
+                      ? 'Все 35 вопросов теории Начерта (РК3 и экзамен)'
+                      : category.startsWith('custom_')
+                        ? 'Все карточки предмета'
+                        : 'Только билеты экзамена (1–50)'}
               </option>
             </select>
 
@@ -1259,7 +1263,9 @@ export function BlitzQuiz({
                     value={typedAnswer}
                     onChange={(e) => setTypedAnswer(e.target.value)}
                     placeholder={
-                      category === 'rk' || category === 'matan'
+                      category === 'rk' ||
+                      category === 'matan' ||
+                      category === 'nachert'
                         ? 'Введите термин/формулу или объясните суть своими словами...'
                         : 'Введите термин/оператор C++ или объясните своими словами...'
                     }

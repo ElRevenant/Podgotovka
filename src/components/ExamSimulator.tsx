@@ -4,11 +4,15 @@ import {
   Award,
   Camera,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
+  Crop,
   Eye,
   EyeOff,
   FileText,
   GraduationCap,
+  Maximize2,
   Mic,
   MicOff,
   Pause,
@@ -19,7 +23,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import {MATAN_OFFICIAL_TICKETS, MatanOfficialTicketSpec} from '../data';
+import {LECTURE_MAP} from '../data/lectures';
 import {
+  LectureId,
   RecallGrade,
   StudyCategory,
   TaskCard,
@@ -36,7 +42,10 @@ import {checkRkTaskAnswer, getTaskAnswerHint} from '../utils/taskAnswerChecker';
 import {DrawingScratchpad} from './DrawingScratchpad';
 import {FunctionGraphCard, hasMatanGraph} from './FunctionGraphCard';
 import {MathBlock} from './MathBlock';
+import {PdfTaskCrop} from './PdfTaskCrop';
 import {PhotoSolutionChecker} from './PhotoSolutionChecker';
+import {SlideCanvas} from './SlideCanvas';
+import {SlideModal} from './SlideModal';
 
 interface ExamSimulatorProps {
   category: StudyCategory;
@@ -247,6 +256,70 @@ function generateTicket(
     };
   }
 
+  if (category === 'nachert') {
+    const part1Cards = allCards.filter(
+      (c) => (c.id >= 801 && c.id <= 820) || (c.id >= 845 && c.id <= 860),
+    );
+    const part2Cards = allCards.filter(
+      (c) => (c.id >= 821 && c.id <= 844) || (c.id >= 861 && c.id <= 870),
+    );
+
+    const q1 = pickRandom(part1Cards.length > 0 ? part1Cards : allCards, 1)[0];
+    const q2 = pickRandom(part2Cards.length > 0 ? part2Cards : allCards, 1)[0];
+
+    const theoryItems: SimulatorTheoryItem[] = [];
+    if (q1) {
+      theoryItems.push({
+        card: q1,
+        maxPoints: 5,
+        label: 'Теория · Вопрос №1 (Прямая, плоскость, метрика · 5 баллов)',
+      });
+    }
+    if (q2 && q2.id !== q1?.id) {
+      theoryItems.push({
+        card: q2,
+        maxPoints: 5,
+        label: 'Теория · Вопрос №2 (Поверхности, пересечения, касательная · 5 баллов)',
+      });
+    }
+
+    const posMetrTasks = tasks.filter(
+      (t) => t.kind === 'nachert-metr' || t.kind === 'nachert-pos',
+    );
+    const surfaceEpyrTasks = tasks.filter((t) => t.kind === 'nachert-epyr');
+
+    const t1 = pickRandom(
+      posMetrTasks.length > 0 ? posMetrTasks : tasks,
+      1,
+    )[0];
+    const t2 = pickRandom(
+      surfaceEpyrTasks.length > 0 ? surfaceEpyrTasks : tasks,
+      1,
+    )[0];
+
+    const practiceItems: SimulatorTaskItem[] = [];
+    if (t1) {
+      practiceItems.push({
+        task: t1,
+        maxPoints: 10,
+        label: 'Задача №1 · Метрическая / позиционная задача (10 баллов)',
+      });
+    }
+    if (t2 && t2.id !== t1?.id) {
+      practiceItems.push({
+        task: t2,
+        maxPoints: 10,
+        label: 'Задача №2 · Пересечение поверхностей / нормаль и касательная (10 баллов)',
+      });
+    }
+
+    return {
+      ticketCode: `НГ-№${ticketNum}`,
+      theory: theoryItems,
+      practice: practiceItems,
+    };
+  }
+
   // Custom imported PDF subject: 3 theory questions
   if (category.startsWith('custom_')) {
     const picked = pickRandom(allCards, 3).map((card, i) => ({
@@ -355,6 +428,12 @@ export function ExamSimulator({
   const [taskGraphOpen, setTaskGraphOpen] = useState<Record<string, boolean>>({});
   const [taskScratchImg, setTaskScratchImg] = useState<Record<string, string | null>>({});
 
+  // Nachert PDF task image viewer state in ticket simulator
+  const [nachertSlideIdx, setNachertSlideIdx] = useState<Record<string, number>>({});
+  const [nachertPageOverride, setNachertPageOverride] = useState<Record<string, number>>({});
+  const [nachertForceFullPage, setNachertForceFullPage] = useState<Record<string, boolean>>({});
+  const [modalSlide, setModalSlide] = useState<{lectureId: LectureId; page: number} | null>(null);
+
   const [showFinalVerdict, setShowFinalVerdict] = useState<boolean>(false);
   const recorderRef = useRef<HybridVoiceRecorderHandle | null>(null);
 
@@ -372,6 +451,9 @@ export function ExamSimulator({
     setTaskFeedbacks({});
     setTaskScores({});
     setTaskSolutionOpen({});
+    setNachertSlideIdx({});
+    setNachertPageOverride({});
+    setNachertForceFullPage({});
     setShowFinalVerdict(false);
     setTimerRunning(false);
     setSecondsLeft(presetMin * 60);
@@ -379,7 +461,11 @@ export function ExamSimulator({
 
   useEffect(() => {
     const defaultMin =
-      category === 'matan' ? 90 : category === 'rk' ? 60 : 45;
+      category === 'matan' || category === 'nachert'
+        ? 90
+        : category === 'rk'
+          ? 60
+          : 45;
     setTimerPresetMin(defaultMin);
     resetForTicket(generateTicket(category, allCards, tasks), defaultMin);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -553,6 +639,25 @@ export function ExamSimulator({
       };
     }
 
+    if (category === 'nachert') {
+      const totalPts = theoryEarned + practiceEarned; // max 30 (10 theory + 20 practice)
+      const theoryPassed = theoryEarned >= 6;
+      const practicePassed = practiceEarned >= 12;
+      const examGrade =
+        totalPts >= 26 ? 5 : totalPts >= 21 ? 4 : totalPts >= 18 ? 3 : 2;
+      const overallPassed = theoryPassed && practicePassed && examGrade >= 3;
+      return {
+        theoryEarned,
+        theoryMax,
+        practiceEarned,
+        practiceMax,
+        theoryPassed,
+        practicePassed,
+        overallPassed,
+        examGrade,
+      };
+    }
+
     const totalPts = theoryEarned + practiceEarned; // max 5
     const examGrade = Math.max(2, Math.min(5, Math.round(totalPts)));
     return {
@@ -591,7 +696,9 @@ export function ExamSimulator({
                     ? ticket.officialTicketNumber
                       ? `Официальный билет ФН-12 (20-08) №${ticket.officialTicketNumber} (30 б.): Вопрос №1 (4 б.) + 5 задач (5+5+5+6+5 = 26 б.)`
                       : 'Структура билета Матан G22 (40 б.): Теория (2×5 + 1×4 = 14 б., порог ≥ 8) + 5 задач (5+5+5+6+5 = 26 б., порог ≥ 15)'
-                    : 'Структура экзамена АИП: 2 вопроса теории из разных глав + 1 экзаменационная задача'}
+                    : category === 'nachert'
+                      ? 'Структура билета Начертательной геометрии РК1 (30 б.): 2 вопроса теории (2×5 = 10 б., порог ≥ 6) + 2 графические задачи на эпюре (2×10 = 20 б., порог ≥ 12)'
+                      : 'Структура экзамена АИП: 2 вопроса теории из разных глав + 1 экзаменационная задача'}
               </span>
             </div>
             <h2 className="mt-1 text-lg font-semibold text-slate-900 dark:text-[#F3F4F6]">
@@ -600,7 +707,9 @@ export function ExamSimulator({
                 ? 'Ангем РК 2'
                 : category === 'matan'
                   ? ticket.officialTitle ?? 'Матан · Экзамен ФН-12 / G22'
-                  : 'Экзамен АИП'}
+                  : category === 'nachert'
+                    ? 'Начертательная геометрия · Экзамен РК1'
+                    : 'Экзамен АИП'}
               )
             </h2>
           </div>
@@ -754,7 +863,9 @@ export function ExamSimulator({
                   ? ticket.officialTicketNumber
                     ? ' (мин. 2)'
                     : ' (мин. 8)'
-                  : ''}
+                  : category === 'nachert'
+                    ? ' (мин. 6)'
+                    : ''}
             </span>
             <span aria-hidden="true" className="text-slate-300 dark:text-[#404040]">·</span>
             <span className="text-slate-600 dark:text-[#D1D5DB]">
@@ -772,7 +883,9 @@ export function ExamSimulator({
                 ? ' (мин. 27)'
                 : category === 'matan'
                   ? ' (мин. 15)'
-                  : ''}
+                  : category === 'nachert'
+                    ? ' (мин. 12)'
+                    : ''}
             </span>
           </div>
 
@@ -815,7 +928,11 @@ export function ExamSimulator({
                     ? scoreSummary.overallPassed
                       ? `Итог Матан: СДАНО · Оценка ${scoreSummary.examGrade} из 5 (${scoreSummary.theoryEarned + scoreSummary.practiceEarned} / ${scoreSummary.theoryMax + scoreSummary.practiceMax} б.)`
                       : `Итог Матан: НЕ СДАНО · Оценка 2 (${scoreSummary.theoryEarned + scoreSummary.practiceEarned} / ${scoreSummary.theoryMax + scoreSummary.practiceMax} б., не пройден порог)`
-                    : `Итоговая экзаменационная оценка: ${scoreSummary.examGrade} из 5`}
+                    : category === 'nachert'
+                      ? scoreSummary.overallPassed
+                        ? `Итог Начерт: СДАНО · Оценка ${scoreSummary.examGrade} из 5 (${scoreSummary.theoryEarned + scoreSummary.practiceEarned} / ${scoreSummary.theoryMax + scoreSummary.practiceMax} б.)`
+                        : `Итог Начерт: НЕ СДАНО · Оценка 2 (${scoreSummary.theoryEarned + scoreSummary.practiceEarned} / ${scoreSummary.theoryMax + scoreSummary.practiceMax} б., не пройден порог)`
+                      : `Итоговая экзаменационная оценка: ${scoreSummary.examGrade} из 5`}
               </h3>
             </div>
             <button
@@ -841,7 +958,13 @@ export function ExamSimulator({
                   }) · Практика (5 задач ФН-12): ${scoreSummary.practiceEarned} из ${scoreSummary.practiceMax} (порог 15 — ${
                     scoreSummary.practicePassed ? 'пройден' : 'не пройден'
                   }).`
-                : `Теория: ${scoreSummary.theoryEarned} из ${scoreSummary.theoryMax} · Практическая задача: ${scoreSummary.practiceEarned} из ${scoreSummary.practiceMax}.`}
+                : category === 'nachert'
+                  ? `Теория: ${scoreSummary.theoryEarned} из ${scoreSummary.theoryMax} (порог 6 — ${
+                      scoreSummary.theoryPassed ? 'пройден' : 'не пройден'
+                    }) · Графические задачи: ${scoreSummary.practiceEarned} из ${scoreSummary.practiceMax} (порог 12 — ${
+                      scoreSummary.practicePassed ? 'пройден' : 'не пройден'
+                    }).`
+                  : `Теория: ${scoreSummary.theoryEarned} из ${scoreSummary.theoryMax} · Практическая задача: ${scoreSummary.practiceEarned} из ${scoreSummary.practiceMax}.`}
           </p>
         </section>
       )}
@@ -1181,7 +1304,9 @@ export function ExamSimulator({
                   ? [0, 2, 4, 6]
                   : item.maxPoints === 7
                     ? [0, 3, 5, 7]
-                    : [0, 4, 7, 9];
+                    : item.maxPoints === 10
+                      ? [0, 4, 7, 10]
+                      : [0, 4, 7, 9];
 
           return (
             <article
@@ -1220,21 +1345,203 @@ export function ExamSimulator({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0E1522] p-4 space-y-2">
-                <p className="text-sm font-medium text-slate-900 dark:text-[#F3F4F6]">
-                  {t.problemTextClean ?? t.problemStatement}
-                </p>
-                {t.problemLatex && (
-                  <MathBlock latex={t.problemLatex} displayMode={true} />
-                )}
-                {t.problemTextAfter && (
-                  <p className="text-sm font-medium text-slate-900 dark:text-[#F3F4F6]">
-                    {t.problemTextAfter}
-                  </p>
-                )}
-              </div>
+              {category === 'nachert' ? (
+                (() => {
+                  const slides = t.slides;
+                  const activeIdx = Math.min(
+                    nachertSlideIdx[t.id] ?? 0,
+                    Math.max(0, slides.length - 1),
+                  );
+                  const activeSlide = slides[activeIdx] ?? slides[0];
+                  const currentPage =
+                    nachertPageOverride[t.id] ?? activeSlide?.page ?? 1;
+                  const lectureDoc = activeSlide
+                    ? LECTURE_MAP[activeSlide.lectureId]
+                    : undefined;
+                  const maxPage = lectureDoc?.pageCount ?? 65;
 
-              {/* RK / Matan Auto Answer Verifier */}
+                  const canShowCrop =
+                    Boolean(t.pdfCrop) &&
+                    activeIdx === 0 &&
+                    currentPage === t.pdfCrop?.page &&
+                    !nachertForceFullPage[t.id];
+
+                  return (
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium text-slate-800 dark:text-[#E5E7EB]">
+                        {t.problemTextClean ?? t.problemStatement}
+                      </p>
+
+                      {activeSlide && (
+                        <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0B101B] p-3 sm:p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {slides.map((slide, idx) => {
+                                const isActive =
+                                  idx === activeIdx && currentPage === slide.page;
+                                const slideDoc = LECTURE_MAP[slide.lectureId];
+                                const label =
+                                  idx === 0
+                                    ? `Условие / Чертёж (стр. ${slide.page})`
+                                    : slides.length === 2
+                                      ? `Построение / Ответ (стр. ${slide.page})`
+                                      : `Построение #${idx} (${slideDoc?.shortTitle?.split('·')[0]?.trim() ?? slide.lectureId}, стр. ${slide.page})`;
+                                return (
+                                  <button
+                                    key={`${slide.lectureId}-${slide.page}-${idx}`}
+                                    type="button"
+                                    onClick={() => {
+                                      setNachertSlideIdx((prev) => ({
+                                        ...prev,
+                                        [t.id]: idx,
+                                      }));
+                                      setNachertPageOverride((prev) => ({
+                                        ...prev,
+                                        [t.id]: slide.page,
+                                      }));
+                                    }}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer ${
+                                      isActive
+                                        ? slide.isAnswerSlide
+                                          ? 'border-emerald-500 bg-emerald-600 text-white shadow-2xs'
+                                          : 'border-sky-500 bg-sky-600 text-white shadow-2xs'
+                                        : 'border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235]'
+                                    }`}
+                                  >
+                                    <FileText className="h-3.5 w-3.5 shrink-0" />
+                                    <span>{label}</span>
+                                  </button>
+                                );
+                              })}
+
+                              {t.pdfCrop &&
+                                activeIdx === 0 &&
+                                currentPage === t.pdfCrop.page && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setNachertForceFullPage((prev) => ({
+                                        ...prev,
+                                        [t.id]: !prev[t.id],
+                                      }))
+                                    }
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] transition-colors cursor-pointer"
+                                  >
+                                    <Crop className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                                    <span>
+                                      {nachertForceFullPage[t.id]
+                                        ? 'Фрагмент задачи'
+                                        : 'Весь лист PDF'}
+                                    </span>
+                                  </button>
+                                )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={currentPage <= 1}
+                                onClick={() => {
+                                  const nextPage = Math.max(1, currentPage - 1);
+                                  setNachertPageOverride((prev) => ({
+                                    ...prev,
+                                    [t.id]: nextPage,
+                                  }));
+                                  setNachertForceFullPage((prev) => ({
+                                    ...prev,
+                                    [t.id]: true,
+                                  }));
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] disabled:opacity-40 transition-colors cursor-pointer"
+                              >
+                                <ChevronLeft className="h-3.5 w-3.5" />
+                                <span>Предыдущая стр. PDF</span>
+                              </button>
+
+                              <span className="px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-white dark:bg-[#131B2B] border border-slate-200/80 dark:border-white/[0.08] text-slate-700 dark:text-[#D1D5DB]">
+                                стр. {currentPage} / {maxPage}
+                              </span>
+
+                              <button
+                                type="button"
+                                disabled={currentPage >= maxPage}
+                                onClick={() => {
+                                  const nextPage = Math.min(
+                                    maxPage,
+                                    currentPage + 1,
+                                  );
+                                  setNachertPageOverride((prev) => ({
+                                    ...prev,
+                                    [t.id]: nextPage,
+                                  }));
+                                  setNachertForceFullPage((prev) => ({
+                                    ...prev,
+                                    [t.id]: true,
+                                  }));
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] disabled:opacity-40 transition-colors cursor-pointer"
+                              >
+                                <span>Следующая стр. PDF</span>
+                                <ChevronRight className="h-3.5 w-3.5" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setModalSlide({
+                                    lectureId: activeSlide.lectureId,
+                                    page: currentPage,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-sky-300 dark:border-sky-600/60 bg-sky-50/90 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-950/60 transition-colors cursor-pointer"
+                              >
+                                <Maximize2 className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+                                <span>Увеличить чертёж на весь экран</span>
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="flex justify-center">
+                            {canShowCrop && t.pdfCrop ? (
+                              <div className="w-full max-w-[900px]">
+                                <PdfTaskCrop
+                                  crop={t.pdfCrop}
+                                  label={`${t.badgeNumber} · ${t.title}`}
+                                />
+                              </div>
+                            ) : (
+                              <div className="w-full max-w-[900px]">
+                                <SlideCanvas
+                                  lectureId={activeSlide.lectureId}
+                                  page={currentPage}
+                                  maxWidth={900}
+                                  className="shadow-sm"
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()
+              ) : (
+                <div className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0E1522] p-4 space-y-2">
+                  <p className="text-sm font-medium text-slate-900 dark:text-[#F3F4F6]">
+                    {t.problemTextClean ?? t.problemStatement}
+                  </p>
+                  {t.problemLatex && (
+                    <MathBlock latex={t.problemLatex} displayMode={true} />
+                  )}
+                  {t.problemTextAfter && (
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#F3F4F6]">
+                      {t.problemTextAfter}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* RK / Matan Auto Answer Verifier (hidden for Nachert) */}
               {(category === 'rk' || category === 'matan') && hint && (
                 <div className="space-y-2">
                   <div className="flex flex-col sm:flex-row gap-2">
@@ -1281,23 +1588,48 @@ export function ExamSimulator({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    const willOpen = !taskSolutionOpen[t.id];
                     setTaskSolutionOpen((prev) => ({
                       ...prev,
-                      [t.id]: !prev[t.id],
-                    }))
-                  }
+                      [t.id]: willOpen,
+                    }));
+                    if (
+                      willOpen &&
+                      category === 'nachert' &&
+                      t.slides.length > 1
+                    ) {
+                      const ansIdx = t.slides.findIndex((s) => s.isAnswerSlide);
+                      const targetIdx = ansIdx >= 0 ? ansIdx : 1;
+                      setNachertSlideIdx((prev) => ({
+                        ...prev,
+                        [t.id]: targetIdx,
+                      }));
+                      setNachertPageOverride((prev) => ({
+                        ...prev,
+                        [t.id]: t.slides[targetIdx].page,
+                      }));
+                    }
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235] cursor-pointer"
                 >
                   {isOpen ? (
                     <>
                       <EyeOff className="h-3.5 w-3.5" />
-                      <span>Скрыть решение</span>
+                      <span>
+                        {category === 'nachert'
+                          ? 'Скрыть ход построения'
+                          : 'Скрыть решение'}
+                      </span>
                     </>
                   ) : (
                     <>
                       <Eye className="h-3.5 w-3.5" />
-                      <span>Показать решение и ответ</span>
+                      <span>
+                        {category === 'nachert'
+                          ? 'Показать ход построения (решение)'
+                          : 'Показать решение и ответ'}
+                      </span>
                     </>
                   )}
                 </button>
@@ -1354,7 +1686,7 @@ export function ExamSimulator({
 
               {taskPhotoOpen[t.id] && (
                 <PhotoSolutionChecker
-                  taskStatement={t.problemStatement}
+                  taskStatement={t.problemTextClean ?? t.problemStatement ?? t.title}
                   taskLatex={t.problemLatex}
                   algorithmSummary={t.algorithmSummary}
                   expectedOutput={t.expectedOutput}
@@ -1374,37 +1706,48 @@ export function ExamSimulator({
                   <p className="text-xs sm:text-sm text-slate-700 dark:text-[#D1D5DB]">
                     <strong>Идея:</strong> {t.algorithmSummary}
                   </p>
-                  {t.explanationSteps.map((step, sIdx) => (
-                    <div
-                      key={sIdx}
-                      className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/60 dark:bg-[#0B101B] p-3 space-y-1.5 text-xs sm:text-sm"
-                    >
-                      <p className="font-semibold text-slate-900 dark:text-[#F3F4F6]">
-                        {step.title}
-                      </p>
-                      <p className="text-slate-700 dark:text-[#D1D5DB]">
-                        {step.detail}
-                      </p>
-                      {step.latex && (
-                        <MathBlock latex={step.latex} displayMode={true} />
-                      )}
-                    </div>
-                  ))}
+                  {t.explanationSteps.map((step, sIdx) => {
+                    const formula = step.latex ?? step.formulaLatex;
+                    return (
+                      <div
+                        key={sIdx}
+                        className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/60 dark:bg-[#0B101B] p-3 space-y-1.5 text-xs sm:text-sm"
+                      >
+                        <p className="font-semibold text-slate-900 dark:text-[#F3F4F6]">
+                          {step.title}
+                        </p>
+                        <p className="text-slate-700 dark:text-[#D1D5DB]">
+                          {step.detail}
+                        </p>
+                        {formula && (
+                          <MathBlock latex={formula} displayMode={true} />
+                        )}
+                      </div>
+                    );
+                  })}
                   {t.answerLatex ? (
                     <div className="rounded-lg border border-emerald-300 dark:border-emerald-700/70 bg-emerald-50/70 dark:bg-emerald-950/25 p-3">
                       <MathBlock latex={t.answerLatex} displayMode={true} />
                     </div>
-                  ) : (
+                  ) : t.code ? (
                     <pre className="p-3 rounded-lg bg-[#070B12] text-slate-100 text-xs font-mono overflow-x-auto">
                       <code>{t.code}</code>
                     </pre>
-                  )}
+                  ) : null}
                 </div>
               )}
             </article>
           );
         })}
       </section>
+
+      {modalSlide && (
+        <SlideModal
+          lectureId={modalSlide.lectureId}
+          initialPage={modalSlide.page}
+          onClose={() => setModalSlide(null)}
+        />
+      )}
     </div>
   );
 }

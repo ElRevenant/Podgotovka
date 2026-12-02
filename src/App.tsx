@@ -68,6 +68,8 @@ import {
   EXAM_QUESTIONS,
   MATAN_QUESTIONS,
   MATAN_TASKS,
+  NACHERT_QUESTIONS,
+  NACHERT_TASKS,
   RK_QUESTIONS,
   RK_TASKS,
   TASKS_AND_EXAMPLES,
@@ -169,6 +171,7 @@ export default function App() {
     const initCat = loadInitialCategory();
     if (initCat === 'rk') return 201;
     if (initCat === 'matan') return 501;
+    if (initCat === 'nachert') return 801;
     if (initCat.startsWith('custom_')) {
       const subj = loadCustomSubjects().find((s) => s.id === initCat);
       return subj?.cards[0]?.id ?? 501;
@@ -181,7 +184,9 @@ export default function App() {
       ? 'rk-base-1'
       : initCat === 'matan'
         ? 'matan-1-1'
-        : 'exam-task-1';
+        : initCat === 'nachert'
+          ? 'nachert-task-1'
+          : 'exam-task-1';
   });
   const [cardFilter, setCardFilter] = useState<DeckStatusFilter>('all');
   const [externalChapter, setExternalChapter] =
@@ -297,13 +302,17 @@ export default function App() {
         ? RK_QUESTIONS
         : studyCategory === 'matan'
           ? MATAN_QUESTIONS
-          : EXAM_QUESTIONS;
+          : studyCategory === 'nachert'
+            ? NACHERT_QUESTIONS
+            : EXAM_QUESTIONS;
     const categoryCustom = customCards.filter((c) => {
       if (studyCategory === 'rk') return c.category === 'rk';
       if (studyCategory === 'matan') return c.category === 'matan';
+      if (studyCategory === 'nachert') return c.category === 'nachert';
       return (
         c.category !== 'rk' &&
         c.category !== 'matan' &&
+        c.category !== 'nachert' &&
         !String(c.category ?? '').startsWith('custom_')
       );
     });
@@ -316,9 +325,11 @@ export default function App() {
         ? RK_TASKS
         : studyCategory === 'matan'
           ? MATAN_TASKS
-          : studyCategory.startsWith('custom_')
-            ? []
-            : TASKS_AND_EXAMPLES,
+          : studyCategory === 'nachert'
+            ? NACHERT_TASKS
+            : studyCategory.startsWith('custom_')
+              ? []
+              : TASKS_AND_EXAMPLES,
     [studyCategory],
   );
 
@@ -326,6 +337,7 @@ export default function App() {
     if (activeCustomSubject) return activeCustomSubject.name;
     if (studyCategory === 'rk') return 'Ангем · РК 1, РК 2 и Экзамен';
     if (studyCategory === 'matan') return 'Матан · Экзамен';
+    if (studyCategory === 'nachert') return 'Начерт · Экзамен / РК';
     return 'АИП · Экзамен';
   }, [studyCategory, activeCustomSubject]);
 
@@ -341,6 +353,9 @@ export default function App() {
     } else if (nextCategory === 'matan') {
       setSelectedQuestionId(501);
       setSelectedTaskId('matan-1-1');
+    } else if (nextCategory === 'nachert') {
+      setSelectedQuestionId(801);
+      setSelectedTaskId('nachert-task-1');
     } else if (nextCategory.startsWith('custom_')) {
       const subj = customSubjects.find((s) => s.id === nextCategory);
       setSelectedQuestionId(subj?.cards[0]?.id ?? 2000);
@@ -1001,7 +1016,9 @@ export default function App() {
         ? 201
         : studyCategory === 'matan'
           ? 501
-          : activeCustomSubject?.cards[0]?.id ?? 1,
+          : studyCategory === 'nachert'
+            ? 801
+            : activeCustomSubject?.cards[0]?.id ?? 1,
     );
     showTempBanner('ok', `Своя карточка №${id} удалена`);
   };
@@ -1365,14 +1382,18 @@ export default function App() {
             ? 'Ангем'
             : studyCategory === 'matan'
               ? 'Матан'
-              : 'АИП C++',
+              : studyCategory === 'nachert'
+                ? 'Начерт'
+                : 'АИП C++',
         fullTitle: activeCustomSubject
           ? activeCustomSubject.name
           : studyCategory === 'rk'
             ? 'Ангем · РК и Экзамен'
             : studyCategory === 'matan'
               ? 'Матан · Экзамен'
-              : 'АИП C/C++ · Экзамен',
+              : studyCategory === 'nachert'
+                ? 'Начерт · Экзамен и РК'
+                : 'АИП C/C++ · Экзамен',
         cards: activeCategoryCards,
         tasks: activeCategoryTasks,
         srMap,
@@ -1587,11 +1608,12 @@ export default function App() {
       ...EXAM_QUESTIONS,
       ...RK_QUESTIONS,
       ...MATAN_QUESTIONS,
+      ...NACHERT_QUESTIONS,
       ...customCards,
       ...customSubjects.flatMap((s) => s.cards),
     ].map((c) => c.id);
-    const maxId = allKnownIds.reduce((m, id) => Math.max(m, id), 700);
-    return Math.max(701, maxId + 1);
+    const maxId = allKnownIds.reduce((m, id) => Math.max(m, id), 900);
+    return Math.max(901, maxId + 1);
   }, [customCards, customSubjects]);
 
   const nextImportedPdfCardId = useMemo(() => {
@@ -1671,23 +1693,23 @@ export default function App() {
     {
       id: 'flashcards',
       label:
-        studyCategory === 'rk'
+        studyCategory === 'rk' ||
+        studyCategory === 'matan' ||
+        studyCategory === 'nachert'
           ? `Теория (${activeCategoryCards.length})`
-          : studyCategory === 'matan'
-            ? `Теория (${activeCategoryCards.length})`
-            : activeCustomSubject
-              ? `Карточки (${activeCategoryCards.length})`
-              : 'Карточки',
+          : activeCustomSubject
+            ? `Карточки (${activeCategoryCards.length})`
+            : 'Карточки',
       compactLabel: 'Теория',
     },
     {
       id: 'tasks',
       label:
-        studyCategory === 'rk'
+        studyCategory === 'rk' ||
+        studyCategory === 'matan' ||
+        studyCategory === 'nachert'
           ? `Задачи (${activeCategoryTasks.length})`
-          : studyCategory === 'matan'
-            ? `Задачи (${activeCategoryTasks.length})`
-            : 'Задачи',
+          : 'Задачи',
       compactLabel: 'Задачи',
     },
     {id: 'simulator', label: 'Билет', compactLabel: 'Билет'},
@@ -1699,9 +1721,11 @@ export default function App() {
           ? 'PDF Ангема'
           : studyCategory === 'matan'
             ? 'PDF Матан'
-            : activeCustomSubject
-              ? 'PDF'
-              : 'Лекции',
+            : studyCategory === 'nachert'
+              ? 'PDF Начерт'
+              : activeCustomSubject
+                ? 'PDF'
+                : 'Лекции',
       compactLabel: 'PDF',
     },
     {
@@ -1763,6 +1787,17 @@ export default function App() {
                 }`}
               >
                 Экзамен (Матан)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCategoryChange('nachert')}
+                className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  studyCategory === 'nachert'
+                    ? 'prism-tab-active'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-[#9CA3AF] dark:hover:text-[#F8FAFC]'
+                }`}
+              >
+                Начерт
               </button>
               {customSubjects.map((subj) => (
                 <button
@@ -2062,7 +2097,9 @@ export default function App() {
                           ? 'Готовность к Ангему:'
                           : studyCategory === 'matan'
                             ? 'Готовность к Матану:'
-                            : 'Готовность к АИП:'}{' '}
+                            : studyCategory === 'nachert'
+                              ? 'Готовность к Начерту:'
+                              : 'Готовность к АИП:'}{' '}
                       <strong className="font-mono text-cyan-700 dark:text-cyan-300">
                         {dashboardStats.readinessPct}%
                       </strong>
@@ -2563,7 +2600,9 @@ export default function App() {
                   ? 'Аналитическая геометрия · 1-й семестр · ИУ6 · РК 1 (модуль 1), РК 2 и Экзамен (лекции 1–5, 8–9)'
                   : studyCategory === 'matan'
                     ? 'Математический анализ · 1-й семестр · ИУ, РЛ, ПС, РТ · G22 · Экзамен (теория + 5 комплектов задач)'
-                    : 'Алгоритмизация и программирование · 1 семестр · МГТУ им. Н.Э. Баумана, ИУ6'}
+                    : studyCategory === 'nachert'
+                      ? 'Начертательная геометрия · 1-й семестр · МГТУ им. Н.Э. Баумана (ИУ 1, 2, 4, 6 · каф. РК1) · Модуль 4 Экзамен + РК 2–3'
+                      : 'Алгоритмизация и программирование · 1 семестр · МГТУ им. Н.Э. Баумана, ИУ6'}
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-[#F3F4F6]">
               {section === 'flashcards' &&
@@ -2573,7 +2612,9 @@ export default function App() {
                     ? `Теория Ангем (РК 1, РК 2 и Экзамен) · Карточки (${activeCategoryCards.length})`
                     : studyCategory === 'matan'
                       ? `Теория Матан · Билеты, определения и методички Ч.1–3 (${activeCategoryCards.length})`
-                      : `Карточки интервального повторения (${activeCategoryCards.length})`)}
+                      : studyCategory === 'nachert'
+                        ? `Теория Начерт · Эпюр Монжа, поверхности, теорема Монжа и нормаль (${activeCategoryCards.length})`
+                        : `Карточки интервального повторения (${activeCategoryCards.length})`)}
               {section === 'simulator' &&
                 (activeCustomSubject
                   ? `Генератор билета · ${activeCustomSubject.name}`
@@ -2581,7 +2622,9 @@ export default function App() {
                     ? 'Генератор билета Ангем (РК и Экзамен · таймер и порог)'
                     : studyCategory === 'matan'
                       ? 'Генератор экзаменационного билета Матан G22 (40 баллов)'
-                      : 'Генератор реального экзаменационного билета АИП')}
+                      : studyCategory === 'nachert'
+                        ? 'Генератор экзаменационного билета по Начертательной геометрии (2 задачи + теория)'
+                        : 'Генератор реального экзаменационного билета АИП')}
               {section === 'quiz' &&
                 (activeCustomSubject
                   ? `Блиц-тест и конструктор шагов · ${activeCustomSubject.name}`
@@ -2589,7 +2632,9 @@ export default function App() {
                     ? 'Блиц-тест, формулы за 10 сек, конструктор шагов и устная защита Ангем'
                     : studyCategory === 'matan'
                       ? 'Блиц-тест, формулы за 10 сек, конструктор доказательств и устная защита Матан'
-                      : 'Блиц-тест, термины за 10 сек, конструктор шагов и устная самопроверка АИП')}
+                      : studyCategory === 'nachert'
+                        ? 'Блиц-тест, свойства проекций, конструктор алгоритмов эпюра и устная защита Начерт'
+                        : 'Блиц-тест, термины за 10 сек, конструктор шагов и устная самопроверка АИП')}
               {section === 'tasks' &&
                 (activeCustomSubject
                   ? `Практика · ${activeCustomSubject.name}`
@@ -2597,7 +2642,9 @@ export default function App() {
                     ? 'Практика Ангем · 17 задач РК 2 + бесконечный генератор и проверка по фото'
                     : studyCategory === 'matan'
                       ? `Практика Матан · ${activeCategoryTasks.length} задач (G22 + методички Ч.1–3) + графики и автопроверка`
-                      : `Задачи к экзамену, РК и учебнику C++ (${activeCategoryTasks.length})`)}
+                      : studyCategory === 'nachert'
+                        ? `Практика Начерт · ${activeCategoryTasks.length} типовых задач эпюра (28 вариантов Модуля 4 + билеты РК)`
+                        : `Задачи к экзамену, РК и учебнику C++ (${activeCategoryTasks.length})`)}
               {section === 'audit' &&
                 (activeCustomSubject
                   ? `Аудит полноты · ${activeCustomSubject.name}`
@@ -2605,7 +2652,9 @@ export default function App() {
                     ? `Аудит полноты Ангем: ${activeCategoryCards.length} вопросов теории (РК 1, РК 2, лекции) + ${activeCategoryTasks.length} задач`
                     : studyCategory === 'matan'
                       ? `Аудит полноты Матан: 49 теорем + 48 определений + 18 метод. + ${activeCategoryTasks.length} задач`
-                      : `Аудит полноты АИП: 50 билетов + 12 доп. тем + 28 вопросов учебника C++ + ${activeCategoryTasks.length} задач`)}
+                      : studyCategory === 'nachert'
+                        ? `Аудит полноты Начерт: ${activeCategoryCards.length} вопросов теории (60 вопр. РК3 + 28 вар. экз.) + ${activeCategoryTasks.length} задач`
+                        : `Аудит полноты АИП: 50 билетов + 12 доп. тем + 28 вопросов учебника C++ + ${activeCategoryTasks.length} задач`)}
               {section === 'lectures' &&
                 (activeCustomSubject
                   ? `Источник PDF · ${activeCustomSubject.fileName}`
@@ -2613,7 +2662,9 @@ export default function App() {
                     ? 'Исходные PDF по Ангему: РК 1, РК 2 и лекции 1–5, 8–9 (7 док. · 67 стр.)'
                     : studyCategory === 'matan'
                       ? 'Исходные PDF Матана: теория (62 с.), задачи G22 (32 с.) и методички МГТУ Ч.1–3 (96 с.)'
-                      : 'Конспекты лекций (1.1–1.8) и Учебник C++ (51 с.)')}
+                      : studyCategory === 'nachert'
+                        ? 'Исходные PDF Начерта: Модуль 4 Экзамен (56 с.), Теория РК3 (60 вопр.) и Билеты РК 2–3 с решениями (65 с.)'
+                        : 'Конспекты лекций (1.1–1.8) и Учебник C++ (51 с.)')}
               {section === 'guide' &&
                 'Гайд и обучение · Как готовиться к зимней сессии на максимум'}
             </h1>
@@ -2626,7 +2677,9 @@ export default function App() {
                 ? `Теория: ${activeCategoryCards.length} карт. (РК 2 + РК 1 + лекции) · Практика: ${activeCategoryTasks.length} задач`
                 : studyCategory === 'matan'
                   ? `Теория: ${activeCategoryCards.length} карт. (49+48+18 метод.) · Практика: ${activeCategoryTasks.length} задач`
-                  : `SM-2 / Лейтнер · 1–50 билеты + 51–62 доп. + 63–90 учебник C++`}
+                  : studyCategory === 'nachert'
+                    ? `Теория: ${activeCategoryCards.length} карт. (Экзамен + РК3) · Практика: ${activeCategoryTasks.length} задач эпюра`
+                    : `SM-2 / Лейтнер · 1–50 билеты + 51–62 доп. + 63–90 учебник C++`}
           </p>
         </div>
 
@@ -2749,7 +2802,9 @@ export default function App() {
                 ? `Полная база по Аналитической геометрии: РК 1 (40 вопросов), РК 2 (32 вопроса + 17 задач) и лекции 1–5, 8–9 (${activeCategoryCards.length} карточек и 7 PDF-документов)`
                 : studyCategory === 'matan'
                   ? `Полная база Экзамена по Матану (1 семестр, G22 + Методички МГТУ Ч.1–3): 49 вопросов с доказательствами, 48 базовых определений, 18 методических карточек и ${activeCategoryTasks.length} решённых задач`
-                  : `Полная база АИП: 50 билетов, 12 доп. тем лекций 1.1–1.8, 28 контрольных вопросов и ${activeCategoryTasks.length} задач C++ из учебника`}
+                  : studyCategory === 'nachert'
+                    ? `Полная база по Начертательной геометрии (1 семестр, ИУ / РК1): ${activeCategoryCards.length} вопросов теории (60 вопр. РК3 + 28 вариантов экзамена), ${activeCategoryTasks.length} типовых задач эпюра и 3 PDF-документа (122 стр.)`
+                    : `Полная база АИП: 50 билетов, 12 доп. тем лекций 1.1–1.8, 28 контрольных вопросов и ${activeCategoryTasks.length} задач C++ из учебника`}
           </span>
 
           {!confirmReset ? (

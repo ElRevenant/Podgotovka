@@ -1,4 +1,4 @@
-export type BuiltinStudyCategory = 'exam' | 'rk' | 'matan';
+export type BuiltinStudyCategory = 'exam' | 'rk' | 'matan' | 'nachert';
 export type StudyCategory = BuiltinStudyCategory | `custom_${string}`;
 
 export type LectureId =
@@ -39,7 +39,13 @@ export type LectureId =
   | 'matan_bilet_17'
   | 'matan_bilet_20'
   | 'matan_bilet_21'
-  | 'matan_bilet_22';
+  | 'matan_bilet_22'
+  | 'nachert_part_1'
+  | 'nachert_part_2'
+  | 'nachert_part_3'
+  | 'nachert_part_4'
+  | 'nachert_doc_1'
+  | 'nachert_doc_2';
 
 export type MasteryStatus = 'unseen' | 'hard' | 'learning' | 'known';
 
@@ -96,13 +102,21 @@ export type QuestionChapter =
   | 'Матан · Теоремы о среднем, Лопиталь и Тейлор (вопр. 30–42)'
   | 'Матан · Монотонность, экстремумы и выпуклость (вопр. 43–49)'
   | 'Матан · Методички МГТУ (Ч.1–3 · алгоритмы и таблицы)'
+  | 'Начерт · Точка, прямая и плоскость на эпюре Монжа'
+  | 'Начерт · Главные линии плоскости и теорема о прямом угле'
+  | 'Начерт · Способы преобразования чертежа и метрические задачи'
+  | 'Начерт · Поверхности, конические сечения и пересечение поверхностей'
+  | 'Начерт · Касательная плоскость, нормаль и теорема Монжа'
+  | 'Начерт Ч.2–3 · Замена плоскостей П4/П5, вращение и 4 основные задачи'
+  | 'Начерт Ч.2–3 · Многогранники, линейчатые, винтовые и поверхности вращения'
   | (string & {});
 
 export interface SlideAttachment {
   lectureId: LectureId;
   /** 1-indexed PDF page number */
   page: number;
-  label: string;
+  label?: string;
+  caption?: string;
   /** True when the slide shows the terminal result, worked answer, or exam task text */
   isAnswerSlide?: boolean;
 }
@@ -122,9 +136,9 @@ export interface LectureDoc {
 export type CoverageStatus = 'full' | 'supplemented' | 'lecture-extra' | 'custom';
 
 export interface TheoryCard {
-  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..249 RK-2 cards, 100+ user custom cards */
+  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..249 RK-2 cards, 801..835 Nachert cards, 100+ user custom cards */
   id: number;
-  /** Category: 'exam' (АИП) or 'rk' (Рубежный контроль 2 · Аналитическая геометрия) */
+  /** Category: 'exam' (АИП), 'rk' (Ангем), 'matan' (Матан), 'nachert' (Начертательная геометрия) */
   category?: StudyCategory;
   /** Display badge label (e.g., "Базовый вопрос №1", "Повыш. сложность №3", "Задача №1") */
   badgeLabel?: string;
@@ -162,6 +176,7 @@ export interface TaskExplanationStep {
   detail: string;
   /** Optional KaTeX mathematical formula or matrix step for clean textbook rendering */
   latex?: string;
+  formulaLatex?: string;
 }
 
 export interface TaskPdfCrop {
@@ -190,11 +205,14 @@ export interface TaskCard {
     | 'matan-2'
     | 'matan-3'
     | 'matan-4'
-    | 'matan-5';
+    | 'matan-5'
+    | 'nachert-pos'
+    | 'nachert-metr'
+    | 'nachert-epyr';
   badgeNumber: string;
   title: string;
-  chapter: QuestionChapter | 'Экзаменационные задачи';
-  problemStatement: string;
+  chapter?: QuestionChapter | 'Экзаменационные задачи';
+  problemStatement?: string;
   /** Clean text prompt accompanying problemLatex (without IDE array brackets) */
   problemTextClean?: string;
   /** Optional follow-up text prompt after the main LaTeX block */
@@ -206,10 +224,12 @@ export interface TaskCard {
   /** Core algorithmic idea / short oral summary */
   algorithmSummary: string;
   explanationSteps: TaskExplanationStep[];
-  code: string;
-  expectedOutput: string;
+  code?: string;
+  expectedOutput?: string;
   /** Clean textbook KaTeX expression for the final answer */
   answerLatex?: string;
+  expectedAnswerHint?: string;
+  gradingKeywords?: string[];
   /** For exam tasks 1 & 2, links to bespoke GOST 19.701-90 SVG flowcharts */
   gostFlowchartId?: 'exam-task-1' | 'exam-task-2';
   /** Attached slides — answer/terminal output slides placed first */

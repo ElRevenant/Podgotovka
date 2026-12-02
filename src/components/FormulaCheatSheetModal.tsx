@@ -12,13 +12,46 @@ interface FormulaCheatSheetModalProps {
   onClose: () => void;
 }
 
-type SheetTab = 'matan' | 'rk' | 'exam' | 'weak_print';
+type SheetTab = 'matan' | 'rk' | 'nachert' | 'exam' | 'weak_print';
 
 interface FormulaRow {
   name: string;
   latex: string;
   note: string;
 }
+
+const NACHERT_FORMULAS: FormulaRow[] = [
+  {
+    name: 'Эпюр Монжа и линии связи проекций',
+    latex:
+      '[A_1 A_2] \\perp x_{12},\\quad [A_2 A_3] \\perp z_{23},\\quad z_A = |A_2 A_x|,\\quad y_A = |A_1 A_x| = |A_3 A_z|',
+    note: 'Координата z — расстояние от A₂ до оси x₁₂; координата y — расстояние от A₁ до оси x₁₂.',
+  },
+  {
+    name: 'Прямые уровня: горизонталь h и фронталь f',
+    latex:
+      'h \\parallel \\Pi_1 \\iff h_2 \\parallel x_{12},\\;|h_1|=\\text{Н.В.},\\;\\varphi_2=\\angle(h_1,x_{12});\\qquad f \\parallel \\Pi_2 \\iff f_1 \\parallel x_{12},\\;|f_2|=\\text{Н.В.},\\;\\varphi_1=\\angle(f_2,x_{12})',
+    note: 'Ловушка: у горизонтали h параллельна оси x₁₂ её ФРОНТАЛЬНАЯ проекция h₂ (z = const), а у фронтали f — горизонтальная f₁ (y = const)!',
+  },
+  {
+    name: 'Способ прямоугольного треугольника (Н.В. отрезка и углы φ₁, φ₂)',
+    latex:
+      '|AB| = \\sqrt{|A_1 B_1|^2 + (\\Delta z)^2} = \\sqrt{|A_2 B_2|^2 + (\\Delta y)^2},\\quad \\operatorname{tg}\\varphi_1 = \\dfrac{\\Delta z}{|A_1 B_1|},\\quad \\operatorname{tg}\\varphi_2 = \\dfrac{\\Delta y}{|A_2 B_2|}',
+    note: 'Угол φ₁ к П₁ находится в треугольнике на проекции A₁B₁ с катетом Δz; угол φ₂ к П₂ — на A₂B₂ с катетом Δy.',
+  },
+  {
+    name: 'Теорема о проецировании прямого угла и перпендикуляр к плоскости',
+    latex:
+      '\\angle ABC = 90^\\circ,\\; BC \\parallel \\Pi_i,\\; AB \\not\\perp \\Pi_i \\iff \\angle A_i B_i C_i = 90^\\circ;\\qquad n \\perp \\Sigma(h, f) \\iff \\begin{cases} n_1 \\perp h_1, \\\\ n_2 \\perp f_2 \\end{cases}',
+    note: 'Прямой угол проецируется в прямой ТОЛЬКО если хотя бы одна его сторона параллельна плоскости проекций!',
+  },
+  {
+    name: 'Теорема Монжа, определитель поверхности и нормаль',
+    latex:
+      '\\Phi(\\Gamma)[A];\\qquad \\Phi_1 \\text{ и } \\Phi_2 \\text{ описаны/вписаны в одну сферу} \\implies \\Phi_1 \\cap \\Phi_2 = c_1^2 \\cup c_2^2;\\qquad \\vec{N} = [\\vec{t}_1, \\vec{t}_2]',
+    note: 'Касательная плоскость задаётся двумя пересекающимися касательными прямыми к кривым на поверхности.',
+  },
+];
 
 const MATAN_EQUIVALENTS: FormulaRow[] = [
   {
@@ -180,7 +213,9 @@ export function FormulaCheatSheetModal({
         ? 'exam'
         : category === 'matan'
           ? 'matan'
-          : 'weak_print';
+          : category === 'nachert'
+            ? 'nachert'
+            : 'weak_print';
   const [tab, setTab] = useState<SheetTab>(initialTab);
   const [printScope, setPrintScope] = useState<'weak' | 'all_with_formulas'>(
     'weak',
@@ -271,6 +306,7 @@ export function FormulaCheatSheetModal({
             [
               {id: 'matan', label: 'Матан (формулы и Тейлор)'},
               {id: 'rk', label: 'Ангем РК 2 (матрицы и СЛАУ)'},
+              {id: 'nachert', label: 'Начерт (эпюр Монжа и поверхности)'},
               {id: 'exam', label: 'АИП (C/C++ и ГОСТ)'},
               {
                 id: 'weak_print',
@@ -372,6 +408,30 @@ export function FormulaCheatSheetModal({
               </h3>
               <div className="space-y-2.5">
                 {RK_FORMULAS.map((row) => (
+                  <div
+                    key={row.name}
+                    className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0B101B] p-3.5"
+                  >
+                    <p className="text-xs font-semibold text-sky-700 dark:text-sky-400">
+                      {row.name}
+                    </p>
+                    <MathBlock latex={row.latex} displayMode={true} />
+                    <p className="text-xs text-slate-600 dark:text-[#94A3B8]">
+                      {row.note}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {tab === 'nachert' && (
+            <section className="space-y-3">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-[#F3F4F6]">
+                Ключевые соотношения Начертательной геометрии (Эпюр Монжа, метрика, поверхности)
+              </h3>
+              <div className="space-y-2.5">
+                {NACHERT_FORMULAS.map((row) => (
                   <div
                     key={row.name}
                     className="rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50/70 dark:bg-[#0B101B] p-3.5"
@@ -498,7 +558,9 @@ export function FormulaCheatSheetModal({
                 ? 'Таблицы формул Матан'
                 : tab === 'rk'
                   ? 'Формулы Ангем РК 2'
-                  : 'Справочник АИП C/C++'}
+                  : tab === 'nachert'
+                    ? 'Формулы Начертательной геометрии'
+                    : 'Справочник АИП C/C++'}
             )
           </h1>
           <span className="text-xs font-mono">
@@ -528,6 +590,21 @@ export function FormulaCheatSheetModal({
         {tab === 'rk' && (
           <div className="space-y-3">
             {RK_FORMULAS.map((row) => (
+              <div
+                key={row.name}
+                className="print-break-avoid border border-slate-300 rounded p-2.5"
+              >
+                <div className="text-xs font-bold">{row.name}</div>
+                <MathBlock latex={row.latex} displayMode={true} className="!text-black" />
+                <div className="text-[11px] text-slate-700">{row.note}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {tab === 'nachert' && (
+          <div className="space-y-3">
+            {NACHERT_FORMULAS.map((row) => (
               <div
                 key={row.name}
                 className="print-break-avoid border border-slate-300 rounded p-2.5"
