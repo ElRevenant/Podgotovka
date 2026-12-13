@@ -15,9 +15,7 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
       ? 'rk2_angeom'
       : category === 'matan'
         ? 'matan_theory'
-        : category === 'nachert'
-          ? 'nachert_part_1'
-          : 'lec1',
+        : 'lec1',
   );
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -28,9 +26,7 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
         ? 'rk2_angeom'
         : category === 'matan'
           ? 'matan_theory'
-          : category === 'nachert'
-            ? 'nachert_part_1'
-            : 'lec1',
+          : 'lec1',
     );
     setPage(1);
   }, [category]);
@@ -40,14 +36,9 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
       ? LECTURES.filter((l) => l.category === 'rk')
       : category === 'matan'
         ? LECTURES.filter((l) => l.category === 'matan')
-        : category === 'nachert'
-          ? LECTURES.filter((l) => l.category === 'nachert')
-          : LECTURES.filter(
-              (l) =>
-                l.category !== 'rk' &&
-                l.category !== 'matan' &&
-                l.category !== 'nachert',
-            );
+        : LECTURES.filter(
+            (l) => l.category !== 'rk' && l.category !== 'matan',
+          );
 
   if (category.startsWith('custom_')) {
     return (
@@ -76,21 +67,17 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
         <div className="px-1 pb-2 border-b border-slate-100 dark:border-white/[0.08]">
           <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F3F4F6]">
             {category === 'rk'
-              ? 'PDF-материалы по Ангему (РК 1, РК 2 и Экзамен)'
+              ? 'PDF-материалы по Ангему · РК 2 (Матрицы и СЛАУ)'
               : category === 'matan'
                 ? 'PDF-документы Экзамена по Матану'
-                : category === 'nachert'
-                  ? 'PDF-материалы по Начертательной геометрии'
-                  : 'Исходные PDF-материалы курса АИП'}
+                : 'Исходные PDF-материалы курса АИП'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5 tabular-nums">
             {category === 'rk'
-              ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: РК 1, РК 2 и лекции 1–5, 8–9`
+              ? `${visibleLectures.length} PDF-документ · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: матрицы, определители, ранг, СЛАУ и типовой билет РК 2`
               : category === 'matan'
                 ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: теория, задачи G22 и 3 методички МГТУ Ч.1–3`
-                : category === 'nachert'
-                  ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: 28 решённых вариантов экзамена, теория РК3 и билеты РК2–РК3`
-                  : `${visibleLectures.length} документов · перечень и 8 лекций`}
+                : `${visibleLectures.length} документов · перечень и 8 лекций`}
           </p>
         </div>
 

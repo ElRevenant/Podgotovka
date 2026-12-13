@@ -77,7 +77,6 @@ export function loadInitialCategory(): StudyCategory {
       saved === 'rk' ||
       saved === 'exam' ||
       saved === 'matan' ||
-      saved === 'nachert' ||
       (typeof saved === 'string' && saved.startsWith('custom_'))
     ) {
       return saved as StudyCategory;
@@ -115,7 +114,6 @@ export const DEFAULT_PLANNER_SETTINGS: StudyPlannerSettings = {
     rk: addDaysToDateKey(7),
     exam: addDaysToDateKey(21),
     matan: addDaysToDateKey(14),
-    nachert: addDaysToDateKey(10),
   },
   dailyGoal: 15,
   pomodoroMode: '25/5',

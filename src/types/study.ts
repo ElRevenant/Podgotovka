@@ -1,4 +1,4 @@
-export type BuiltinStudyCategory = 'exam' | 'rk' | 'matan' | 'nachert';
+export type BuiltinStudyCategory = 'exam' | 'rk' | 'matan';
 export type StudyCategory = BuiltinStudyCategory | `custom_${string}`;
 
 export type LectureId =
@@ -14,12 +14,6 @@ export type LectureId =
   | 'aip_cpp_textbook'
   | 'aip_bilet_compendium'
   | 'rk2_angeom'
-  | 'angeom_rk1'
-  | 'angeom_lec1'
-  | 'angeom_lec2'
-  | 'angeom_lec4_5'
-  | 'angeom_lec8'
-  | 'angeom_lec9'
   | 'matan_theory'
   | 'matan_tasks'
   | 'matan_metodichka_1'
@@ -39,13 +33,7 @@ export type LectureId =
   | 'matan_bilet_17'
   | 'matan_bilet_20'
   | 'matan_bilet_21'
-  | 'matan_bilet_22'
-  | 'nachert_part_1'
-  | 'nachert_part_2'
-  | 'nachert_part_3'
-  | 'nachert_part_4'
-  | 'nachert_doc_1'
-  | 'nachert_doc_2';
+  | 'matan_bilet_22';
 
 export type MasteryStatus = 'unseen' | 'hard' | 'learning' | 'known';
 
@@ -92,9 +80,6 @@ export type QuestionChapter =
   | 'РК 2 · Базовые теоретические вопросы'
   | 'РК 2 · Теория повышенной сложности (доказательства)'
   | 'РК 2 · Задачи и типовой билет'
-  | 'РК 1 · Базовые вопросы (1–30)'
-  | 'РК 1 · Доказательства и выводы (Часть Б, 1–10)'
-  | 'Ангем Экзамен · Лекции 1–5, 8–9 (кривые и поверхности)'
   | 'Матан · Базовые определения (1–48)'
   | 'Матан · Пределы и б.м.ф. (вопр. 1–15)'
   | 'Матан · Непрерывность и разрывы (вопр. 16–22)'
@@ -102,13 +87,6 @@ export type QuestionChapter =
   | 'Матан · Теоремы о среднем, Лопиталь и Тейлор (вопр. 30–42)'
   | 'Матан · Монотонность, экстремумы и выпуклость (вопр. 43–49)'
   | 'Матан · Методички МГТУ (Ч.1–3 · алгоритмы и таблицы)'
-  | 'Начерт · Точка, прямая и плоскость на эпюре Монжа'
-  | 'Начерт · Главные линии плоскости и теорема о прямом угле'
-  | 'Начерт · Способы преобразования чертежа и метрические задачи'
-  | 'Начерт · Поверхности, конические сечения и пересечение поверхностей'
-  | 'Начерт · Касательная плоскость, нормаль и теорема Монжа'
-  | 'Начерт Ч.2–3 · Замена плоскостей П4/П5, вращение и 4 основные задачи'
-  | 'Начерт Ч.2–3 · Многогранники, линейчатые, винтовые и поверхности вращения'
   | (string & {});
 
 export interface SlideAttachment {
@@ -136,9 +114,9 @@ export interface LectureDoc {
 export type CoverageStatus = 'full' | 'supplemented' | 'lecture-extra' | 'custom';
 
 export interface TheoryCard {
-  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..249 RK-2 cards, 801..835 Nachert cards, 100+ user custom cards */
+  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..232 RK-2 cards, 501..618 Matan cards, 1000+ user custom cards */
   id: number;
-  /** Category: 'exam' (АИП), 'rk' (Ангем), 'matan' (Матан), 'nachert' (Начертательная геометрия) */
+  /** Category: 'exam' (АИП), 'rk' (Ангем РК 2), 'matan' (Матан) */
   category?: StudyCategory;
   /** Display badge label (e.g., "Базовый вопрос №1", "Повыш. сложность №3", "Задача №1") */
   badgeLabel?: string;
@@ -205,10 +183,7 @@ export interface TaskCard {
     | 'matan-2'
     | 'matan-3'
     | 'matan-4'
-    | 'matan-5'
-    | 'nachert-pos'
-    | 'nachert-metr'
-    | 'nachert-epyr';
+    | 'matan-5';
   badgeNumber: string;
   title: string;
   chapter?: QuestionChapter | 'Экзаменационные задачи';
