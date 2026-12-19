@@ -54,6 +54,7 @@ import {
   evaluateFollowUpWithProfessor,
   evaluateStudentAnswerWithProfessor,
   FollowUpEvaluationResult,
+  getSubjectContextLabel,
   HybridVoiceRecorderHandle,
   speakRussianText,
   startHybridVoiceRecording,
@@ -185,6 +186,7 @@ export function FlashcardStage({
   const [userAnswerText, setUserAnswerText] = useState<string>('');
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [isTranscribing, setIsTranscribing] = useState<boolean>(false);
+  const [voiceStatusMessage, setVoiceStatusMessage] = useState<string>('');
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
   const [speechError, setSpeechError] = useState<string>('');
   const [evaluation, setEvaluation] = useState<AnswerEvaluationResult | null>(null);
@@ -424,6 +426,7 @@ export function FlashcardStage({
     setSpeechError('');
     setIsEvaluating(false);
     setIsTranscribing(false);
+    setVoiceStatusMessage('');
     stopSpeaking();
     setSpeakingTarget(null);
     void stopVoiceRecording();
@@ -481,12 +484,15 @@ export function FlashcardStage({
     stopSpeaking();
     setSpeakingTarget(null);
     setSpeechError('');
+    setVoiceStatusMessage('');
 
     const handle = await startHybridVoiceRecording({
       initialText: userAnswerText,
       questionContext: activeCard?.question,
+      subjectContext: getSubjectContextLabel(activeCard?.category ?? category),
       onLiveText: (txt) => setUserAnswerText(txt),
       onTranscribingChange: (flag) => setIsTranscribing(flag),
+      onStatusMessage: (msg) => setVoiceStatusMessage(msg),
       onError: (msg) => {
         setSpeechError(msg);
         setIsRecording(false);
@@ -539,7 +545,9 @@ export function FlashcardStage({
     const handle = await startHybridVoiceRecording({
       initialText: followUpText,
       questionContext: evaluation?.followUpQuestion ?? activeCard?.question,
+      subjectContext: getSubjectContextLabel(activeCard?.category ?? category),
       onLiveText: (txt) => setFollowUpText(txt),
+      onStatusMessage: (msg) => setVoiceStatusMessage(msg),
       onError: () => setIsRecordingFollowUp(false),
       onStop: () => setIsRecordingFollowUp(false),
     });
@@ -1573,10 +1581,11 @@ export function FlashcardStage({
 
                         <span className="text-[11px] text-slate-500 dark:text-[#9CA3AF]">
                           {isTranscribing
-                            ? 'Расшифровка голосового ответа...'
+                            ? voiceStatusMessage || 'Уточняю математические термины...'
                             : isRecording
                               ? 'Идёт запись — говорите спокойно своими словами...'
-                              : 'Нажмите микрофон или допишите ответ ниже'}
+                              : voiceStatusMessage ||
+                                'Нажмите микрофон или допишите ответ ниже'}
                         </span>
                       </div>
                     )}

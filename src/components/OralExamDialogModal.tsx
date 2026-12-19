@@ -17,6 +17,7 @@ import {RecallGrade, TheoryCard} from '../types/study';
 import {getAutonomousMode, getGeminiHeaders} from '../utils/cardHelpers';
 import {
   evaluateStudentAnswer,
+  getSubjectContextLabel,
   HybridVoiceRecorderHandle,
   speakRussianText,
   startHybridVoiceRecording,
@@ -63,6 +64,7 @@ export function OralExamDialogModal({
   const [inputText, setInputText] = useState('');
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [voiceStatusMessage, setVoiceStatusMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [error, setError] = useState('');
@@ -119,11 +121,14 @@ export function OralExamDialogModal({
     }
     stopSpeaking();
     setError('');
+    setVoiceStatusMessage('');
     const handle = await startHybridVoiceRecording({
       initialText: inputText,
       questionContext: card.question,
+      subjectContext: getSubjectContextLabel(card.category),
       onLiveText: (t) => setInputText(t),
       onTranscribingChange: (flag) => setIsTranscribing(flag),
+      onStatusMessage: (msg) => setVoiceStatusMessage(msg),
       onError: (msg) => setError(msg),
       onStop: () => setIsRecording(false),
     });
@@ -544,7 +549,7 @@ export function OralExamDialogModal({
                   isRecording
                     ? 'Говорите в микрофон — ваш ответ записывается...'
                     : isTranscribing
-                      ? 'Расшифровка речи...'
+                      ? voiceStatusMessage || 'Уточняю математические термины...'
                       : 'Ответьте голосом (кнопка микрофона) или введите текст...'
                 }
                 className="flex-1 px-3 py-2 text-sm rounded-lg border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#131B2B] text-slate-900 dark:text-[#F3F4F6] focus:outline-none focus:ring-2 focus:ring-sky-500"
@@ -575,6 +580,14 @@ export function OralExamDialogModal({
                     </>
                   )}
                 </button>
+
+                {(isTranscribing || voiceStatusMessage) && (
+                  <span className="text-[11px] text-slate-500 dark:text-[#9CA3AF]">
+                    {isTranscribing
+                      ? voiceStatusMessage || 'Уточняю математические термины...'
+                      : voiceStatusMessage}
+                  </span>
+                )}
 
                 {studentTurns > 0 && (
                   <button

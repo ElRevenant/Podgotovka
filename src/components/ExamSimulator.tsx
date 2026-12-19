@@ -29,6 +29,7 @@ import {
 import {
   AnswerEvaluationResult,
   evaluateStudentAnswerWithProfessor,
+  getSubjectContextLabel,
   HybridVoiceRecorderHandle,
   startHybridVoiceRecording,
 } from '../utils/speechAndGrading';
@@ -361,6 +362,8 @@ export function ExamSimulator({
   >({});
   const [evaluatingCardId, setEvaluatingCardId] = useState<number | null>(null);
   const [recordingCardId, setRecordingCardId] = useState<number | null>(null);
+  const [transcribingCardId, setTranscribingCardId] = useState<number | null>(null);
+  const [voiceStatusByCard, setVoiceStatusByCard] = useState<Record<number, string>>({});
 
   // Per-practice-task state
   const [taskInputs, setTaskInputs] = useState<Record<string, string>>({});
@@ -446,11 +449,17 @@ export function ExamSimulator({
       recorderRef.current = null;
     }
 
+    setVoiceStatusByCard((prev) => ({...prev, [card.id]: ''}));
     const handle = await startHybridVoiceRecording({
       initialText: theoryAnswers[card.id] ?? '',
       questionContext: card.question,
+      subjectContext: getSubjectContextLabel(card.category ?? category),
       onLiveText: (txt) =>
         setTheoryAnswers((prev) => ({...prev, [card.id]: txt})),
+      onTranscribingChange: (flag) =>
+        setTranscribingCardId(flag ? card.id : null),
+      onStatusMessage: (msg) =>
+        setVoiceStatusByCard((prev) => ({...prev, [card.id]: msg})),
       onError: () => {
         setRecordingCardId(null);
       },
@@ -940,8 +949,9 @@ export function ExamSimulator({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  disabled={transcribingCardId === cardId || isEval}
                   onClick={() => void handleToggleVoiceForCard(item.card)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer disabled:opacity-60 ${
                     isRec
                       ? 'bg-rose-600 text-white hover:bg-rose-500'
                       : 'border border-slate-200 dark:border-white/[0.08] text-slate-700 dark:text-[#E5E7EB] hover:bg-slate-100 dark:hover:bg-[#182235]'
@@ -959,6 +969,15 @@ export function ExamSimulator({
                     </>
                   )}
                 </button>
+                {(transcribingCardId === cardId ||
+                  voiceStatusByCard[cardId]) && (
+                  <span className="text-[11px] text-slate-500 dark:text-[#9CA3AF]">
+                    {transcribingCardId === cardId
+                      ? voiceStatusByCard[cardId] ||
+                        'Уточняю математические термины...'
+                      : voiceStatusByCard[cardId]}
+                  </span>
+                )}
 
                 <button
                   type="button"

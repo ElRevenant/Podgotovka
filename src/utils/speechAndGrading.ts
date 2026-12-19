@@ -302,11 +302,328 @@ export async function acquireMicrophoneStreamWithRetry(
   };
 }
 
+const PROPER_NOUN_WHITELIST = new Set([
+  'коши',
+  'вейерштрасс',
+  'вейерштрасса',
+  'больцано',
+  'лагранж',
+  'лагранжа',
+  'ролль',
+  'ролля',
+  'ферма',
+  'лопиталь',
+  'лопиталя',
+  'тейлор',
+  'тейлора',
+  'маклорен',
+  'маклорена',
+  'пеано',
+  'гаусс',
+  'гаусса',
+  'крамер',
+  'крамера',
+  'кронекер',
+  'кронекера',
+  'капелли',
+  'ньютон',
+  'ньютона',
+  'лейбниц',
+  'лейбница',
+  'эйлер',
+  'эйлера',
+  'даламбер',
+  'даламбера',
+  'риман',
+  'римана',
+  'кантор',
+  'кантора',
+  'пифагор',
+  'пифагора',
+  'монж',
+  'монжа',
+  'фейнман',
+  'фейнмана',
+  'евклид',
+  'евклида',
+  'лаплас',
+  'лапласа',
+  'декарт',
+  'декарта',
+  'дарбу',
+  'россия',
+  'москва',
+  'мгту',
+]);
+
+/**
+ * Maps a card/study category into a concise Russian subject label for speech transcription context.
+ */
+export function getSubjectContextLabel(category?: string): string {
+  switch (category) {
+    case 'matan':
+      return 'Матан (экзамен)';
+    case 'matan_rk2':
+      return 'Матан (РК 2 · теория)';
+    case 'rk':
+      return 'Ангем РК 2 (матрицы, ранг, определитель, СЛАУ, ФСР)';
+    case 'exam':
+      return 'АИП (C/C++, структуры данных, ООП)';
+    case 'nachert':
+      return 'Начерт (начертательная геометрия)';
+    default:
+      return 'Матан / Ангем РК 2 / АИП';
+  }
+}
+
+/**
+ * Removes duplicate word overlap between the end of `base` and the start of `addition`
+ * (e.g. when Chrome SpeechRecognition repeats words across final/interim boundaries or restarts).
+ */
+function mergeSpeechOverlap(base: string, addition: string): string {
+  const cleanBase = base.replace(/\s+/g, ' ').trim();
+  const cleanAdd = addition.replace(/\s+/g, ' ').trim();
+  if (!cleanBase) return cleanAdd;
+  if (!cleanAdd) return cleanBase;
+
+  const baseWords = cleanBase.split(' ');
+  const addWords = cleanAdd.split(' ');
+  const maxOverlap = Math.min(6, baseWords.length, addWords.length);
+
+  for (let k = maxOverlap; k >= 1; k--) {
+    let allMatch = true;
+    for (let i = 0; i < k; i++) {
+      const bw = baseWords[baseWords.length - k + i]
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/^[.,;:!?]+|[.,;:!?]+$/g, '');
+      const aw = addWords[i]
+        .toLowerCase()
+        .replace(/ё/g, 'е')
+        .replace(/^[.,;:!?]+|[.,;:!?]+$/g, '');
+      if (!bw || bw !== aw) {
+        allMatch = false;
+        break;
+      }
+    }
+    if (allMatch) {
+      const tail = addWords.slice(k).join(' ');
+      return tail ? `${cleanBase} ${tail}` : cleanBase;
+    }
+  }
+
+  return `${cleanBase} ${cleanAdd}`;
+}
+
+function buildTranscribeQuestionContext(
+  question?: string,
+  subjectContext?: string,
+): string {
+  const q = (question ?? '').trim();
+  let inferredSubject = (subjectContext ?? '').trim();
+  if (!inferredSubject && q) {
+    if (
+      /матриц|определител|детерминант|ранг|слау|фср|минор|гаусс|крамер|кронекер/i.test(
+        q,
+      )
+    ) {
+      inferredSubject = 'Ангем РК 2 (матрицы, определитель, ранг, СЛАУ, ФСР)';
+    } else if (
+      /указател|ссылк|класс|списк|очеред|стек|дерев|файл|c\+\+|си\+\+|рекурси|цикл|массив|функци[яи]\s+main|cout|cin|struct/i.test(
+        q,
+      )
+    ) {
+      inferredSubject = 'АИП (C/C++, алгоритмы и структуры данных)';
+    } else if (/эпюр|плоскост[ьи]\s+проекц|проецирующ|прямая\s+уровня/i.test(q)) {
+      inferredSubject = 'Начерт (начертательная геометрия)';
+    } else {
+      inferredSubject = 'Матан (математический анализ)';
+    }
+  }
+  const formatHint =
+    'Записывай формулы и символы в стандартном компактном виде: x1, x2, x0, x_n, f(x1), f(x2), f(x0), f(x), f\'(x), det A != 0, rang A, sin x, cos x, tg x, lim, cout <<, cin >>, nullptr, delete.';
+  const parts: string[] = [];
+  if (inferredSubject) parts.push(`Предмет: ${inferredSubject}.`);
+  if (q) parts.push(`Вопрос билета: «${q}».`);
+  parts.push(formatHint);
+  return parts.join(' ');
+}
+
+/**
+ * Pure client-side normalizer for Russian SpeechRecognition output in math, linear algebra,
+ * geometry, and C++ oral answers. Cleans typical phonetic glitches, variable merges,
+ * adjective agreement in definitions, repeated spaces, and spurious mid-sentence capitals.
+ */
+export function normalizeSpokenMathTranscript(text: string): string {
+  if (!text) return '';
+
+  let s = text
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!s) return '';
+
+  // 1. Common C++ / linear algebra / calculus speech distortions (longer phrases first)
+  s = s
+    .replace(/(?<![a-zа-яё])(?:дэ\s*лэ\s*й\s*т|делит)(?![a-zа-яё])/gi, 'delete')
+    .replace(
+      /(?<![a-zа-яё])(?:нуль\s*птр|нал+?\s*птр|налл\s+птр)(?![a-zа-яё])/gi,
+      'nullptr',
+    )
+    .replace(/(?<![a-zа-яё])(?:си\s*аут|с\s+аут|коут)(?![a-zа-яё])/gi, 'cout')
+    .replace(/(?<![a-zа-яё])(?:си\s*ин|цин)(?![a-zа-яё])/gi, 'cin')
+    .replace(/(?<![a-zа-яё])(?:детерминант|дет)\s+а(?![a-zа-яё])/gi, 'det A')
+    .replace(/(?<![a-zа-яё])(?:ранг|рэнг)\s+а(?![a-zа-яё])/gi, 'rang A')
+    .replace(/(?<![a-zа-яё])рэнг(?![a-zа-яё])/gi, 'rang')
+    .replace(/(?<![a-zа-яё])синус\s+(?:икс|х|x)(?![a-zа-яё0-9])/gi, 'sin x')
+    .replace(/(?<![a-zа-яё])косинус\s+(?:икс|х|x)(?![a-zа-яё0-9])/gi, 'cos x')
+    .replace(/(?<![a-zа-яё])тангенс\s+(?:икс|х|x)(?![a-zа-яё0-9])/gi, 'tg x')
+    .replace(
+      /(?<![a-zа-яё])котангенс\s+(?:икс|х|x)(?![a-zа-яё0-9])/gi,
+      'ctg x',
+    )
+    .replace(/(?<![a-zа-яё])арк\s+тангенс(?![a-zа-яё])/gi, 'арктангенс')
+    .replace(/(?<![a-zа-яё])ло\s+гарифм(?![a-zа-яё])/gi, 'логарифм')
+    .replace(/(?<![a-zа-яё])эпсилан(?![a-zа-яё])/gi, 'эпсилон')
+    .replace(/(?<![a-zа-яё])о\s+малое(?![a-zа-яё])/gi, 'о-малое');
+
+  // 2. Derivatives f''(x), f'(x) (must precede f(x) and x rules)
+  s = s
+    .replace(
+      /(?<![a-zа-яё])(?:эф|ф|f)\s*два\s*штриха(?:\s+от\s+(?:икс|х|x)(?:\s*(?:ноль|нулев(?:ого|ое|ой)|0))?)?(?![a-zа-яё0-9])/gi,
+      (m) => (/ноль|нулев|0/i.test(m) ? "f''(x0)" : "f''(x)"),
+    )
+    .replace(
+      /(?<![a-zа-яё])(?:эф|ф|f)\s*штрих(?:\s+от\s+(?:икс|х|x)(?:\s*(?:ноль|нулев(?:ого|ое|ой)|0|перв(?:ого|ое|ый)|один|1|втор(?:ого|ое|ой)|два|2))?)?(?![a-zа-яё0-9])/gi,
+      (m) => {
+        if (/перв|один|1/i.test(m)) return "f'(x1)";
+        if (/втор|два|2/i.test(m)) return "f'(x2)";
+        if (/ноль|нулев|0/i.test(m)) return "f'(x0)";
+        return "f'(x)";
+      },
+    );
+
+  // 3. Function values f(x2), f(x1), f(x0), f(x) — BEFORE standalone x1/x2/x0
+  s = s
+    // f(x2)
+    .replace(
+      /(?<![a-zа-яё])(?:эфтекстерова|эф\s*тексте\s*(?:второго|второе|второй|два|2)|эфтекст\s*(?:второго|второе|два|2)|эффект\s*(?:от\s+)?(?:икс\s+|х\s+|x\s+)?(?:второго|второе|второй|два|2)|(?:эф|ф|f)\s*(?:от\s+)?(?:икс|х|x|экс|екс)\s*(?:второго|второе|второй|два|2)|(?:эф|ф|f)\s*(?:от\s+)?(?:хва|х\s*ва|х\s*2|x\s*2)|(?:эф|ф)\s*от\s*икздва)(?![a-zа-яё0-9])/gi,
+      'f(x2)',
+    )
+    // f(x1)
+    .replace(
+      /(?<![a-zа-яё])(?:эф\s*тексте\s*(?:первого|первое|первый|один|1)|эфтекст\s*(?:первого|первое|один|1)|эффект\s*(?:от\s+)?(?:икс\s+|х\s+|x\s+)?(?:первого|первое|первый|один|1)|(?:эф|ф|f)\s*(?:от\s+)?(?:икс|х|x|экс)\s*(?:первого|первое|первый|один|1)|(?:эф|ф|f)\s*(?:от\s+)?(?:х\s*1|x\s*1)|(?:эф|ф)\s*от\s*иксодин)(?![a-zа-яё0-9])/gi,
+      'f(x1)',
+    )
+    // f(x0)
+    .replace(
+      /(?<![a-zа-яё])(?:эффект\s*(?:от\s+)?(?:икс\s+|х\s+|x\s+)?(?:ноль|нулевого|нулевое|нулевой|0)|(?:эф|ф|f)\s*(?:от\s+)?(?:икс|х|x|экс)\s*(?:ноль|нулевого|нулевое|нулевой|0)|(?:эф|ф|f)\s*(?:от\s+)?(?:х\s*0|x\s*0))(?![a-zа-яё0-9])/gi,
+      'f(x0)',
+    )
+    // Contextual recovery when Chrome dropped "f"/"эф" before "от икс первого/второго/нулевого"
+    .replace(
+      /(?<![a-zа-яё])от\s+(?:(?:икс|х|x|экс)\s*(?:первого|первый|первое|один|1)|х\s*1|x\s*1)(?=\s+(?:больше|меньше|равн|не\s+равн|строго|не\s+превышает|превышает|≥|≤|>|<|=)|[,.;)]|$)/gi,
+      'f(x1)',
+    )
+    .replace(
+      /(?<![a-zа-яё])от\s+(?:(?:икс|х|x|экс)\s*(?:второго|второй|второе|два|2)|хва|х\s*ва|х\s*2|x\s*2)(?=\s+(?:больше|меньше|равн|не\s+равн|строго|не\s+превышает|превышает|≥|≤|>|<|=)|[,.;)]|$)/gi,
+      'f(x2)',
+    )
+    .replace(
+      /(?<![a-zа-яё])от\s+(?:(?:икс|х|x|экс)\s*(?:нулевого|нулевой|нулевое|ноль|0)|х\s*0|x\s*0)(?=\s+(?:больше|меньше|равн|не\s+равн|строго|не\s+превышает|превышает|≥|≤|>|<|=)|[,.;)]|$)/gi,
+      'f(x0)',
+    )
+    // Also recover "от икс первого" right after "что", "чем", "то", "и" even if followed by arbitrary words
+    .replace(
+      /(?<=(?:^|[\s,(:;])(?:что|чем|то)\s+)от\s+(?:(?:икс|х|x|экс)\s*(?:первого|первый|первое|один|1)|х\s*1|x\s*1)(?![a-zа-яё0-9])/gi,
+      'f(x1)',
+    )
+    .replace(
+      /(?<=(?:^|[\s,(:;])(?:что|чем|то)\s+)от\s+(?:(?:икс|х|x|экс)\s*(?:второго|второй|второе|два|2)|хва|х\s*ва|х\s*2|x\s*2)(?![a-zа-яё0-9])/gi,
+      'f(x2)',
+    )
+    // Generic f(x)
+    .replace(
+      /(?<![a-zа-яё])(?:эффект|эф|ф)\s+от\s+(?:икс|х|x)(?![a-zа-яё0-9])/gi,
+      'f(x)',
+    )
+    .replace(/(?<![a-zа-яё])эф\s+(?:икс|х|x)(?![a-zа-яё0-9])/gi, 'f(x)');
+
+  // 4. Standalone variables x1, x2, x0, x_n
+  s = s
+    .replace(
+      /(?<![a-zа-яё])(?:иксодин|икс\s+один|икс\s+перв(?:ый|ого|ое|ом|ому)|экс\s+один|х\s*1|x\s+1|X1)(?![a-zа-яё0-9])/gi,
+      'x1',
+    )
+    .replace(
+      /(?<![a-zа-яё])(?:икздва|иксдва|икс\s+два|икс\s+втор(?:ой|ого|ое|ом|ому)|экс\s+два|екс\s+два|из\s+два|х\s*ва|хва|х\s*2|x\s+2|X2)(?![a-zа-яё0-9])/gi,
+      'x2',
+    )
+    .replace(
+      /(?<![a-zа-яё])(?:икс\s+ноль|икс\s+нулев(?:ое|ой|ого|ому|ом)|х\s*0|x\s+0|X0)(?![a-zа-яё0-9])/gi,
+      'x0',
+    )
+    .replace(
+      /(?<![a-zа-яё])(?:икс\s+энн(?:ое|ый|ого)|икс\s+эн|икс\s+н|х\s+эн)(?![a-zа-яё0-9])/gi,
+      'x_n',
+    );
+
+  // 5. Common adjective ending fixes in Russian mathematical definitions
+  s = s.replace(
+    /(?<![a-zа-яё])(называется\s+)(убывающий|возрастающий|невозрастающий|неубывающий|непрерывный|дифференцируемый|ограниченный|сходящийся|однородный)(?![a-zа-яё])/gi,
+    (_full, prefix: string, adj: string) => {
+      const lowerAdj = adj.toLowerCase();
+      const map: Record<string, string> = {
+        убывающий: 'убывающей',
+        возрастающий: 'возрастающей',
+        невозрастающий: 'невозрастающей',
+        неубывающий: 'неубывающей',
+        непрерывный: 'непрерывной',
+        дифференцируемый: 'дифференцируемой',
+        ограниченный: 'ограниченной',
+        сходящийся: 'сходящейся',
+        однородный: 'однородной',
+      };
+      return `${prefix}${map[lowerAdj] ?? adj}`;
+    },
+  );
+
+  // 6. Collapse accidental adjacent duplicate Cyrillic words (length >= 3) from recognition chunk seams
+  s = s.replace(
+    /(?<![a-zа-яё])([а-яё]{3,})\s+\1(?![a-zа-яё])/gi,
+    '$1',
+  );
+
+  // 7. Whitespace and punctuation cleanup
+  s = s
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/([,;:!?])([^\s\d.,;:!?)\]])/g, '$1 $2')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+  // 8. Lowercase spurious mid-sentence capitalized Cyrillic words injected by Chrome on chunk seams
+  //    while preserving sentence starts, acronyms (СЛАУ, ФСР, ОДЗ), and mathematician proper nouns.
+  s = s.replace(
+    /(^|[.!?…:]\s+|\s+)([А-ЯЁ][а-яё]+)(?![a-zа-яё])/g,
+    (match, lead: string, word: string, offset: number) => {
+      if (offset === 0) return match;
+      if (/[.!?…:]\s+$/.test(lead)) return match;
+      if (PROPER_NOUN_WHITELIST.has(word.toLowerCase())) return match;
+      return `${lead}${word.charAt(0).toLowerCase()}${word.slice(1)}`;
+    },
+  );
+
+  return s.replace(/\s{2,}/g, ' ').trim();
+}
+
 export interface HybridVoiceRecorderCallbacks {
   initialText: string;
   questionContext?: string;
+  subjectContext?: string;
   onLiveText: (text: string) => void;
   onTranscribingChange?: (isTranscribing: boolean) => void;
+  onStatusMessage?: (message: string) => void;
   onPermissionStateChange?: (state: MicrophonePermissionState) => void;
   onError: (message: string) => void;
   onStop?: () => void;
@@ -320,10 +637,11 @@ export interface HybridVoiceRecorderHandle {
  * Starts a reliable hybrid microphone session:
  * 1. Acquires real microphone stream via `acquireMicrophoneStreamWithRetry` (`getUserMedia` with retry
  *    and explicit permission state checks) and records via `MediaRecorder`.
- * 2. Runs `SpeechRecognition` in parallel for live preview text while speaking, with automatic retry
- *    if `SpeechRecognition` initially fires `not-allowed` right after permission was granted.
- * 3. Never displays a false 'access denied' error when `getUserMedia` or `navigator.permissions`
- *    confirms microphone access is granted.
+ * 2. Runs `SpeechRecognition` in parallel strictly as a live preview draft and offline/error fallback,
+ *    auto-restarting on Chrome pauses so dictation doesn't cut off mid-answer.
+ * 3. On stop(), if online and `recordedBlob` has audio (`size > 400`), ALWAYS sends audio to
+ *    `/api/exam/transcribe` first with enriched subject/question/formula context; falls back to
+ *    `normalizeSpokenMathTranscript(browserSpeechText)` if offline, unavailable, or timed out.
  */
 export async function startHybridVoiceRecording(
   callbacks: HybridVoiceRecorderCallbacks,
@@ -338,6 +656,7 @@ export async function startHybridVoiceRecording(
   const audioChunks: BlobPart[] = [];
   let recognition: BrowserSpeechRecognition | null = null;
   let recognitionRetried = false;
+  let recognitionRestartTimer: number | null = null;
   let stopped = false;
 
   // Step 1: Acquire real microphone stream with retry and explicit permission state check
@@ -384,34 +703,80 @@ export async function startHybridVoiceRecording(
     }
   }
 
+  const clearRestartTimer = () => {
+    if (recognitionRestartTimer !== null) {
+      window.clearTimeout(recognitionRestartTimer);
+      recognitionRestartTimer = null;
+    }
+  };
+
+  const emitLivePreview = () => {
+    const mergedDraft = mergeSpeechOverlap(liveCommitted, liveInterim);
+    const combined = `${prefix}${mergedDraft}`.replace(/\s{2,}/g, ' ').trimStart();
+    if (combined) {
+      callbacks.onLiveText(combined);
+    }
+  };
+
   // Step 2: Also start browser SpeechRecognition if available for instant live preview
   const setupAndStartRecognition = () => {
+    if (stopped) return null;
     const rec = createSpeechRecognition();
     if (!rec) return null;
 
     rec.onresult = (event) => {
-      let interim = '';
-      let finalChunk = '';
+      if (stopped) return;
+      const finalParts: string[] = [];
+      const interimParts: string[] = [];
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const res = event.results[i];
+        const piece = (res[0]?.transcript ?? '').replace(/\s+/g, ' ').trim();
+        if (!piece) continue;
         if (res.isFinal) {
-          finalChunk += `${res[0].transcript} `;
+          finalParts.push(piece);
         } else {
-          interim += res[0].transcript;
+          interimParts.push(piece);
         }
       }
-      if (finalChunk) {
-        liveCommitted += finalChunk;
+      if (finalParts.length > 0) {
+        const mergedFinal = mergeSpeechOverlap(
+          liveCommitted,
+          finalParts.join(' '),
+        );
+        // Apply math term normalizer softly to finalized chunks so live preview stays readable
+        liveCommitted = normalizeSpokenMathTranscript(mergedFinal);
       }
-      liveInterim = interim;
-      const combined = `${prefix}${liveCommitted}${liveInterim}`.trimStart();
-      if (combined) {
-        callbacks.onLiveText(combined);
+      liveInterim = interimParts.join(' ');
+      emitLivePreview();
+    };
+
+    rec.onend = () => {
+      if (stopped) return;
+      if (liveInterim) {
+        liveCommitted = normalizeSpokenMathTranscript(
+          mergeSpeechOverlap(liveCommitted, liveInterim),
+        );
+        liveInterim = '';
+        emitLivePreview();
       }
+      clearRestartTimer();
+      recognitionRestartTimer = window.setTimeout(() => {
+        recognitionRestartTimer = null;
+        if (stopped) return;
+        try {
+          recognition = setupAndStartRecognition();
+        } catch {
+          // MediaRecorder keeps capturing audio for server transcription
+        }
+      }, 180);
     };
 
     rec.onerror = async (err) => {
       if (stopped) return;
+      // Benign silence/abort errors are handled by onend restart
+      if (err.error === 'no-speech' || err.error === 'aborted') {
+        return;
+      }
 
       const hasActiveStream =
         Boolean(mediaStream && mediaStream.active) ||
@@ -481,15 +846,22 @@ export async function startHybridVoiceRecording(
     return null;
   }
 
+  callbacks.onStatusMessage?.('');
+
   const stop = async (): Promise<string> => {
     if (stopped) {
-      return `${prefix}${liveCommitted}${liveInterim}`.trim();
+      const existing = normalizeSpokenMathTranscript(
+        mergeSpeechOverlap(liveCommitted, liveInterim),
+      );
+      return `${prefix}${existing}`.trim();
     }
     stopped = true;
+    clearRestartTimer();
 
     if (recognition) {
       try {
         recognition.onend = null;
+        recognition.onerror = null;
         recognition.stop();
       } catch {
         // ignore
@@ -530,46 +902,53 @@ export async function startHybridVoiceRecording(
       mediaStream = null;
     }
 
-    const browserSpeechText = `${liveCommitted}${liveInterim}`.trim();
+    const browserSpeechText = normalizeSpokenMathTranscript(
+      mergeSpeechOverlap(liveCommitted, liveInterim),
+    );
 
-    // If Autonomous Mode is enabled or browser SpeechRecognition already produced solid text, use it immediately
-    if (getAutonomousMode() || browserSpeechText.length >= 12) {
-      const fullText = `${prefix}${browserSpeechText}`.trim();
-      if (fullText) {
-        callbacks.onLiveText(fullText);
-      }
-      callbacks.onStop?.();
-      return fullText;
-    }
-
-    // Otherwise, if we recorded audio via MediaRecorder, transcribe it via server-side Gemini!
-    if (recordedBlob && recordedBlob.size > 400) {
+    // ALWAYS prefer server-side transcription when online and we captured real audio (> 400 bytes).
+    // Browser SpeechRecognition only serves as live preview and fallback (offline / GitHub Pages / timeout).
+    if (!getAutonomousMode() && recordedBlob && recordedBlob.size > 400) {
+      const abortController = new AbortController();
+      const timeoutId = window.setTimeout(() => abortController.abort(), 15000);
       try {
         callbacks.onTranscribingChange?.(true);
+        callbacks.onStatusMessage?.('Уточняю математические термины...');
         const base64 = await blobToBase64(recordedBlob);
+        const enrichedContext = buildTranscribeQuestionContext(
+          callbacks.questionContext,
+          callbacks.subjectContext,
+        );
         const resp = await fetch('/api/exam/transcribe', {
           method: 'POST',
           headers: getGeminiHeaders(),
+          signal: abortController.signal,
           body: JSON.stringify({
             audioBase64: base64,
             mimeType: recordedMime,
-            questionContext: callbacks.questionContext,
+            questionContext: enrichedContext,
           }),
         });
         if (resp.ok) {
           const data = (await resp.json()) as {transcript?: string};
-          const serverTranscript = (data.transcript ?? '').trim();
+          const serverTranscript = normalizeSpokenMathTranscript(
+            (data.transcript ?? '').trim(),
+          );
           if (serverTranscript) {
             const finalText = `${prefix}${serverTranscript}`.trim();
             callbacks.onLiveText(finalText);
+            callbacks.onStatusMessage?.(
+              'Речь распознана (термины скорректированы)',
+            );
             callbacks.onTranscribingChange?.(false);
             callbacks.onStop?.();
             return finalText;
           }
         }
       } catch {
-        // fallback to whatever browserSpeechText had
+        // fall through to normalized browserSpeechText
       } finally {
+        window.clearTimeout(timeoutId);
         callbacks.onTranscribingChange?.(false);
       }
     }
@@ -577,6 +956,9 @@ export async function startHybridVoiceRecording(
     const finalFallback = `${prefix}${browserSpeechText}`.trim();
     if (finalFallback) {
       callbacks.onLiveText(finalFallback);
+      callbacks.onStatusMessage?.('Речь распознана (термины скорректированы)');
+    } else {
+      callbacks.onStatusMessage?.('');
     }
     callbacks.onStop?.();
     return finalFallback;
@@ -1546,6 +1928,52 @@ export function normalizeFormulaToken(rawText: string): string[] {
       ))
   ) {
     tokens.add('formula_linear_comb_solutions');
+  }
+
+  // 14. Monotonicity inequalities: x1 < x2 paired with f(x1) > / >= / < / <= f(x2) (symbolic & spoken Russian)
+  const monoLower = lower
+    .replace(/[₁]/g, '1')
+    .replace(/[₂]/g, '2')
+    .replace(/\\le(?:q)?/g, '<=')
+    .replace(/\\ge(?:q)?/g, '>=')
+    .replace(/≤/g, '<=')
+    .replace(/≥/g, '>=');
+
+  const hasMonoXLt =
+    /x\s*_?1\s*(?:<|меньше(?:\s*,?\s*чем)?)\s*x\s*_?2/i.test(monoLower) &&
+    !/x\s*_?1\s*(?:<=|меньше\s+(?:или|либо)\s+равн)/i.test(monoLower);
+  const hasMonoFGe =
+    /f\s*\(\s*x\s*_?1\s*\)\s*(?:>=|больше\s+(?:или|либо)\s+равн[оа]|не\s+меньше(?:\s*,?\s*чем)?)\s*f\s*\(\s*x\s*_?2\s*\)/i.test(
+      monoLower,
+    );
+  const hasMonoFGt =
+    !hasMonoFGe &&
+    /f\s*\(\s*x\s*_?1\s*\)\s*(?:>|строго\s+больше(?:\s*,?\s*чем)?|больше(?:\s*,?\s*чем)?)\s*f\s*\(\s*x\s*_?2\s*\)/i.test(
+      monoLower,
+    );
+  const hasMonoFLe =
+    /f\s*\(\s*x\s*_?1\s*\)\s*(?:<=|меньше\s+(?:или|либо)\s+равн[оа]|не\s+больше(?:\s*,?\s*чем)?)\s*f\s*\(\s*x\s*_?2\s*\)/i.test(
+      monoLower,
+    );
+  const hasMonoFLt =
+    !hasMonoFLe &&
+    /f\s*\(\s*x\s*_?1\s*\)\s*(?:<|строго\s+меньше(?:\s*,?\s*чем)?|меньше(?:\s*,?\s*чем)?)\s*f\s*\(\s*x\s*_?2\s*\)/i.test(
+      monoLower,
+    );
+
+  if (hasMonoFGe) {
+    tokens.add(hasMonoXLt ? 'formula_mono_nonincreasing' : 'formula_mono_f_ge');
+  } else if (hasMonoFGt) {
+    tokens.add(
+      hasMonoXLt ? 'formula_mono_decreasing_strict' : 'formula_mono_f_gt',
+    );
+  }
+  if (hasMonoFLe) {
+    tokens.add(hasMonoXLt ? 'formula_mono_nondecreasing' : 'formula_mono_f_le');
+  } else if (hasMonoFLt) {
+    tokens.add(
+      hasMonoXLt ? 'formula_mono_increasing_strict' : 'formula_mono_f_lt',
+    );
   }
 
   return Array.from(tokens);
@@ -2645,7 +3073,7 @@ export function evaluateStudentAnswer(
   card: TheoryCard,
   userAnswer: string,
 ): AnswerEvaluationResult {
-  const rawTrimmed = (userAnswer || '').trim();
+  const rawTrimmed = normalizeSpokenMathTranscript((userAnswer || '').trim());
   if (!rawTrimmed) {
     return {
       scorePct: 0,

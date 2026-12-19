@@ -32,6 +32,7 @@ import {
   AnswerEvaluationResult,
   buildCardAnswerSpeechText,
   evaluateStudentAnswerWithProfessor,
+  getSubjectContextLabel,
   HybridVoiceRecorderHandle,
   MicrophonePermissionState,
   queryMicrophonePermissionState,
@@ -249,6 +250,7 @@ export function BlitzQuiz({
   const [isRecording, setIsRecording] = useState(false);
   const [isConnectingMic, setIsConnectingMic] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [voiceStatusMessage, setVoiceStatusMessage] = useState('');
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [micPermissionState, setMicPermissionState] =
     useState<MicrophonePermissionState>('unknown');
@@ -468,11 +470,16 @@ export function BlitzQuiz({
       setMicPermissionState(initialPerm);
 
       let pendingError = '';
+      setVoiceStatusMessage('');
       let handle = await startHybridVoiceRecording({
         initialText: typedAnswer,
         questionContext: currentItem?.card.question,
+        subjectContext: getSubjectContextLabel(
+          currentItem?.card.category ?? category,
+        ),
         onLiveText: (txt) => setTypedAnswer(txt),
         onTranscribingChange: (flag) => setIsTranscribing(flag),
+        onStatusMessage: (msg) => setVoiceStatusMessage(msg),
         onPermissionStateChange: (state) => {
           setMicPermissionState(state);
           if (state === 'granted') {
@@ -497,8 +504,12 @@ export function BlitzQuiz({
         handle = await startHybridVoiceRecording({
           initialText: typedAnswer,
           questionContext: currentItem?.card.question,
+          subjectContext: getSubjectContextLabel(
+            currentItem?.card.category ?? category,
+          ),
           onLiveText: (txt) => setTypedAnswer(txt),
           onTranscribingChange: (flag) => setIsTranscribing(flag),
+          onStatusMessage: (msg) => setVoiceStatusMessage(msg),
           onPermissionStateChange: (state) => setMicPermissionState(state),
           onError: (msg) => {
             pendingError = msg;
@@ -1224,12 +1235,13 @@ export function BlitzQuiz({
 
                     <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
                       {isTranscribing
-                        ? 'Расшифровка записанного голосового ответа...'
+                        ? voiceStatusMessage || 'Уточняю математические термины...'
                         : isConnectingMic
                           ? 'Проверяем разрешение и подключаем аудиопоток...'
                           : isRecording
                             ? 'Идёт запись микрофона (объясните суть вопроса своими словами)...'
-                            : 'Можно говорить в микрофон или ответить текстом с клавиатуры'}
+                            : voiceStatusMessage ||
+                              'Можно говорить в микрофон или ответить текстом с клавиатуры'}
                     </span>
                   </div>
                 )}

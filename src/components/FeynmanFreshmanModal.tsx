@@ -20,6 +20,7 @@ import {RecallGrade, TheoryCard} from '../types/study';
 import {getAutonomousMode, getGeminiHeaders} from '../utils/cardHelpers';
 import {
   evaluateStudentAnswer,
+  getSubjectContextLabel,
   HybridVoiceRecorderHandle,
   speakRussianText,
   startHybridVoiceRecording,
@@ -73,6 +74,7 @@ export function FeynmanFreshmanModal({
   const [isSending, setIsSending] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
+  const [voiceStatusMessage, setVoiceStatusMessage] = useState('');
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [error, setError] = useState('');
   const [usingLocalDialog, setUsingLocalDialog] = useState<boolean>(
@@ -156,11 +158,14 @@ export function FeynmanFreshmanModal({
     }
     audioRef.current?.pause();
     setError('');
+    setVoiceStatusMessage('');
     const handle = await startHybridVoiceRecording({
       initialText: inputText,
       questionContext: card.question,
+      subjectContext: getSubjectContextLabel(card.category),
       onLiveText: (t) => setInputText(t),
       onTranscribingChange: (flag) => setIsTranscribing(flag),
+      onStatusMessage: (msg) => setVoiceStatusMessage(msg),
       onError: (msg) => setError(msg),
       onStop: () => setIsRecording(false),
     });
@@ -703,8 +708,14 @@ export function FeynmanFreshmanModal({
               </button>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-[#94A3B8]">
-              <span>Раунд {teacherTurns + 1} из 5 · Доведи понимание до 100%</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+              <span>
+                {isTranscribing
+                  ? voiceStatusMessage || 'Уточняю математические термины...'
+                  : voiceStatusMessage
+                    ? `${voiceStatusMessage} · Раунд ${teacherTurns + 1} из 5`
+                    : `Раунд ${teacherTurns + 1} из 5 · Доведи понимание до 100%`}
+              </span>
               {teacherTurns >= 1 && (
                 <button
                   type="button"
