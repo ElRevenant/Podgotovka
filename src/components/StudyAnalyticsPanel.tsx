@@ -48,12 +48,14 @@ export function StudyAnalyticsPanel({
     plannerSettings.examDates[category] ?? addDaysToDateKey(14);
   const displayTargetName =
     category === 'rk'
-      ? 'РК 2'
-      : category === 'matan'
-        ? 'экзамена Матан'
-        : category === 'exam'
-          ? 'экзамена АИП'
-          : subjectLabel || 'экзамена';
+      ? 'Ангем РК 2'
+      : category === 'matan_rk2'
+        ? 'Матан РК 2'
+        : category === 'matan'
+          ? 'экзамена Матан'
+          : category === 'exam'
+            ? 'экзамена АИП'
+            : subjectLabel || 'экзамена';
 
   const {todayTotal, bestStreak} = useMemo(
     () => computeActivityStreaks(activityLog, plannerSettings.dailyGoal),

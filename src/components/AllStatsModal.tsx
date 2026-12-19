@@ -15,6 +15,7 @@ import {
 import {
   EXAM_QUESTIONS,
   MATAN_QUESTIONS,
+  MATAN_RK2_QUESTIONS,
   MATAN_TASKS,
   RK_QUESTIONS,
   RK_TASKS,
@@ -217,6 +218,7 @@ export function AllStatsModal({
         (c) =>
           c.category !== 'rk' &&
           c.category !== 'matan' &&
+          c.category !== 'matan_rk2' &&
           !String(c.category ?? '').startsWith('custom_'),
       ),
     ];
@@ -224,9 +226,14 @@ export function AllStatsModal({
       ...MATAN_QUESTIONS,
       ...customCards.filter((c) => c.category === 'matan'),
     ];
+    const matanRk2Cards = [
+      ...MATAN_RK2_QUESTIONS,
+      ...customCards.filter((c) => c.category === 'matan_rk2'),
+    ];
 
     const rows: SubjectSummaryRow[] = [
       computeSubjectMetrics('rk', 'Ангем · РК 2', rkCards, RK_TASKS, srMap, taskMastery),
+      computeSubjectMetrics('matan_rk2', 'Матан · РК 2', matanRk2Cards, [], srMap, taskMastery),
       computeSubjectMetrics('exam', 'АИП · Экзамен', examCards, TASKS_AND_EXAMPLES, srMap, taskMastery),
       computeSubjectMetrics('matan', 'Матан · Экзамен', matanCards, MATAN_TASKS, srMap, taskMastery),
     ];

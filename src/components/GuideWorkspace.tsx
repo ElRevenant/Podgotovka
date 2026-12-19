@@ -76,12 +76,14 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
   const isAutonomous = getAutonomousMode();
   const subjectName =
     currentSubject === 'matan'
-      ? 'Математический анализ'
-      : currentSubject === 'rk'
-      ? 'Аналитическая геометрия (РК 2)'
-      : currentSubject === 'exam'
-      ? 'Алгоритмизация и программирование (АИП)'
-      : subjectTitle;
+      ? 'Математический анализ (Экзамен)'
+      : currentSubject === 'matan_rk2'
+        ? 'Математический анализ (РК 2 · Теория)'
+        : currentSubject === 'rk'
+          ? 'Аналитическая геометрия (РК 2)'
+          : currentSubject === 'exam'
+            ? 'Алгоритмизация и программирование (АИП)'
+            : subjectTitle;
 
   return (
     <div className="space-y-8 pb-10">

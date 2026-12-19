@@ -67,6 +67,7 @@ import {TasksWorkspace} from './components/TasksWorkspace';
 import {
   EXAM_QUESTIONS,
   MATAN_QUESTIONS,
+  MATAN_RK2_QUESTIONS,
   MATAN_TASKS,
   RK_QUESTIONS,
   RK_TASKS,
@@ -168,6 +169,7 @@ export default function App() {
   const [selectedQuestionId, setSelectedQuestionId] = useState<number>(() => {
     const initCat = loadInitialCategory();
     if (initCat === 'rk') return 201;
+    if (initCat === 'matan_rk2') return 701;
     if (initCat === 'matan') return 501;
     if (initCat.startsWith('custom_')) {
       const subj = loadCustomSubjects().find((s) => s.id === initCat);
@@ -295,15 +297,19 @@ export default function App() {
     const baseDeck =
       studyCategory === 'rk'
         ? RK_QUESTIONS
-        : studyCategory === 'matan'
-          ? MATAN_QUESTIONS
-          : EXAM_QUESTIONS;
+        : studyCategory === 'matan_rk2'
+          ? MATAN_RK2_QUESTIONS
+          : studyCategory === 'matan'
+            ? MATAN_QUESTIONS
+            : EXAM_QUESTIONS;
     const categoryCustom = customCards.filter((c) => {
       if (studyCategory === 'rk') return c.category === 'rk';
+      if (studyCategory === 'matan_rk2') return c.category === 'matan_rk2';
       if (studyCategory === 'matan') return c.category === 'matan';
       return (
         c.category !== 'rk' &&
         c.category !== 'matan' &&
+        c.category !== 'matan_rk2' &&
         !String(c.category ?? '').startsWith('custom_')
       );
     });
@@ -316,7 +322,7 @@ export default function App() {
         ? RK_TASKS
         : studyCategory === 'matan'
           ? MATAN_TASKS
-          : studyCategory.startsWith('custom_')
+          : studyCategory === 'matan_rk2' || studyCategory.startsWith('custom_')
             ? []
             : TASKS_AND_EXAMPLES,
     [studyCategory],
@@ -325,6 +331,7 @@ export default function App() {
   const activeSubjectDisplayTitle = useMemo(() => {
     if (activeCustomSubject) return activeCustomSubject.name;
     if (studyCategory === 'rk') return 'Ангем · РК 2';
+    if (studyCategory === 'matan_rk2') return 'Матан · РК 2';
     if (studyCategory === 'matan') return 'Матан · Экзамен';
     return 'АИП · Экзамен';
   }, [studyCategory, activeCustomSubject]);
@@ -338,6 +345,9 @@ export default function App() {
     if (nextCategory === 'rk') {
       setSelectedQuestionId(201);
       setSelectedTaskId('rk-base-1');
+    } else if (nextCategory === 'matan_rk2') {
+      setSelectedQuestionId(701);
+      setSection((prev) => (prev === 'tasks' ? 'flashcards' : prev));
     } else if (nextCategory === 'matan') {
       setSelectedQuestionId(501);
       setSelectedTaskId('matan-1-1');
@@ -999,9 +1009,11 @@ export default function App() {
     setSelectedQuestionId(
       studyCategory === 'rk'
         ? 201
-        : studyCategory === 'matan'
-          ? 501
-          : activeCustomSubject?.cards[0]?.id ?? 1,
+        : studyCategory === 'matan_rk2'
+          ? 701
+          : studyCategory === 'matan'
+            ? 501
+            : activeCustomSubject?.cards[0]?.id ?? 1,
     );
     showTempBanner('ok', `Своя карточка №${id} удалена`);
   };
@@ -1363,16 +1375,20 @@ export default function App() {
           ? activeCustomSubject.shortName
           : studyCategory === 'rk'
             ? 'Ангем · РК 2'
-            : studyCategory === 'matan'
-              ? 'Матан'
-              : 'АИП C++',
+            : studyCategory === 'matan_rk2'
+              ? 'Матан · РК 2'
+              : studyCategory === 'matan'
+                ? 'Матан'
+                : 'АИП C++',
         fullTitle: activeCustomSubject
           ? activeCustomSubject.name
           : studyCategory === 'rk'
             ? 'Ангем · РК 2 (Матрицы и СЛАУ)'
-            : studyCategory === 'matan'
-              ? 'Матан · Экзамен'
-              : 'АИП C/C++ · Экзамен',
+            : studyCategory === 'matan_rk2'
+              ? 'Матан · РК 2 (Теория, 33 вопроса)'
+              : studyCategory === 'matan'
+                ? 'Матан · Экзамен'
+                : 'АИП C/C++ · Экзамен',
         cards: activeCategoryCards,
         tasks: activeCategoryTasks,
         srMap,
@@ -1587,6 +1603,7 @@ export default function App() {
       ...EXAM_QUESTIONS,
       ...RK_QUESTIONS,
       ...MATAN_QUESTIONS,
+      ...MATAN_RK2_QUESTIONS,
       ...customCards,
       ...customSubjects.flatMap((s) => s.cards),
     ].map((c) => c.id);
@@ -1671,27 +1688,33 @@ export default function App() {
     {
       id: 'flashcards',
       label:
-        studyCategory === 'rk' || studyCategory === 'matan'
+        studyCategory === 'rk' ||
+        studyCategory === 'matan' ||
+        studyCategory === 'matan_rk2'
           ? `Теория (${activeCategoryCards.length})`
           : activeCustomSubject
             ? `Карточки (${activeCategoryCards.length})`
             : 'Карточки',
       compactLabel: 'Теория',
     },
-    {
-      id: 'tasks',
-      label:
-        studyCategory === 'rk' || studyCategory === 'matan'
-          ? `Задачи (${activeCategoryTasks.length})`
-          : 'Задачи',
-      compactLabel: 'Задачи',
-    },
+    ...(studyCategory !== 'matan_rk2'
+      ? [
+          {
+            id: 'tasks' as AppSection,
+            label:
+              studyCategory === 'rk' || studyCategory === 'matan'
+                ? `Задачи (${activeCategoryTasks.length})`
+                : 'Задачи',
+            compactLabel: 'Задачи',
+          },
+        ]
+      : []),
     {id: 'simulator', label: 'Билет', compactLabel: 'Билет'},
     {id: 'quiz', label: 'Блиц-тест', compactLabel: 'Блиц'},
     {
       id: 'lectures',
       label:
-        studyCategory === 'rk'
+        studyCategory === 'rk' || studyCategory === 'matan_rk2'
           ? 'PDF РК 2'
           : studyCategory === 'matan'
             ? 'PDF Матан'
@@ -1737,6 +1760,17 @@ export default function App() {
                 }`}
               >
                 Ангем · РК 2
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCategoryChange('matan_rk2')}
+                className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  studyCategory === 'matan_rk2'
+                    ? 'prism-tab-active'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-[#9CA3AF] dark:hover:text-[#F8FAFC]'
+                }`}
+              >
+                Матан · РК 2
               </button>
               <button
                 type="button"
@@ -2055,10 +2089,12 @@ export default function App() {
                       {activeCustomSubject
                         ? `Готовность (${activeCustomSubject.shortName}):`
                         : studyCategory === 'rk'
-                          ? 'Готовность к РК 2:'
-                          : studyCategory === 'matan'
-                            ? 'Готовность к Матану:'
-                            : 'Готовность к АИП:'}{' '}
+                          ? 'Готовность к Ангем РК 2:'
+                          : studyCategory === 'matan_rk2'
+                            ? 'Готовность к Матан РК 2:'
+                            : studyCategory === 'matan'
+                              ? 'Готовность к Матану:'
+                              : 'Готовность к АИП:'}{' '}
                       <strong className="font-mono text-cyan-700 dark:text-cyan-300">
                         {dashboardStats.readinessPct}%
                       </strong>
@@ -2557,9 +2593,11 @@ export default function App() {
                 ? `Импортированный предмет из PDF: ${activeCustomSubject.fileName}`
                 : studyCategory === 'rk'
                   ? 'Аналитическая геометрия · 1-й семестр · ИУ6 · РК 2 (Матрицы, определители, обратная матрица, ранг и СЛАУ)'
-                  : studyCategory === 'matan'
-                    ? 'Математический анализ · 1-й семестр · ИУ, РЛ, ПС, РТ · G22 · Экзамен (теория + 5 комплектов задач)'
-                    : 'Алгоритмизация и программирование · 1 семестр · МГТУ им. Н.Э. Баумана, ИУ6'}
+                  : studyCategory === 'matan_rk2'
+                    ? 'Математический анализ · 1-й семестр · РК 2 · Теоретическая часть (определения №1–23 и теоремы №24–33)'
+                    : studyCategory === 'matan'
+                      ? 'Математический анализ · 1-й семестр · ИУ, РЛ, ПС, РТ · G22 · Экзамен (теория + 5 комплектов задач)'
+                      : 'Алгоритмизация и программирование · 1 семестр · МГТУ им. Н.Э. Баумана, ИУ6'}
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-[#F3F4F6]">
               {section === 'flashcards' &&
@@ -2567,49 +2605,61 @@ export default function App() {
                   ? `${activeCustomSubject.name} · Карточки (${activeCategoryCards.length})`
                   : studyCategory === 'rk'
                     ? `Теория Ангем · РК 2 (Матрицы и СЛАУ) · Карточки (${activeCategoryCards.length})`
-                    : studyCategory === 'matan'
-                      ? `Теория Матан · Билеты, определения и методички Ч.1–3 (${activeCategoryCards.length})`
-                      : `Карточки интервального повторения (${activeCategoryCards.length})`)}
+                    : studyCategory === 'matan_rk2'
+                      ? `Теория Матан · РК 2 · Определения и теоремы (${activeCategoryCards.length})`
+                      : studyCategory === 'matan'
+                        ? `Теория Матан · Билеты, определения и методички Ч.1–3 (${activeCategoryCards.length})`
+                        : `Карточки интервального повторения (${activeCategoryCards.length})`)}
               {section === 'simulator' &&
                 (activeCustomSubject
                   ? `Генератор билета · ${activeCustomSubject.name}`
                   : studyCategory === 'rk'
                     ? 'Генератор билета Ангем · РК 2 (Матрицы и СЛАУ · таймер и порог)'
-                    : studyCategory === 'matan'
-                      ? 'Генератор экзаменационного билета Матан G22 (40 баллов)'
-                      : 'Генератор реального экзаменационного билета АИП')}
+                    : studyCategory === 'matan_rk2'
+                      ? 'Тренировочный билет Матан · РК 2 (2 определения + 1 теорема)'
+                      : studyCategory === 'matan'
+                        ? 'Генератор экзаменационного билета Матан G22 (40 баллов)'
+                        : 'Генератор реального экзаменационного билета АИП')}
               {section === 'quiz' &&
                 (activeCustomSubject
                   ? `Блиц-тест и конструктор шагов · ${activeCustomSubject.name}`
                   : studyCategory === 'rk'
                     ? 'Блиц-тест, формулы за 10 сек, конструктор шагов и устная защита РК 2'
-                    : studyCategory === 'matan'
-                      ? 'Блиц-тест, формулы за 10 сек, конструктор доказательств и устная защита Матан'
-                      : 'Блиц-тест, термины за 10 сек, конструктор шагов и устная самопроверка АИП')}
+                    : studyCategory === 'matan_rk2'
+                      ? 'Блиц-тест, формулы за 10 сек и устная проверка по теории Матан РК 2'
+                      : studyCategory === 'matan'
+                        ? 'Блиц-тест, формулы за 10 сек, конструктор доказательств и устная защита Матан'
+                        : 'Блиц-тест, термины за 10 сек, конструктор шагов и устная самопроверка АИП')}
               {section === 'tasks' &&
                 (activeCustomSubject
                   ? `Практика · ${activeCustomSubject.name}`
                   : studyCategory === 'rk'
                     ? 'Практика Ангем · 17 задач РК 2 + бесконечный генератор и проверка по фото'
-                    : studyCategory === 'matan'
-                      ? `Практика Матан · ${activeCategoryTasks.length} задач (G22 + методички Ч.1–3) + графики и автопроверка`
-                      : `Задачи к экзамену, РК и учебнику C++ (${activeCategoryTasks.length})`)}
+                    : studyCategory === 'matan_rk2'
+                      ? 'Практика Матан · РК 2 (только теория)'
+                      : studyCategory === 'matan'
+                        ? `Практика Матан · ${activeCategoryTasks.length} задач (G22 + методички Ч.1–3) + графики и автопроверка`
+                        : `Задачи к экзамену, РК и учебнику C++ (${activeCategoryTasks.length})`)}
               {section === 'audit' &&
                 (activeCustomSubject
                   ? `Аудит полноты · ${activeCustomSubject.name}`
                   : studyCategory === 'rk'
                     ? `Аудит полноты Ангем · РК 2: ${activeCategoryCards.length} вопросов теории + ${activeCategoryTasks.length} задач`
-                    : studyCategory === 'matan'
-                      ? `Аудит полноты Матан: 49 теорем + 48 определений + 18 метод. + ${activeCategoryTasks.length} задач`
-                      : `Аудит полноты АИП: 50 билетов + 12 доп. тем + 28 вопросов учебника C++ + ${activeCategoryTasks.length} задач`)}
+                    : studyCategory === 'matan_rk2'
+                      ? `Аудит полноты Матан · РК 2: ${activeCategoryCards.length} карточек теории (23 опр. + 10 теорем)`
+                      : studyCategory === 'matan'
+                        ? `Аудит полноты Матан: 49 теорем + 48 определений + 18 метод. + ${activeCategoryTasks.length} задач`
+                        : `Аудит полноты АИП: 50 билетов + 12 доп. тем + 28 вопросов учебника C++ + ${activeCategoryTasks.length} задач`)}
               {section === 'lectures' &&
                 (activeCustomSubject
                   ? `Источник PDF · ${activeCustomSubject.fileName}`
                   : studyCategory === 'rk'
                     ? 'Исходный PDF РК 2 по Ангему: Матрицы и СЛАУ (1 док. · 4 стр.)'
-                    : studyCategory === 'matan'
-                      ? 'Исходные PDF Матана: теория (62 с.), задачи G22 (32 с.) и методички МГТУ Ч.1–3 (96 с.)'
-                      : 'Конспекты лекций (1.1–1.8) и Учебник C++ (51 с.)')}
+                    : studyCategory === 'matan_rk2'
+                      ? 'Исходный PDF Матан РК 2: Теоретическая часть (1 док. · 4 стр.)'
+                      : studyCategory === 'matan'
+                        ? 'Исходные PDF Матана: теория (62 с.), задачи G22 (32 с.) и методички МГТУ Ч.1–3 (96 с.)'
+                        : 'Конспекты лекций (1.1–1.8) и Учебник C++ (51 с.)')}
               {section === 'guide' &&
                 'Гайд и обучение · Как готовиться к зимней сессии на максимум'}
             </h1>
@@ -2620,9 +2670,11 @@ export default function App() {
               ? `Свой PDF · ${activeCategoryCards.length} карточек SM-2`
               : studyCategory === 'rk'
                 ? `РК 2 (Матрицы и СЛАУ): ${activeCategoryCards.length} карт. · Практика: ${activeCategoryTasks.length} задач`
-                : studyCategory === 'matan'
-                  ? `Теория: ${activeCategoryCards.length} карт. (49+48+18 метод.) · Практика: ${activeCategoryTasks.length} задач`
-                  : `SM-2 / Лейтнер · 1–50 билеты + 51–62 доп. + 63–90 учебник C++`}
+                : studyCategory === 'matan_rk2'
+                  ? `Матан РК 2: ${activeCategoryCards.length} карт. (23 опр. + 10 теорем)`
+                  : studyCategory === 'matan'
+                    ? `Теория: ${activeCategoryCards.length} карт. (49+48+18 метод.) · Практика: ${activeCategoryTasks.length} задач`
+                    : `SM-2 / Лейтнер · 1–50 билеты + 51–62 доп. + 63–90 учебник C++`}
           </p>
         </div>
 
@@ -2743,9 +2795,11 @@ export default function App() {
               ? `Свой предмет «${activeCustomSubject.name}» (${activeCategoryCards.length} карточек, сохранено локально в браузере)`
               : studyCategory === 'rk'
                 ? `База РК 2 по Аналитической геометрии: матрицы, определители, обратная матрица, ранг и СЛАУ (${activeCategoryCards.length} вопросов теории, ${activeCategoryTasks.length} задач и 1 PDF-документ)`
-                : studyCategory === 'matan'
-                  ? `Полная база Экзамена по Матану (1 семестр, G22 + Методички МГТУ Ч.1–3): 49 вопросов с доказательствами, 48 базовых определений, 18 методических карточек и ${activeCategoryTasks.length} решённых задач`
-                  : `Полная база АИП: 50 билетов, 12 доп. тем лекций 1.1–1.8, 28 контрольных вопросов и ${activeCategoryTasks.length} задач C++ из учебника`}
+                : studyCategory === 'matan_rk2'
+                  ? `Отдельная колода РК 2 по Математическому анализу: 33 теоретические карточки (определения №1–23, теоремы №24–33) и 1 PDF-документ (4 стр.)`
+                  : studyCategory === 'matan'
+                    ? `Полная база Экзамена по Матану (1 семестр, G22 + Методички МГТУ Ч.1–3): 49 вопросов с доказательствами, 48 базовых определений, 18 методических карточек и ${activeCategoryTasks.length} решённых задач`
+                    : `Полная база АИП: 50 билетов, 12 доп. тем лекций 1.1–1.8, 28 контрольных вопросов и ${activeCategoryTasks.length} задач C++ из учебника`}
           </span>
 
           {!confirmReset ? (
@@ -2985,7 +3039,7 @@ export default function App() {
               ? 'rk'
               : studyCategory === 'exam'
                 ? 'exam'
-                : studyCategory === 'matan'
+                : studyCategory === 'matan' || studyCategory === 'matan_rk2'
                   ? 'matan'
                   : 'all'
           }

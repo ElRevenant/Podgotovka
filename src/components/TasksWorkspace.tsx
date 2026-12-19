@@ -1034,15 +1034,19 @@ export function TasksWorkspace({
     );
   }
 
-  // Handle custom imported PDF subjects that don't have built-in practice tasks
+  // Handle subjects without built-in practice tasks (Матан РК 2 theory or imported PDF)
   if (!activeTask) {
     return (
       <section className="prism-surface rounded-2xl p-8 text-center space-y-2">
         <h2 className="text-base font-semibold text-slate-900 dark:text-[#F3F4F6]">
-          Для импортированного PDF-предмета пока нет встроенных практических задач
+          {category === 'matan_rk2'
+            ? 'В разделе «Матан · РК 2» загружена только теоретическая часть (33 карточки)'
+            : 'Для импортированного PDF-предмета пока нет встроенных практических задач'}
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-[#94A3B8]">
-          Используйте вкладки «Карточки», «Блиц-тест», «Ночь перед экзаменом» и «Устный экзамен» для повторения сгенерированных карточек.
+          {category === 'matan_rk2'
+            ? 'Используйте вкладки «Теория (33)», «Билет», «Блиц-тест» и «PDF РК 2». Задачи по матанализу находятся во вкладке «Экзамен (Матан)».'
+            : 'Используйте вкладки «Карточки», «Блиц-тест», «Ночь перед экзаменом» и «Устный экзамен» для повторения сгенерированных карточек.'}
         </p>
       </section>
     );

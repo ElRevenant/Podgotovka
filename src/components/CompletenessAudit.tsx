@@ -26,6 +26,8 @@ type AuditFilter =
   | 'rk_advanced'
   | 'rk_tasks'
   | 'rk_ticket'
+  | 'matan_rk2_defs'
+  | 'matan_rk2_theorems'
   | 'matan_theorems'
   | 'matan_defs'
   | 'matan_metodichka'
@@ -68,6 +70,10 @@ export function CompletenessAudit({
       for (let i = 201; i <= 232; i++) {
         if (!idsPresent.has(i)) missingOfficial++;
       }
+    } else if (category === 'matan_rk2') {
+      for (let i = 701; i <= 733; i++) {
+        if (!idsPresent.has(i)) missingOfficial++;
+      }
     } else if (category === 'matan') {
       for (let i = 501; i <= 549; i++) {
         if (!idsPresent.has(i)) missingOfficial++;
@@ -85,6 +91,12 @@ export function CompletenessAudit({
     const rkAdvCount = allCards.filter((q) => q.id >= 225 && q.id <= 232).length;
     const rkTaskCardCount = tasks.length;
 
+    const matanRk2DefsCount = allCards.filter(
+      (q) => q.id >= 701 && q.id <= 723,
+    ).length;
+    const matanRk2TheoremsCount = allCards.filter(
+      (q) => q.id >= 724 && q.id <= 733,
+    ).length;
     const matanTheoremsCount = allCards.filter(
       (q) => q.id >= 501 && q.id <= 549,
     ).length;
@@ -118,6 +130,8 @@ export function CompletenessAudit({
       rkBasicCount,
       rkAdvCount,
       rkTaskCardCount,
+      matanRk2DefsCount,
+      matanRk2TheoremsCount,
       matanTheoremsCount,
       matanDefsCount,
       matanMetodichkaCount,
@@ -154,6 +168,18 @@ export function CompletenessAudit({
       if (
         coverageFilter === 'rk_ticket' &&
         !item.slides.some((s) => s.lectureId === 'rk2_angeom' && s.page === 4)
+      ) {
+        return false;
+      }
+      if (
+        coverageFilter === 'matan_rk2_defs' &&
+        (item.id < 701 || item.id > 723)
+      ) {
+        return false;
+      }
+      if (
+        coverageFilter === 'matan_rk2_theorems' &&
+        (item.id < 724 || item.id > 733)
       ) {
         return false;
       }
@@ -241,6 +267,59 @@ export function CompletenessAudit({
             </p>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-[#D1D5DB] tabular-nums">
               Все 4 страницы PDF · Своих карточек: {stats.customCount}
+            </p>
+          </div>
+        </section>
+      ) : category === 'matan_rk2' ? (
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Определения РК 2 (№1–23)
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.matanRk2DefsCount} / 23
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Асимптота, производная, экстремумы, выпуклость</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Теоремы РК 2 (№24–33)
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.matanRk2TheoremsCount} / 10
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Ферма, Ролль, Лагранж, Коши и др.</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Пропущено номеров
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.missingOfficial}
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Все 33 карточки РК 2 без пропусков</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Привязка к PDF «Матан РК 2»
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.withAnswerSlides} / {stats.totalCards}
+            </p>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-[#D1D5DB] tabular-nums">
+              1 PDF · 4 стр. · Своих карточек: {stats.customCount}
             </p>
           </div>
         </section>
@@ -418,6 +497,39 @@ export function CompletenessAudit({
               ))}
             </div>
           </>
+        ) : category === 'matan_rk2' ? (
+          <>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-[#F3F4F6]">
+              Полный аудит «Матан · РК 2»: 33 карточки теории (23 определения + 10 теорем)
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-[#D1D5DB]">
+              Отдельная колода для рубежного контроля 2 по Математическому анализу из PDF «Математический анализ — РК2» (4 стр.): определения №1–23 (асимптоты, производные, дифференциалы, монотонность, экстремумы, стационарные и критические точки, выпуклость, перегиб) и теоремы №24–33 (н.и.д.у. асимптоты и дифференцируемости, связь с непрерывностью, производные произведения и частного, инвариантность формы dy, теоремы Ферма, Ролля, Лагранжа и Коши).
+            </p>
+            <div className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3">
+              {[724, 730, 732, 733].map((qId) => {
+                const card = allCards.find((q) => q.id === qId);
+                if (!card) return null;
+                return (
+                  <button
+                    key={qId}
+                    type="button"
+                    onClick={() => onOpenQuestion(qId)}
+                    className="text-left rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0B101B] p-3.5 hover:border-sky-400 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-400">
+                        {card.badgeLabel ?? `РК 2 · №${qId - 700}`}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-900 dark:text-[#F3F4F6] line-clamp-2">
+                      {card.question}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </>
         ) : category === 'matan' ? (
           <>
             <h3 className="text-base font-semibold text-slate-900 dark:text-[#F3F4F6]">
@@ -593,6 +705,31 @@ export function CompletenessAudit({
                   }`}
                 >
                   Типовой билет теории (4)
+                </button>
+              </>
+            ) : category === 'matan_rk2' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCoverageFilter('matan_rk2_defs')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    coverageFilter === 'matan_rk2_defs'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8]'
+                  }`}
+                >
+                  Определения 1–23 ({stats.matanRk2DefsCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCoverageFilter('matan_rk2_theorems')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    coverageFilter === 'matan_rk2_theorems'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8]'
+                  }`}
+                >
+                  Теоремы 24–33 ({stats.matanRk2TheoremsCount})
                 </button>
               </>
             ) : category === 'matan' ? (

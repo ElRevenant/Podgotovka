@@ -178,7 +178,7 @@ export function FormulaCheatSheetModal({
       ? 'rk'
       : category === 'exam'
         ? 'exam'
-        : category === 'matan'
+        : category === 'matan' || category === 'matan_rk2'
           ? 'matan'
           : 'weak_print';
   const [tab, setTab] = useState<SheetTab>(initialTab);

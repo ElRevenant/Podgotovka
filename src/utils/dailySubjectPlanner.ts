@@ -13,6 +13,7 @@ import {
 import {
   EXAM_QUESTIONS,
   MATAN_QUESTIONS,
+  MATAN_RK2_QUESTIONS,
   MATAN_TASKS,
   RK_QUESTIONS,
   RK_TASKS,
@@ -373,7 +374,7 @@ export function computeSubjectDailyPlan(params: {
   const todayKey = getLocalDateKey(new Date(nowMs));
   const examDateIso =
     plannerSettings.examDates[category] ??
-    (category === 'rk'
+    (category === 'rk' || category === 'matan_rk2'
       ? addDaysToDateKey(7)
       : category === 'matan'
         ? addDaysToDateKey(14)
@@ -748,6 +749,10 @@ export function computeAllSubjectsDailyPlans(params: {
     ...MATAN_QUESTIONS,
     ...customCards.filter((c) => c.category === 'matan'),
   ];
+  const matanRk2Cards = [
+    ...MATAN_RK2_QUESTIONS,
+    ...customCards.filter((c) => c.category === 'matan_rk2'),
+  ];
   const rkCards = [
     ...RK_QUESTIONS,
     ...customCards.filter((c) => c.category === 'rk'),
@@ -758,11 +763,24 @@ export function computeAllSubjectsDailyPlans(params: {
       (c) =>
         c.category !== 'rk' &&
         c.category !== 'matan' &&
+        c.category !== 'matan_rk2' &&
         !String(c.category ?? '').startsWith('custom_'),
     ),
   ];
 
   const plans: SubjectDailyPlanResult[] = [
+    computeSubjectDailyPlan({
+      category: 'matan_rk2',
+      shortTitle: 'Матан · РК 2',
+      fullTitle: 'Матан · РК 2 (Теория, 33 вопроса)',
+      cards: matanRk2Cards,
+      tasks: [],
+      srMap,
+      taskMastery,
+      activityLog,
+      plannerSettings,
+      nowMs,
+    }),
     computeSubjectDailyPlan({
       category: 'matan',
       shortTitle: 'Матан',

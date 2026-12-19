@@ -13,9 +13,11 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
   const [selectedId, setSelectedId] = useState<LectureId>(
     category === 'rk'
       ? 'rk2_angeom'
-      : category === 'matan'
-        ? 'matan_theory'
-        : 'lec1',
+      : category === 'matan_rk2'
+        ? 'matan_rk2_theory'
+        : category === 'matan'
+          ? 'matan_theory'
+          : 'lec1',
   );
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -24,9 +26,11 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
     setSelectedId(
       category === 'rk'
         ? 'rk2_angeom'
-        : category === 'matan'
-          ? 'matan_theory'
-          : 'lec1',
+        : category === 'matan_rk2'
+          ? 'matan_rk2_theory'
+          : category === 'matan'
+            ? 'matan_theory'
+            : 'lec1',
     );
     setPage(1);
   }, [category]);
@@ -34,11 +38,16 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
   const visibleLectures =
     category === 'rk'
       ? LECTURES.filter((l) => l.category === 'rk')
-      : category === 'matan'
-        ? LECTURES.filter((l) => l.category === 'matan')
-        : LECTURES.filter(
-            (l) => l.category !== 'rk' && l.category !== 'matan',
-          );
+      : category === 'matan_rk2'
+        ? LECTURES.filter((l) => l.category === 'matan_rk2')
+        : category === 'matan'
+          ? LECTURES.filter((l) => l.category === 'matan')
+          : LECTURES.filter(
+              (l) =>
+                l.category !== 'rk' &&
+                l.category !== 'matan' &&
+                l.category !== 'matan_rk2',
+            );
 
   if (category.startsWith('custom_')) {
     return (
@@ -68,16 +77,20 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
           <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F3F4F6]">
             {category === 'rk'
               ? 'PDF-материалы по Ангему · РК 2 (Матрицы и СЛАУ)'
-              : category === 'matan'
-                ? 'PDF-документы Экзамена по Матану'
-                : 'Исходные PDF-материалы курса АИП'}
+              : category === 'matan_rk2'
+                ? 'PDF · Матан РК 2 (Теоретическая часть)'
+                : category === 'matan'
+                  ? 'PDF-документы Экзамена по Матану'
+                  : 'Исходные PDF-материалы курса АИП'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5 tabular-nums">
             {category === 'rk'
               ? `${visibleLectures.length} PDF-документ · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: матрицы, определители, ранг, СЛАУ и типовой билет РК 2`
-              : category === 'matan'
-                ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: теория, задачи G22 и 3 методички МГТУ Ч.1–3`
-                : `${visibleLectures.length} документов · перечень и 8 лекций`}
+              : category === 'matan_rk2'
+                ? `${visibleLectures.length} PDF-документ · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: 33 карточки (определения №1–23 и теоремы №24–33)`
+                : category === 'matan'
+                  ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: теория, задачи G22 и 3 методички МГТУ Ч.1–3`
+                  : `${visibleLectures.length} документов · перечень и 8 лекций`}
           </p>
         </div>
 

@@ -1,4 +1,4 @@
-export type BuiltinStudyCategory = 'exam' | 'rk' | 'matan';
+export type BuiltinStudyCategory = 'exam' | 'rk' | 'matan' | 'matan_rk2';
 export type StudyCategory = BuiltinStudyCategory | `custom_${string}`;
 
 export type LectureId =
@@ -15,6 +15,7 @@ export type LectureId =
   | 'aip_bilet_compendium'
   | 'rk2_angeom'
   | 'matan_theory'
+  | 'matan_rk2_theory'
   | 'matan_tasks'
   | 'matan_metodichka_1'
   | 'matan_metodichka_2'
@@ -87,6 +88,7 @@ export type QuestionChapter =
   | 'Матан · Теоремы о среднем, Лопиталь и Тейлор (вопр. 30–42)'
   | 'Матан · Монотонность, экстремумы и выпуклость (вопр. 43–49)'
   | 'Матан · Методички МГТУ (Ч.1–3 · алгоритмы и таблицы)'
+  | 'Матан · РК 2 · Теория (вопр. 1–33)'
   | (string & {});
 
 export interface SlideAttachment {
@@ -114,9 +116,9 @@ export interface LectureDoc {
 export type CoverageStatus = 'full' | 'supplemented' | 'lecture-extra' | 'custom';
 
 export interface TheoryCard {
-  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..232 RK-2 cards, 501..618 Matan cards, 1000+ user custom cards */
+  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..232 Angeom RK-2 cards, 501..618 Matan exam cards, 701..733 Matan RK-2 cards, 1000+ user custom cards */
   id: number;
-  /** Category: 'exam' (АИП), 'rk' (Ангем РК 2), 'matan' (Матан) */
+  /** Category: 'exam' (АИП), 'rk' (Ангем РК 2), 'matan' (Матан Экзамен), 'matan_rk2' (Матан РК 2) */
   category?: StudyCategory;
   /** Display badge label (e.g., "Базовый вопрос №1", "Повыш. сложность №3", "Задача №1") */
   badgeLabel?: string;

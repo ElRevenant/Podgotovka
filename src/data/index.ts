@@ -10,6 +10,7 @@ import {RK_TASKS, RK_TASK_FLASHCARDS} from './rkTasks';
 import {MATAN_THEOREMS} from './matanQuestionsTheorems';
 import {MATAN_DEFINITIONS} from './matanQuestionsDefs';
 import {MATAN_METODICHKA_CARDS} from './matanMetodichkaCards';
+import {MATAN_RK2_CARDS} from './matanRk2Cards';
 import {MATAN_TASKS as BASE_MATAN_TASKS} from './matanTasks';
 import {
   MATAN_EXAM_TICKET_TASKS,
@@ -27,6 +28,7 @@ export {RK_TASKS, RK_TASK_FLASHCARDS} from './rkTasks';
 export {MATAN_THEOREMS} from './matanQuestionsTheorems';
 export {MATAN_DEFINITIONS} from './matanQuestionsDefs';
 export {MATAN_METODICHKA_CARDS} from './matanMetodichkaCards';
+export {MATAN_RK2_CARDS} from './matanRk2Cards';
 export {MATAN_EXAM_TICKET_TASKS, MATAN_OFFICIAL_TICKETS};
 export type {MatanOfficialTicketSpec};
 
@@ -65,6 +67,9 @@ export const MATAN_QUESTIONS: TheoryCard[] = [
   ...MATAN_METODICHKA_CARDS,
 ];
 
+/** Dedicated Matan RK 2 theoretical deck (IDs 701..733) */
+export const MATAN_RK2_QUESTIONS: TheoryCard[] = [...MATAN_RK2_CARDS];
+
 export const EXAM_QUESTION_CHAPTERS: QuestionChapter[] = [
   'Глава 1 · Простейшие конструкции и ввод-вывод',
   'Глава 2 · Управляющие конструкции',
@@ -91,6 +96,10 @@ export const MATAN_QUESTION_CHAPTERS: QuestionChapter[] = [
   'Матан · Монотонность, экстремумы и выпуклость (вопр. 43–49)',
   'Матан · Базовые определения (1–48)',
   'Матан · Методички МГТУ (Ч.1–3 · алгоритмы и таблицы)',
+];
+
+export const MATAN_RK2_QUESTION_CHAPTERS: QuestionChapter[] = [
+  'Матан · РК 2 · Теория (вопр. 1–33)',
 ];
 
 export const QUESTION_CHAPTERS: QuestionChapter[] = EXAM_QUESTION_CHAPTERS;

@@ -77,6 +77,7 @@ export function loadInitialCategory(): StudyCategory {
       saved === 'rk' ||
       saved === 'exam' ||
       saved === 'matan' ||
+      saved === 'matan_rk2' ||
       (typeof saved === 'string' && saved.startsWith('custom_'))
     ) {
       return saved as StudyCategory;
@@ -112,6 +113,7 @@ export function loadCustomSubjects(): CustomSubject[] {
 export const DEFAULT_PLANNER_SETTINGS: StudyPlannerSettings = {
   examDates: {
     rk: addDaysToDateKey(7),
+    matan_rk2: addDaysToDateKey(7),
     exam: addDaysToDateKey(21),
     matan: addDaysToDateKey(14),
   },

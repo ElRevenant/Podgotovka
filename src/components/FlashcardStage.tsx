@@ -28,6 +28,7 @@ import {
   EXAM_QUESTION_CHAPTERS,
   LECTURES,
   MATAN_QUESTION_CHAPTERS,
+  MATAN_RK2_QUESTION_CHAPTERS,
   RK_QUESTION_CHAPTERS,
 } from '../data';
 import {
@@ -80,6 +81,7 @@ export type DeckScopeFilter =
   | 'rk_ticket'
   | 'matan_theorems'
   | 'matan_defs'
+  | 'matan_metodichka'
   | 'custom';
 
 interface FlashcardStageProps {
@@ -215,6 +217,7 @@ export function FlashcardStage({
 
   const availableChapters = useMemo(() => {
     if (category === 'rk') return RK_QUESTION_CHAPTERS;
+    if (category === 'matan_rk2') return MATAN_RK2_QUESTION_CHAPTERS;
     if (category === 'matan') return MATAN_QUESTION_CHAPTERS;
     if (category.startsWith('custom_')) {
       return Array.from(new Set(allCards.map((c) => c.chapter)));
@@ -226,16 +229,19 @@ export function FlashcardStage({
     () =>
       category === 'rk'
         ? LECTURES.filter((l) => l.category === 'rk')
-        : category === 'matan'
-          ? LECTURES.filter((l) => l.category === 'matan')
-          : category.startsWith('custom_')
-            ? []
-            : LECTURES.filter(
-                (l) =>
-                  l.category !== 'rk' &&
-                  l.category !== 'matan' &&
-                  l.id !== 'exam',
-              ),
+        : category === 'matan_rk2'
+          ? LECTURES.filter((l) => l.category === 'matan_rk2')
+          : category === 'matan'
+            ? LECTURES.filter((l) => l.category === 'matan')
+            : category.startsWith('custom_')
+              ? []
+              : LECTURES.filter(
+                  (l) =>
+                    l.category !== 'rk' &&
+                    l.category !== 'matan' &&
+                    l.category !== 'matan_rk2' &&
+                    l.id !== 'exam',
+                ),
     [category],
   );
 
@@ -280,6 +286,12 @@ export function FlashcardStage({
           return false;
         }
         if (scopeFilter === 'matan_defs' && (card.id < 551 || card.id > 598)) {
+          return false;
+        }
+        if (
+          scopeFilter === 'matan_metodichka' &&
+          (card.id < 601 || card.id > 699)
+        ) {
           return false;
         }
         if (scopeFilter === 'custom' && !card.isCustom) return false;
@@ -1117,9 +1129,11 @@ export function FlashcardStage({
               placeholder={
                 category === 'rk'
                   ? 'Быстрый поиск (матрица, определитель, минор, ранг, СЛАУ, ФСР)...'
-                  : category === 'matan'
-                    ? 'Быстрый поиск (предел, Коши, Лагранж, Тейлор)...'
-                    : 'Быстрый поиск (термин, вопрос, оператор C++)...'
+                  : category === 'matan_rk2'
+                    ? 'Быстрый поиск (асимптота, производная, Ферма, Ролль, Лагранж, Коши)...'
+                    : category === 'matan'
+                      ? 'Быстрый поиск (предел, Коши, Лагранж, Тейлор)...'
+                      : 'Быстрый поиск (термин, вопрос, оператор C++)...'
               }
               aria-label="Поиск по всем вопросам и ответам"
               className="prism-input w-full h-[42px] pl-10 pr-3.5 text-xs rounded-xl text-slate-900 dark:text-[#F3F4F6] placeholder:text-slate-400 dark:placeholder:text-[#64748B]"
@@ -1141,11 +1155,17 @@ export function FlashcardStage({
                   <option value="rk_ticket">РК 2 · Типовой билет (4 вопр.)</option>
                   <option value="custom">Свои карточки</option>
                 </>
+              ) : category === 'matan_rk2' ? (
+                <>
+                  <option value="all">Весь Матан РК 2 ({allCards.length})</option>
+                  <option value="custom">Свои карточки</option>
+                </>
               ) : category === 'matan' ? (
                 <>
                   <option value="all">Вся теория Матан ({allCards.length})</option>
                   <option value="matan_theorems">49 экзаменационных вопросов (1–49)</option>
                   <option value="matan_defs">48 базовых определений (1–48)</option>
+                  <option value="matan_metodichka">Методички МГТУ Ч.1–3 (18)</option>
                   <option value="custom">Свои карточки</option>
                 </>
               ) : (
@@ -1172,9 +1192,11 @@ export function FlashcardStage({
               <option value="all">
                 {category === 'rk'
                   ? `PDF РК 2 · Матрицы и СЛАУ (${availableLectures.length} док. · ${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
-                  : category === 'matan'
-                    ? 'Все PDF Матана (5 док. · 190 с.)'
-                    : 'Все лекции (1.1–1.8) и Учебник C++'}
+                  : category === 'matan_rk2'
+                    ? `PDF Матан РК 2 (${availableLectures.length} док. · ${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
+                    : category === 'matan'
+                      ? `Все PDF Матана (${availableLectures.length} док. · ${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
+                      : 'Все лекции (1.1–1.8) и Учебник C++'}
               </option>
               {availableLectures.map((lec) => (
                 <option key={lec.id} value={lec.id}>
@@ -1196,9 +1218,11 @@ export function FlashcardStage({
               <option value="all">
                 {category === 'rk'
                   ? `Все разделы РК 2 (${availableChapters.length})`
-                  : category === 'matan'
-                    ? 'Все разделы Матана (7)'
-                    : `Все разделы АИП (${availableChapters.length})`}
+                  : category === 'matan_rk2'
+                    ? 'Матан · РК 2 · Теория (1–33)'
+                    : category === 'matan'
+                      ? `Все разделы Матана (${availableChapters.length})`
+                      : `Все разделы АИП (${availableChapters.length})`}
               </option>
               {availableChapters.map((ch) => (
                 <option key={ch} value={ch}>
@@ -1896,7 +1920,8 @@ export function FlashcardStage({
                       </div>
 
                       {activeCard.category === 'rk' ||
-                      activeCard.category === 'matan' ? (
+                      activeCard.category === 'matan' ||
+                      activeCard.category === 'matan_rk2' ? (
                         (activeCard.mathFormulaLatex || activeCard.codeSnippet) && (
                           <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.06] p-4 space-y-2">
                             <p className="text-xs font-semibold text-cyan-800 dark:text-cyan-300">
@@ -2319,9 +2344,11 @@ export function FlashcardStage({
                             ? `О${card.id - 550}`
                             : card.id >= 601 && card.id <= 618
                               ? `М${card.id - 600}`
-                              : card.id >= 801 && card.id <= 899
-                                ? `Н${card.id - 800}`
-                                : `${card.id}`;
+                              : card.id >= 701 && card.id <= 733
+                                ? `Р${card.id - 700}`
+                                : card.id >= 801 && card.id <= 899
+                                  ? `Н${card.id - 800}`
+                                  : `${card.id}`;
 
                 return (
                   <button
