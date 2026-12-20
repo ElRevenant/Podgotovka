@@ -17,7 +17,9 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
         ? 'matan_rk2_theory'
         : category === 'matan'
           ? 'matan_theory'
-          : 'lec1',
+          : category === 'theoinf'
+            ? 'ti_metodichka'
+            : 'lec1',
   );
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
@@ -30,7 +32,9 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
           ? 'matan_rk2_theory'
           : category === 'matan'
             ? 'matan_theory'
-            : 'lec1',
+            : category === 'theoinf'
+              ? 'ti_metodichka'
+              : 'lec1',
     );
     setPage(1);
   }, [category]);
@@ -42,12 +46,15 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
         ? LECTURES.filter((l) => l.category === 'matan_rk2')
         : category === 'matan'
           ? LECTURES.filter((l) => l.category === 'matan')
-          : LECTURES.filter(
-              (l) =>
-                l.category !== 'rk' &&
-                l.category !== 'matan' &&
-                l.category !== 'matan_rk2',
-            );
+          : category === 'theoinf'
+            ? LECTURES.filter((l) => l.category === 'theoinf')
+            : LECTURES.filter(
+                (l) =>
+                  l.category !== 'rk' &&
+                  l.category !== 'matan' &&
+                  l.category !== 'matan_rk2' &&
+                  l.category !== 'theoinf',
+              );
 
   if (category.startsWith('custom_')) {
     return (
@@ -81,7 +88,9 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
                 ? 'PDF · Матан РК 2 (Теоретическая часть)'
                 : category === 'matan'
                   ? 'PDF-документы Экзамена по Матану'
-                  : 'Исходные PDF-материалы курса АИП'}
+                  : category === 'theoinf'
+                    ? 'PDF · Теоретическая информатика'
+                    : 'Исходные PDF-материалы курса АИП'}
           </h2>
           <p className="text-xs text-slate-500 dark:text-[#94A3B8] mt-0.5 tabular-nums">
             {category === 'rk'
@@ -90,7 +99,9 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
                 ? `${visibleLectures.length} PDF-документ · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: 33 карточки (определения №1–23 и теоремы №24–33)`
                 : category === 'matan'
                   ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: теория, задачи G22 и 3 методички МГТУ Ч.1–3`
-                  : `${visibleLectures.length} документов · перечень и 8 лекций`}
+                  : category === 'theoinf'
+                    ? `${visibleLectures.length} PDF-документа · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: методичка (все 89 стр.) и конспект лекций (стр. 1–52/103)`
+                    : `${visibleLectures.length} документов · перечень и 8 лекций`}
           </p>
         </div>
 

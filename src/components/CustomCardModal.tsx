@@ -6,6 +6,7 @@ import {
   MATAN_QUESTION_CHAPTERS,
   MATAN_RK2_QUESTION_CHAPTERS,
   RK_QUESTION_CHAPTERS,
+  THEOINF_QUESTION_CHAPTERS,
 } from '../data';
 import {
   LectureId,
@@ -34,9 +35,11 @@ export function CustomCardModal({
         ? [...MATAN_RK2_QUESTION_CHAPTERS]
         : category === 'matan'
           ? [...MATAN_QUESTION_CHAPTERS]
-          : category.startsWith('custom_')
-            ? ['Основной раздел', 'Теория и определения', 'Формулы и задачи']
-            : [...EXAM_QUESTION_CHAPTERS];
+          : category === 'theoinf'
+            ? [...THEOINF_QUESTION_CHAPTERS]
+            : category.startsWith('custom_')
+              ? ['Основной раздел', 'Теория и определения', 'Формулы и задачи']
+              : [...EXAM_QUESTION_CHAPTERS];
   const availableLectures =
     category === 'rk'
       ? LECTURES.filter((l) => l.category === 'rk')
@@ -44,17 +47,21 @@ export function CustomCardModal({
         ? LECTURES.filter((l) => l.category === 'matan_rk2')
         : category === 'matan'
           ? LECTURES.filter((l) => l.category === 'matan')
-          : LECTURES.filter(
-              (l) =>
-                l.category !== 'rk' &&
-                l.category !== 'matan' &&
-                l.category !== 'matan_rk2',
-            );
+          : category === 'theoinf'
+            ? LECTURES.filter((l) => l.category === 'theoinf')
+            : LECTURES.filter(
+                (l) =>
+                  l.category !== 'rk' &&
+                  l.category !== 'matan' &&
+                  l.category !== 'matan_rk2' &&
+                  l.category !== 'theoinf',
+              );
 
   const isMathCategory =
     category === 'rk' ||
     category === 'matan' ||
     category === 'matan_rk2' ||
+    category === 'theoinf' ||
     category.startsWith('custom_');
 
   const [question, setQuestion] = useState('');
@@ -75,7 +82,9 @@ export function CustomCardModal({
         ? 'matan_rk2_theory'
         : category === 'matan'
           ? 'matan_theory'
-          : 'lec1',
+          : category === 'theoinf'
+            ? 'ti_metodichka'
+            : 'lec1',
   );
   const [slidePage, setSlidePage] = useState<number>(1);
   const [slideLabel, setSlideLabel] = useState<string>('Слайд конспекта');

@@ -30,6 +30,7 @@ import {
   MATAN_QUESTION_CHAPTERS,
   MATAN_RK2_QUESTION_CHAPTERS,
   RK_QUESTION_CHAPTERS,
+  THEOINF_QUESTION_CHAPTERS,
 } from '../data';
 import {
   CardSRState,
@@ -221,6 +222,7 @@ export function FlashcardStage({
     if (category === 'rk') return RK_QUESTION_CHAPTERS;
     if (category === 'matan_rk2') return MATAN_RK2_QUESTION_CHAPTERS;
     if (category === 'matan') return MATAN_QUESTION_CHAPTERS;
+    if (category === 'theoinf') return THEOINF_QUESTION_CHAPTERS;
     if (category.startsWith('custom_')) {
       return Array.from(new Set(allCards.map((c) => c.chapter)));
     }
@@ -235,15 +237,18 @@ export function FlashcardStage({
           ? LECTURES.filter((l) => l.category === 'matan_rk2')
           : category === 'matan'
             ? LECTURES.filter((l) => l.category === 'matan')
-            : category.startsWith('custom_')
-              ? []
-              : LECTURES.filter(
-                  (l) =>
-                    l.category !== 'rk' &&
-                    l.category !== 'matan' &&
-                    l.category !== 'matan_rk2' &&
-                    l.id !== 'exam',
-                ),
+            : category === 'theoinf'
+              ? LECTURES.filter((l) => l.category === 'theoinf')
+              : category.startsWith('custom_')
+                ? []
+                : LECTURES.filter(
+                    (l) =>
+                      l.category !== 'rk' &&
+                      l.category !== 'matan' &&
+                      l.category !== 'matan_rk2' &&
+                      l.category !== 'theoinf' &&
+                      l.id !== 'exam',
+                  ),
     [category],
   );
 
@@ -1141,7 +1146,9 @@ export function FlashcardStage({
                     ? 'Быстрый поиск (асимптота, производная, Ферма, Ролль, Лагранж, Коши)...'
                     : category === 'matan'
                       ? 'Быстрый поиск (предел, Коши, Лагранж, Тейлор)...'
-                      : 'Быстрый поиск (термин, вопрос, оператор C++)...'
+                      : category === 'theoinf'
+                        ? 'Быстрый поиск (Хартли, Шеннон, энтропия, тезаурус, FIFO, триада)...'
+                        : 'Быстрый поиск (термин, вопрос, оператор C++)...'
               }
               aria-label="Поиск по всем вопросам и ответам"
               className="prism-input w-full h-[42px] pl-10 pr-3.5 text-xs rounded-xl text-slate-900 dark:text-[#F3F4F6] placeholder:text-slate-400 dark:placeholder:text-[#64748B]"
@@ -1176,6 +1183,11 @@ export function FlashcardStage({
                   <option value="matan_metodichka">Методички МГТУ Ч.1–3 (18)</option>
                   <option value="custom">Свои карточки</option>
                 </>
+              ) : category === 'theoinf' ? (
+                <>
+                  <option value="all">Вся ТИ ({allCards.length})</option>
+                  <option value="custom">Свои карточки</option>
+                </>
               ) : (
                 <>
                   <option value="all">Вся база ({allCards.length})</option>
@@ -1204,7 +1216,9 @@ export function FlashcardStage({
                     ? `PDF Матан РК 2 (${availableLectures.length} док. · ${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
                     : category === 'matan'
                       ? `Все PDF Матана (${availableLectures.length} док. · ${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
-                      : 'Все лекции (1.1–1.8) и Учебник C++'}
+                      : category === 'theoinf'
+                        ? `PDF ТИ · Губарь Ч.1 (${availableLectures.reduce((s, d) => s + d.pageCount, 0)} с.)`
+                        : 'Все лекции (1.1–1.8) и Учебник C++'}
               </option>
               {availableLectures.map((lec) => (
                 <option key={lec.id} value={lec.id}>
@@ -1230,7 +1244,9 @@ export function FlashcardStage({
                     ? 'Матан · РК 2 · Теория (1–33)'
                     : category === 'matan'
                       ? `Все разделы Матана (${availableChapters.length})`
-                      : `Все разделы АИП (${availableChapters.length})`}
+                      : category === 'theoinf'
+                        ? `Все разделы ТИ (${availableChapters.length})`
+                        : `Все разделы АИП (${availableChapters.length})`}
               </option>
               {availableChapters.map((ch) => (
                 <option key={ch} value={ch}>
@@ -1930,7 +1946,8 @@ export function FlashcardStage({
 
                       {activeCard.category === 'rk' ||
                       activeCard.category === 'matan' ||
-                      activeCard.category === 'matan_rk2' ? (
+                      activeCard.category === 'matan_rk2' ||
+                      activeCard.category === 'theoinf' ? (
                         (activeCard.mathFormulaLatex || activeCard.codeSnippet) && (
                           <div className="rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.06] p-4 space-y-2">
                             <p className="text-xs font-semibold text-cyan-800 dark:text-cyan-300">
@@ -2357,7 +2374,9 @@ export function FlashcardStage({
                                 ? `Р${card.id - 700}`
                                 : card.id >= 801 && card.id <= 899
                                   ? `Н${card.id - 800}`
-                                  : `${card.id}`;
+                                  : card.id >= 1001 && card.id <= 1299
+                                    ? `Т${card.id - 1000}`
+                                    : `${card.id}`;
 
                 return (
                   <button

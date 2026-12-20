@@ -269,6 +269,29 @@ function generateTicket(
     };
   }
 
+  // Theoretical Informatics: 2 theory questions (1001..1299) + 1 worked task
+  if (category === 'theoinf') {
+    const tiPool = allCards.filter((c) => c.id >= 1001 && c.id <= 1299);
+    const chosenTheory = pickRandom(
+      tiPool.length > 0 ? tiPool : allCards,
+      2,
+    ).map((card, i) => ({
+      card,
+      maxPoints: 5,
+      label: `Теория ТИ · Вопрос №${i + 1} (5 баллов)`,
+    }));
+    const chosenTask = pickRandom(tasks, 1).map((task) => ({
+      task,
+      maxPoints: 10,
+      label: 'Практическая задача ТИ (10 баллов)',
+    }));
+    return {
+      ticketCode: `ТИ-${ticketNum}`,
+      theory: chosenTheory,
+      practice: chosenTask,
+    };
+  }
+
   // Custom imported PDF subject: 3 theory questions
   if (category.startsWith('custom_')) {
     const picked = pickRandom(allCards, 3).map((card, i) => ({
@@ -619,11 +642,13 @@ export function ExamSimulator({
                   ? 'Официальная структура РК 2: Теория (3×1 + 1×2 = 5 б., зачёт ≥ 3) + Задачи (4×7 + 2×9 = 46 б., зачёт ≥ 27)'
                   : category === 'matan_rk2'
                     ? 'Тренировочный билет Матан · РК 2 (8 б.): 2 определения (2×2 = 4 б.) + 1 теорема (4 б.)'
-                    : category === 'matan'
-                      ? ticket.officialTicketNumber
-                        ? `Официальный билет ФН-12 (20-08) №${ticket.officialTicketNumber} (30 б.): Вопрос №1 (4 б.) + 5 задач (5+5+5+6+5 = 26 б.)`
-                        : 'Структура билета Матан G22 (40 б.): Теория (2×5 + 1×4 = 14 б., порог ≥ 8) + 5 задач (5+5+5+6+5 = 26 б., порог ≥ 15)'
-                      : 'Структура экзамена АИП: 2 вопроса теории из разных глав + 1 экзаменационная задача'}
+                    : category === 'theoinf'
+                      ? 'Тренировочный билет ТИ (20 б.): 2 вопроса теории (2×5 = 10 б.) + 1 задача (10 б.)'
+                      : category === 'matan'
+                        ? ticket.officialTicketNumber
+                          ? `Официальный билет ФН-12 (20-08) №${ticket.officialTicketNumber} (30 б.): Вопрос №1 (4 б.) + 5 задач (5+5+5+6+5 = 26 б.)`
+                          : 'Структура билета Матан G22 (40 б.): Теория (2×5 + 1×4 = 14 б., порог ≥ 8) + 5 задач (5+5+5+6+5 = 26 б., порог ≥ 15)'
+                        : 'Структура экзамена АИП: 2 вопроса теории из разных глав + 1 экзаменационная задача'}
               </span>
             </div>
             <h2 className="mt-1 text-lg font-semibold text-slate-900 dark:text-[#F3F4F6]">
@@ -632,9 +657,11 @@ export function ExamSimulator({
                 ? 'Ангем РК 2'
                 : category === 'matan_rk2'
                   ? 'Матан · РК 2 (Теория)'
-                  : category === 'matan'
-                    ? ticket.officialTitle ?? 'Матан · Экзамен ФН-12 / G22'
-                    : 'Экзамен АИП'}
+                  : category === 'theoinf'
+                    ? 'Теоретическая информатика'
+                    : category === 'matan'
+                      ? ticket.officialTitle ?? 'Матан · Экзамен ФН-12 / G22'
+                      : 'Экзамен АИП'}
               )
             </h2>
           </div>
@@ -1283,7 +1310,8 @@ export function ExamSimulator({
               {/* RK / Matan Auto Answer Verifier */}
               {(category === 'rk' ||
                 category === 'matan' ||
-                category === 'matan_rk2') &&
+                category === 'matan_rk2' ||
+                category === 'theoinf') &&
                 hint && (
                 <div className="space-y-2">
                   <div className="flex flex-col sm:flex-row gap-2">

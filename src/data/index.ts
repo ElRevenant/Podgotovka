@@ -17,6 +17,10 @@ import {
   MATAN_OFFICIAL_TICKETS,
   MatanOfficialTicketSpec,
 } from './matanExamTickets';
+import {THEOINF_QUESTIONS_PART_1} from './theoinfQuestionsPart1';
+import {THEOINF_QUESTIONS_PART_2} from './theoinfQuestionsPart2';
+import {THEOINF_QUESTIONS_PART_3} from './theoinfQuestionsPart3';
+import {THEOINF_TASKS as BASE_THEOINF_TASKS} from './theoinfTasks';
 import {QuestionChapter, TaskCard, TheoryCard} from '../types/study';
 
 export {LECTURES, LECTURE_MAP} from './lectures';
@@ -29,6 +33,9 @@ export {MATAN_THEOREMS} from './matanQuestionsTheorems';
 export {MATAN_DEFINITIONS} from './matanQuestionsDefs';
 export {MATAN_METODICHKA_CARDS} from './matanMetodichkaCards';
 export {MATAN_RK2_CARDS} from './matanRk2Cards';
+export {THEOINF_QUESTIONS_PART_1} from './theoinfQuestionsPart1';
+export {THEOINF_QUESTIONS_PART_2} from './theoinfQuestionsPart2';
+export {THEOINF_QUESTIONS_PART_3} from './theoinfQuestionsPart3';
 export {MATAN_EXAM_TICKET_TASKS, MATAN_OFFICIAL_TICKETS};
 export type {MatanOfficialTicketSpec};
 
@@ -41,6 +48,8 @@ export const MATAN_TASKS: TaskCard[] = [
   ...BASE_MATAN_TASKS,
   ...MATAN_EXAM_TICKET_TASKS,
 ];
+
+export const THEOINF_TASKS: TaskCard[] = [...BASE_THEOINF_TASKS];
 
 /** Official 50 exam questions from the exam sheet (IDs 1..50) */
 export const OFFICIAL_EXAM_QUESTIONS: TheoryCard[] = [
@@ -69,6 +78,13 @@ export const MATAN_QUESTIONS: TheoryCard[] = [
 
 /** Dedicated Matan RK 2 theoretical deck (IDs 701..733) */
 export const MATAN_RK2_QUESTIONS: TheoryCard[] = [...MATAN_RK2_CARDS];
+
+/** Complete built-in Theoretical Informatics deck (IDs 1001..1299; Part 1: 1001..1040, Part 2: 1041..1090, Part 3: 1091..1104) */
+export const THEOINF_QUESTIONS: TheoryCard[] = [
+  ...THEOINF_QUESTIONS_PART_1,
+  ...THEOINF_QUESTIONS_PART_2,
+  ...THEOINF_QUESTIONS_PART_3,
+];
 
 export const EXAM_QUESTION_CHAPTERS: QuestionChapter[] = [
   'Глава 1 · Простейшие конструкции и ввод-вывод',
@@ -100,6 +116,21 @@ export const MATAN_QUESTION_CHAPTERS: QuestionChapter[] = [
 
 export const MATAN_RK2_QUESTION_CHAPTERS: QuestionChapter[] = [
   'Матан · РК 2 · Теория (вопр. 1–33)',
+];
+
+export const THEOINF_QUESTION_CHAPTERS: QuestionChapter[] = [
+  'ТИ · Введение и свойства информации (§1.1)',
+  'ТИ · Измерение, Хартли и Шеннон (§1.2–1.3)',
+  'ТИ · Энтропия и информация (§1.4)',
+  'ТИ · Данные и структуры данных (§1.5)',
+  'ТИ · Системы счисления и переводы (§2.1–2.2)',
+  'ТИ · Машинные коды и разрядная сетка (§2.3–2.4)',
+  'ТИ · Компьютерная арифметика (§2.5)',
+  'ТИ · Алгебра логики и булевы функции (§3.1–3.4)',
+  'ТИ · СДНФ и минимизация ФАЛ (§3.5–3.6)',
+  'ТИ · Логические элементы, сумматоры, триггеры и счётчики (§3.7–3.8)',
+  'ТИ · Словарь терминов и модели',
+  'ТИ · Конспект лекций (нюансы и примеры)',
 ];
 
 export const QUESTION_CHAPTERS: QuestionChapter[] = EXAM_QUESTION_CHAPTERS;

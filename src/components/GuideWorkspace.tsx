@@ -81,9 +81,11 @@ export const GuideWorkspace: React.FC<GuideWorkspaceProps> = ({
         ? 'Математический анализ (РК 2 · Теория)'
         : currentSubject === 'rk'
           ? 'Аналитическая геометрия (РК 2)'
-          : currentSubject === 'exam'
-            ? 'Алгоритмизация и программирование (АИП)'
-            : subjectTitle;
+          : currentSubject === 'theoinf'
+            ? 'Теоретическая информатика (ТИ)'
+            : currentSubject === 'exam'
+              ? 'Алгоритмизация и программирование (АИП)'
+              : subjectTitle;
 
   return (
     <div className="space-y-8 pb-10">

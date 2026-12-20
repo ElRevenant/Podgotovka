@@ -61,7 +61,13 @@ type TaskFilterOption =
   | 'matan-2'
   | 'matan-3'
   | 'matan-4'
-  | 'matan-5';
+  | 'matan-5'
+  | 'ti-1'
+  | 'ti-2'
+  | 'ti-3'
+  | 'ti-4'
+  | 'ti-5'
+  | 'ti-6';
 
 type RkLayoutMode = 'book' | 'single';
 
@@ -559,7 +565,16 @@ export function TasksWorkspace({
     'matan-5': tasks.filter((t) => t.kind === 'matan-5').length,
   };
 
-  if (category === 'rk' || category === 'matan') {
+  const tiSetCounts = {
+    'ti-1': tasks.filter((t) => t.kind === 'ti-1').length,
+    'ti-2': tasks.filter((t) => t.kind === 'ti-2').length,
+    'ti-3': tasks.filter((t) => t.kind === 'ti-3').length,
+    'ti-4': tasks.filter((t) => t.kind === 'ti-4').length,
+    'ti-5': tasks.filter((t) => t.kind === 'ti-5').length,
+    'ti-6': tasks.filter((t) => t.kind === 'ti-6').length,
+  };
+
+  if (category === 'rk' || category === 'matan' || category === 'theoinf') {
     const anySolutionOpen = visibleTasks.some(
       (t) => (revealLevels[t.id] ?? 0) >= getFullLevel(t),
     );
@@ -573,7 +588,9 @@ export function TasksWorkspace({
               <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F3F4F6]">
                 {category === 'matan'
                   ? `Практика Матан · ${tasks.length} решённых задач (G22 + Методички МГТУ Ч.1–3)`
-                  : 'Практика РК 2 · Все 17 задач с подсказками и автопроверкой ответа'}
+                  : category === 'theoinf'
+                    ? `Практика ТИ · ${tasks.length} разобранных задач (метод. 89 стр. + лекции 1–52/103)`
+                    : 'Практика РК 2 · Все 17 задач с подсказками и автопроверкой ответа'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
                 Решил сам:{' '}
@@ -627,6 +644,36 @@ export function TasksWorkspace({
                       }`}
                     >
                       {tab.label} ({matanSetCounts[tab.id]})
+                    </button>
+                  ))}
+                </>
+              ) : category === 'theoinf' ? (
+                <>
+                  {(
+                    [
+                      {id: 'ti-1', label: '1. Измерение / Хартли'},
+                      {id: 'ti-2', label: '2. Шеннон / Энтропия'},
+                      {id: 'ti-3', label: '3. Условная / Данные'},
+                      {id: 'ti-4', label: '4. Системы счисления'},
+                      {id: 'ti-5', label: '5. Коды и арифметика'},
+                      {id: 'ti-6', label: '6. Логика и схемы'},
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setKindFilter(tab.id);
+                        const firstMatch = tasks.find((t) => t.kind === tab.id);
+                        if (firstMatch) onSelectTaskId(firstMatch.id);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        kindFilter === tab.id
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-[#F3F4F6]'
+                      }`}
+                    >
+                      {tab.label} ({tiSetCounts[tab.id]})
                     </button>
                   ))}
                 </>
@@ -1022,7 +1069,9 @@ export function TasksWorkspace({
                 heading={
                   category === 'matan'
                     ? 'Полный лист PDF с задачами Матана (G22)'
-                    : 'Полный лист PDF с задачей РК 2'
+                    : category === 'theoinf'
+                      ? 'Страница методички А.М. Губарь (Ч.1)'
+                      : 'Полный лист PDF с задачей РК 2'
                 }
                 compact
                 defaultHidden={false}

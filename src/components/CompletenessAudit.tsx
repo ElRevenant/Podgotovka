@@ -31,6 +31,8 @@ type AuditFilter =
   | 'matan_theorems'
   | 'matan_defs'
   | 'matan_metodichka'
+  | 'theoinf_info'
+  | 'theoinf_numsys'
   | 'unseen';
 
 export function CompletenessAudit({
@@ -72,6 +74,10 @@ export function CompletenessAudit({
       }
     } else if (category === 'matan_rk2') {
       for (let i = 701; i <= 733; i++) {
+        if (!idsPresent.has(i)) missingOfficial++;
+      }
+    } else if (category === 'theoinf') {
+      for (let i = 1001; i <= 1104; i++) {
         if (!idsPresent.has(i)) missingOfficial++;
       }
     } else if (category === 'matan') {
@@ -137,6 +143,18 @@ export function CompletenessAudit({
       matanMetodichkaCount,
       matanPdfCount,
       matanPdfPages,
+      theoinfInfoCount: allCards.filter(
+        (q) =>
+          q.id >= 1001 &&
+          q.id <= 1299 &&
+          !q.chapter.startsWith('ТИ · Системы счисления'),
+      ).length,
+      theoinfNumSysCount: allCards.filter(
+        (q) =>
+          q.id >= 1001 &&
+          q.id <= 1299 &&
+          q.chapter.startsWith('ТИ · Системы счисления'),
+      ).length,
       extraCount,
       customCount,
       examTasksCount: examTasks.length,
@@ -198,6 +216,22 @@ export function CompletenessAudit({
       if (
         coverageFilter === 'matan_metodichka' &&
         (item.id < 601 || item.id > 699)
+      ) {
+        return false;
+      }
+      if (
+        coverageFilter === 'theoinf_info' &&
+        (item.id < 1001 ||
+          item.id > 1299 ||
+          item.chapter.startsWith('ТИ · Системы счисления'))
+      ) {
+        return false;
+      }
+      if (
+        coverageFilter === 'theoinf_numsys' &&
+        (item.id < 1001 ||
+          item.id > 1299 ||
+          !item.chapter.startsWith('ТИ · Системы счисления'))
       ) {
         return false;
       }
@@ -320,6 +354,59 @@ export function CompletenessAudit({
             </p>
             <p className="mt-1.5 text-xs text-slate-600 dark:text-[#D1D5DB] tabular-nums">
               1 PDF · 4 стр. · Своих карточек: {stats.customCount}
+            </p>
+          </div>
+        </section>
+      ) : category === 'theoinf' ? (
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Карточки теории ТИ (все 89 стр.)
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.totalCards - stats.customCount}
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Информ., СС, коды, логика, схемы, словарь</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Разобранные задачи ТИ
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {tasks.length}
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Пошаговые решения и автопроверка</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Пропущено номеров (1001–1104)
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.missingOfficial}
+            </p>
+            <p className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Без пропусков по методичке и лекциям 1–52</span>
+            </p>
+          </div>
+
+          <div className="prism-surface rounded-2xl p-4">
+            <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Привязка к PDF «Губарь Ч.1»
+            </p>
+            <p className="mt-1 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-[#F3F4F6]">
+              {stats.withAnswerSlides} / {stats.totalCards}
+            </p>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-[#D1D5DB] tabular-nums">
+              2 PDF · 192 стр. (метод. 89 + лекции 1–52/103)
             </p>
           </div>
         </section>
@@ -519,6 +606,39 @@ export function CompletenessAudit({
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-400">
                         {card.badgeLabel ?? `РК 2 · №${qId - 700}`}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
+                    </div>
+                    <p className="mt-1 text-xs font-medium text-slate-900 dark:text-[#F3F4F6] line-clamp-2">
+                      {card.question}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : category === 'theoinf' ? (
+          <>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-[#F3F4F6]">
+              Аудит «Теоретическая информатика»: {stats.totalCards - stats.customCount} карточек + {tasks.length} задач (метод. 89 стр. + лекции 1–52/103)
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-[#D1D5DB]">
+              Полностью разобрана методичка А.М. Губарь «Начальный курс информатики. Часть 1» (PDF стр. 1–89 из 89) и добавлены уникальные нюансы, доказательства и примеры из конспекта лекций Ч.1 (PDF стр. 1–52 из 103): модуль перехода логарифма, аддитивность Хартли, пример шахматиста, формулы Клаузиуса и Больцмана, график бинарной энтропии H(p), кольцевое переполнение и контрпример дистрибутивности, сравнение массива и записи, «обратный магазин», Lisp, римская СС, кривая F(q), полином до n−1 и полный цикл AB4₁₆.
+            </p>
+            <div className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3">
+              {[1014, 1046, 1072, 1083].map((qId) => {
+                const card = allCards.find((q) => q.id === qId);
+                if (!card) return null;
+                return (
+                  <button
+                    key={qId}
+                    type="button"
+                    onClick={() => onOpenQuestion(qId)}
+                    className="text-left rounded-lg border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#0B101B] p-3.5 hover:border-sky-400 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-semibold text-sky-700 dark:text-sky-400">
+                        {card.badgeLabel ?? `ТИ · №${qId - 1000}`}
                       </span>
                       <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
                     </div>
@@ -730,6 +850,31 @@ export function CompletenessAudit({
                   }`}
                 >
                   Теоремы 24–33 ({stats.matanRk2TheoremsCount})
+                </button>
+              </>
+            ) : category === 'theoinf' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setCoverageFilter('theoinf_info')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    coverageFilter === 'theoinf_info'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8]'
+                  }`}
+                >
+                  Теория информации и данные ({stats.theoinfInfoCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCoverageFilter('theoinf_numsys')}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    coverageFilter === 'theoinf_numsys'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8]'
+                  }`}
+                >
+                  Системы счисления ({stats.theoinfNumSysCount})
                 </button>
               </>
             ) : category === 'matan' ? (

@@ -1,4 +1,9 @@
-export type BuiltinStudyCategory = 'exam' | 'rk' | 'matan' | 'matan_rk2';
+export type BuiltinStudyCategory =
+  | 'exam'
+  | 'rk'
+  | 'matan'
+  | 'matan_rk2'
+  | 'theoinf';
 export type StudyCategory = BuiltinStudyCategory | `custom_${string}`;
 
 export type LectureId =
@@ -34,7 +39,9 @@ export type LectureId =
   | 'matan_bilet_17'
   | 'matan_bilet_20'
   | 'matan_bilet_21'
-  | 'matan_bilet_22';
+  | 'matan_bilet_22'
+  | 'ti_metodichka'
+  | 'ti_lectures';
 
 export type MasteryStatus = 'unseen' | 'hard' | 'learning' | 'known';
 
@@ -89,6 +96,18 @@ export type QuestionChapter =
   | 'Матан · Монотонность, экстремумы и выпуклость (вопр. 43–49)'
   | 'Матан · Методички МГТУ (Ч.1–3 · алгоритмы и таблицы)'
   | 'Матан · РК 2 · Теория (вопр. 1–33)'
+  | 'ТИ · Введение и свойства информации (§1.1)'
+  | 'ТИ · Измерение, Хартли и Шеннон (§1.2–1.3)'
+  | 'ТИ · Энтропия и информация (§1.4)'
+  | 'ТИ · Данные и структуры данных (§1.5)'
+  | 'ТИ · Системы счисления и переводы (§2.1–2.2)'
+  | 'ТИ · Машинные коды и разрядная сетка (§2.3–2.4)'
+  | 'ТИ · Компьютерная арифметика (§2.5)'
+  | 'ТИ · Алгебра логики и булевы функции (§3.1–3.4)'
+  | 'ТИ · СДНФ и минимизация ФАЛ (§3.5–3.6)'
+  | 'ТИ · Логические элементы, сумматоры, триггеры и счётчики (§3.7–3.8)'
+  | 'ТИ · Словарь терминов и модели'
+  | 'ТИ · Конспект лекций (нюансы и примеры)'
   | (string & {});
 
 export interface SlideAttachment {
@@ -116,9 +135,9 @@ export interface LectureDoc {
 export type CoverageStatus = 'full' | 'supplemented' | 'lecture-extra' | 'custom';
 
 export interface TheoryCard {
-  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..232 Angeom RK-2 cards, 501..618 Matan exam cards, 701..733 Matan RK-2 cards, 1000+ user custom cards */
+  /** Question number: 1..50 official exam questions, 51..62 lecture deep-dive topics, 201..232 Angeom RK-2 cards, 501..618 Matan exam cards, 701..733 Matan RK-2 cards, 1001..1299 Theoretical Informatics cards, 1300+ user custom cards */
   id: number;
-  /** Category: 'exam' (АИП), 'rk' (Ангем РК 2), 'matan' (Матан Экзамен), 'matan_rk2' (Матан РК 2) */
+  /** Category: 'exam' (АИП), 'rk' (Ангем РК 2), 'matan' (Матан Экзамен), 'matan_rk2' (Матан РК 2), 'theoinf' (Теоретическая информатика) */
   category?: StudyCategory;
   /** Display badge label (e.g., "Базовый вопрос №1", "Повыш. сложность №3", "Задача №1") */
   badgeLabel?: string;
@@ -185,7 +204,13 @@ export interface TaskCard {
     | 'matan-2'
     | 'matan-3'
     | 'matan-4'
-    | 'matan-5';
+    | 'matan-5'
+    | 'ti-1'
+    | 'ti-2'
+    | 'ti-3'
+    | 'ti-4'
+    | 'ti-5'
+    | 'ti-6';
   badgeNumber: string;
   title: string;
   chapter?: QuestionChapter | 'Экзаменационные задачи';

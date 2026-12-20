@@ -53,9 +53,11 @@ export function StudyAnalyticsPanel({
         ? 'Матан РК 2'
         : category === 'matan'
           ? 'экзамена Матан'
-          : category === 'exam'
-            ? 'экзамена АИП'
-            : subjectLabel || 'экзамена';
+          : category === 'theoinf'
+            ? 'экзамена ТИ'
+            : category === 'exam'
+              ? 'экзамена АИП'
+              : subjectLabel || 'экзамена';
 
   const {todayTotal, bestStreak} = useMemo(
     () => computeActivityStreaks(activityLog, plannerSettings.dailyGoal),

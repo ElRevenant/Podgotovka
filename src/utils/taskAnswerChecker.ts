@@ -1375,6 +1375,240 @@ export function checkRkTaskAnswer(
         : {isCorrect: false, feedback: 'Решите числитель производной x² − 2x − 1 = 0 ⇒ x = 1 ± √2.'};
     }
 
+    case 'ti-task-1': {
+      const ok = nums.some((n) => approxEq(n, 4)) && nums.some((n) => approxEq(n, 32));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! log₂ 16 = 4 вопроса, а 5 вопросов различают 2⁵ = 32 числа.'}
+        : {isCorrect: false, feedback: 'Используйте формулу дихотомии k = log₂ N и N = 2^k (ответ: 4 и 32).'};
+    }
+    case 'ti-task-2': {
+      const ok = nums.some((n) => approxEq(n, 0.6, 0.01));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! C = I_c / V = 120 / 200 = 0,6.'}
+        : {isCorrect: false, feedback: 'Разделите воспринятую информацию I_c = 120 на объём V = 200.'};
+    }
+    case 'ti-task-3': {
+      const ok = nums.some((n) => approxEq(n, 0.375, 0.01));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! p = 3/8 = 0,375 (исходы 001, 010, 100 из 8).'}
+        : {isCorrect: false, feedback: 'Всего 2³ = 8 исходов; ровно один «орёл» встречается в 3 из них.'};
+    }
+    case 'ti-task-4': {
+      const ok = nums.some((n) => approxEq(n, 1.46, 0.03));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! H ≈ 0,500 + 0,528 + 0,431 ≈ 1,46 бит.'}
+        : {isCorrect: false, feedback: 'Вычислите H = −(1/2 log₂ 1/2 + 1/3 log₂ 1/3 + 1/6 log₂ 1/6) ≈ 1,46 бит.'};
+    }
+    case 'ti-task-5': {
+      const ok =
+        nums.some((n) => approxEq(n, 5.09, 0.12)) ||
+        (nums.some((n) => approxEq(n, 5, 0.01)) && !nums.some((n) => approxEq(n, 34)));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! I_Хартли = log₂ 34 ≈ 5,09 бит (≈ 5 бит), что больше H_Шеннон ≈ 4,72 бит.'}
+        : {isCorrect: false, feedback: 'Вычислите log₂ 34 (чуть больше 5, так как 2⁵ = 32).'};
+    }
+    case 'ti-task-6': {
+      const ok = nums.some((n) => approxEq(n, 900)) || norm.includes('переполн');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! a + (b − c) = 900, а (a + b) = 1000 вызывает переполнение 3-разрядной сетки.'}
+        : {isCorrect: false, feedback: 'Сначала вычислите 600 + (400 − 100) = 900 и сравните 600 + 400 с максимумом 999.'};
+    }
+    case 'ti-task-7': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('100011') && c.includes('2af');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 35₁₀ = 100011₂ и 687₁₀ = 2AF₁₆.'}
+        : {isCorrect: false, feedback: 'Проверьте оба остаточных деления: 35 на 2 и 687 на 16 (остатки 15 = F, 10 = A).'};
+    }
+    case 'ti-task-8': {
+      const ok = norm.replace(/\s+/g, '').includes('11110001');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 241 = 128 + 64 + 32 + 16 + 1 = 11110001₂.'}
+        : {isCorrect: false, feedback: 'Разложите 241 по степеням 2 (128, 64, 32, 16, 8, 4, 2, 1) — не потеряйте три нуля.'};
+    }
+    case 'ti-task-9': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('315') && c.includes('cd');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 11001101₂ = 315₈ (триады) = CD₁₆ (тетрады).'}
+        : {isCorrect: false, feedback: 'Группируйте справа налево: по 3 бита (011 001 101) и по 4 бита (1100 1101).'};
+    }
+    case 'ti-task-10': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('1565') && c.includes('885') && c.includes('375');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 1101110101₂ = 1565₈ = 885₁₀ = 375₁₆ (и обратно по тетрадам).'}
+        : {isCorrect: false, feedback: 'Нужны три значения: 8-ричное (триады), 10-чное (степени 8) и 16-ричное (деление на 16).'};
+    }
+    case 'ti-task-11': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('0.001');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 0,125₁₀ = 0,001₂ (1/8 = 2⁻³).'}
+        : {isCorrect: false, feedback: 'Умножайте дробь на 2 трижды: 0,250 (0) → 0,500 (0) → 1,000 (1) ⇒ 0,001₂.'};
+    }
+    case 'ti-task-12': {
+      const ok = nums.some((n) => approxEq(n, 54.75, 0.01));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 110110,11₂ = 54 + 0,75 = 54,75₁₀ (219/4 = 54,75).'}
+        : {isCorrect: false, feedback: 'Целая часть 110110₂ = 54, дробная часть 0,11₂ = 0,5 + 0,25 = 0,75.'};
+    }
+    case 'ti-task-13': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c.includes('1.0010') &&
+        c.includes('1.0011') &&
+        c.includes('11.01010') &&
+        c.includes('11.01011');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Все 4 кода ([x]_обр, [x]_доп, [y]_обр^м, [y]_доп^м) найдены без ошибок.'}
+        : {isCorrect: false, feedback: 'Проверьте все 4 кода: 1,0010; 1,0011; 11,01010; 11,01011 (в модифицированном коде знак «−» = 11).'};
+    }
+    case 'ti-task-14': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('c21') && (c.includes('32767') || nums.some((n) => approxEq(n, 32767)));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 3105₁₀ = C21₁₆ (0 000 1100 0010 0001), максимум 2¹⁵ − 1 = 32 767.'}
+        : {isCorrect: false, feedback: 'Нужны 16-ричная запись C21 и максимум 2¹⁵ − 1 = 32767 (1 бит уходит на знак!).'};
+    }
+    case 'ti-task-15': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = (c.includes('0.101') || c.includes('10100')) && c.includes('11');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! N₂ = 0,10100 · 10¹¹ (сдвиг влево на 2 бита, порядок 101₂ − 10₂ = 11₂).'}
+        : {isCorrect: false, feedback: 'Сдвиньте мантиссу 0,00101 влево на 2 разряда (0,10100) и уменьшите порядок 101₂ на 2 (11₂).'};
+    }
+    case 'ti-task-16': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('00.0111') || c.includes('0.0111');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Сумма равна 00,0111 (13 − 6 = 7, переполнения нет).'}
+        : {isCorrect: false, feedback: 'В доп. коде перенос 1 отбрасывается, в обр. коде добавляется к мл. разряду — оба дают 00,0111.'};
+    }
+    case 'ti-task-17': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('1.11110') || c.includes('1.1111') || nums.some((n) => approxEq(n, -30));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Знак 0 ⊕ 1 = 1, модуль 11110₂ (30) ⇒ 1,11110 (−30₁₀).'}
+        : {isCorrect: false, feedback: 'Сложите знаки (0 + 1 = 1) и умножьте 0,110 × 0,101 = 0,11110.'};
+    }
+    case 'ti-task-18': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('0.00110011') || c.includes('0.0011');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 0,00100 : 0,10100 = 0,00110011…₂ (= 0,2₁₀).'}
+        : {isCorrect: false, feedback: 'Проверьте первые 4 бита частного: 4/20 = 0,2 = 0,(0011)₂.'};
+    }
+    case 'ti-task-19': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        (c.includes('0.10010') && c.includes('0.100001110')) ||
+        (c.includes('0.1001') && c.includes('1001') && c.includes('101')) ||
+        (nums.some((n) => approxEq(n, 18)) && nums.some((n) => approxEq(n, 270)));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 0,10010·10¹⁰¹ (18) и 0,100001110·10¹⁰⁰¹ (270).'}
+        : {isCorrect: false, feedback: 'Проверьте сумму (0,10010·10¹⁰¹ = 18) и произведение (0,100001110·10¹⁰⁰¹ = 270).'};
+    }
+    case 'ti-task-20': {
+      const c = norm.replace(/\s+/g, '');
+      const hasVars = c.includes('p') && c.includes('q') && c.includes('r');
+      const hasImp = c.includes('->') || c.includes('→') || c.includes('=>');
+      const hasNeg = c.includes('!') || c.includes('¬') || c.includes('не') || c.includes('~');
+      const ok = hasVars && hasImp && hasNeg;
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! (P ∧ ¬Q) → R (или без скобок по приоритету: P ∧ Q̄ → R).'}
+        : {isCorrect: false, feedback: 'В формуле должны быть P, ¬Q, R, конъюнкция и импликация: (P ∧ ¬Q) → R.'};
+    }
+    case 'ti-task-21': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        arraysMatch(nums, [1, 0, 1]) ||
+        c.includes('101') ||
+        (c.includes('a=1') && c.includes('b=0') && c.includes('c=1'));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! A → B ∨ ¬C ложно в единственной строке f(1, 0, 1) = 0.'}
+        : {isCorrect: false, feedback: 'Импликация ложна, когда A = 1 и B ∨ ¬C = 0 (т. е. B = 0 и C = 1).'};
+    }
+    case 'ti-task-22': {
+      const c = norm.replace(/\s+/g, '');
+      const hasAll = c.includes('x1') && c.includes('x2') && c.includes('x3');
+      const hasOr = c.includes('∨') || c.includes('v') || c.includes('+') || c.includes('|');
+      const hasNeg = c.includes('!') || c.includes('¬') || c.includes('~') || c.includes('̄') || c.includes('не');
+      const ok = hasAll && hasOr && hasNeg;
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Упрощённая форма: F = x̄₁x₂ ∨ x₁x̄₂x₃.'}
+        : {isCorrect: false, feedback: 'Склейте f₂ и f₃ (вынеся x̄₁x₂): должно получиться x̄₁x₂ ∨ x₁x̄₂x₃.'};
+    }
+    case 'ti-task-23': {
+      const c = norm.replace(/\s+/g, '');
+      const hasAll = c.includes('x1') && c.includes('x2') && c.includes('x3');
+      const hasOr = c.includes('∨') || c.includes('v') || c.includes('+') || c.includes('|');
+      const ok =
+        hasAll &&
+        hasOr &&
+        (c.includes('x1x3') || c.includes('x1*x3') || c.includes('x1x2') || c.includes('x1*x2'));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Обе равноценные МДНФ: x̄₁x̄₂ ∨ x₂x̄₃ ∨ x₁x₃ и x̄₁x̄₃ ∨ x̄₂x₃ ∨ x₁x₂.'}
+        : {isCorrect: false, feedback: 'Упростите до 3 парных конъюнкций (например: !x1!x2 ∨ x2!x3 ∨ x1x3).'};
+    }
+    case 'ti-task-24': {
+      const c = norm.replace(/\s+/g, '');
+      const hasPairs =
+        (c.includes('xy') || c.includes('x*y') || c.includes('xiy')) &&
+        (c.includes('xp') || c.includes('x*p') || c.includes('xip')) &&
+        (c.includes('yp') || c.includes('y*p') || c.includes('yip'));
+      return hasPairs
+        ? {isCorrect: true, feedback: 'Верно! Pᵢ₊₁ = xᵢyᵢ ∨ xᵢPᵢ ∨ yᵢPᵢ (перенос = 1 при хотя бы двух единицах).'}
+        : {isCorrect: false, feedback: 'Должны остаться три парные конъюнкции: xy ∨ xP ∨ yP.'};
+    }
+    case 'ti-task-25': {
+      const c = norm.replace(/\s+/g, '');
+      const has10 = c.includes('110') || (c.includes('t2') && c.includes('t3'));
+      const has21 = c.includes('1011') || (c.includes('t1') && c.includes('t2') && c.includes('t4'));
+      return has10 && has21
+        ? {isCorrect: true, feedback: 'Верно! k=10: 16−10=6=110₂ (T₂, T₃); k=21: 32−21=11=1011₂ (T₁, T₂, T₄).'}
+        : {isCorrect: false, feedback: 'Вычислите d = 2ⁿ − k в двоичной записи: 16−10 = 6 = 110₂ и 32−21 = 11 = 1011₂.'};
+    }
+    case 'ti-task-26': {
+      const ok = nums.some((n) => approxEq(n, 500)) || norm.includes('переполн');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Слева 5·(200 − 100) = 500, а справа произведение 5·200 = 1000 переполняет 3-разрядную сетку.'}
+        : {isCorrect: false, feedback: 'Вычислите 5·(200 − 100) = 500 и проверьте, помещается ли 5·200 = 1000 в диапазон 000..999.'};
+    }
+    case 'ti-task-27': {
+      const ok = nums.some((n) => approxEq(n, 1946));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! MCMXLVI = 1000 + 900 + 40 + 5 + 1 = 1946.'}
+        : {isCorrect: false, feedback: 'Учтите вычитательные пары: CM = 900 и XL = 40 (итого 1000 + 900 + 40 + 6).'};
+    }
+    case 'ti-task-28': {
+      const ok = nums.some((n) => approxEq(n, 101)) && nums.some((n) => approxEq(n, 964));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 145₈ = 101₁₀ и 3C4₁₆ = 964₁₀.'}
+        : {isCorrect: false, feedback: 'Проверьте обе суммы: 64 + 32 + 5 = 101 и 3·256 + 12·16 + 4 = 964.'};
+    }
+    case 'ti-task-29': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('1100101') && c.includes('145') && c.includes('65');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 101₁₀ = 1100101₂ = 145₈ = 65₁₆.'}
+        : {isCorrect: false, feedback: 'Нужны три записи числа 101₁₀: двоичная (1100101), восьмеричная (145) и шестнадцатеричная (65).'};
+    }
+    case 'ti-task-30': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('101110111') && c.includes('101000011001');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 567₈ = 101110111₂ и A19₁₆ = 101000011001₂.'}
+        : {isCorrect: false, feedback: 'Проверьте замену 1 = 0001 (тетрада) и 5=101, 6=110, 7=111 (триады).'};
+    }
+    case 'ti-task-31': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('2740') && c.includes('5264') && c.includes('101010110100');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! AB4₁₆ = 2740₁₀ = 5264₈ = 101010110100₂ = AB4₁₆.'}
+        : {isCorrect: false, feedback: 'Нужны все три шага: 2740 (10-я), 5264 (8-я) и 101010110100 (2-я).'};
+    }
+
     default: {
       const ticketTask = MATAN_EXAM_TICKET_TASKS.find((t) => t.id === taskId);
       if (ticketTask && ticketTask.expectedOutput) {

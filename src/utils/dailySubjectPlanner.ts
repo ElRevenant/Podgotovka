@@ -18,6 +18,8 @@ import {
   RK_QUESTIONS,
   RK_TASKS,
   TASKS_AND_EXAMPLES,
+  THEOINF_QUESTIONS,
+  THEOINF_TASKS,
 } from '../data';
 import {addDaysToDateKey, getLocalDateKey} from './cardHelpers';
 import {getCardSRState} from './spacedRepetition';
@@ -378,7 +380,9 @@ export function computeSubjectDailyPlan(params: {
       ? addDaysToDateKey(7)
       : category === 'matan'
         ? addDaysToDateKey(14)
-        : addDaysToDateKey(21));
+        : category === 'theoinf'
+          ? addDaysToDateKey(16)
+          : addDaysToDateKey(21));
 
   const todayMidnight = new Date(`${todayKey}T00:00:00`).getTime();
   const targetMidnight = new Date(`${examDateIso}T00:00:00`).getTime();
@@ -757,6 +761,10 @@ export function computeAllSubjectsDailyPlans(params: {
     ...RK_QUESTIONS,
     ...customCards.filter((c) => c.category === 'rk'),
   ];
+  const theoinfCards = [
+    ...THEOINF_QUESTIONS,
+    ...customCards.filter((c) => c.category === 'theoinf'),
+  ];
   const examCards = [
     ...EXAM_QUESTIONS,
     ...customCards.filter(
@@ -764,11 +772,24 @@ export function computeAllSubjectsDailyPlans(params: {
         c.category !== 'rk' &&
         c.category !== 'matan' &&
         c.category !== 'matan_rk2' &&
+        c.category !== 'theoinf' &&
         !String(c.category ?? '').startsWith('custom_'),
     ),
   ];
 
   const plans: SubjectDailyPlanResult[] = [
+    computeSubjectDailyPlan({
+      category: 'theoinf',
+      shortTitle: 'ТИ',
+      fullTitle: 'ТИ · Экзамен (Теоретическая информатика)',
+      cards: theoinfCards,
+      tasks: THEOINF_TASKS,
+      srMap,
+      taskMastery,
+      activityLog,
+      plannerSettings,
+      nowMs,
+    }),
     computeSubjectDailyPlan({
       category: 'matan_rk2',
       shortTitle: 'Матан · РК 2',

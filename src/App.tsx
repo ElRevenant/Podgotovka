@@ -72,6 +72,8 @@ import {
   RK_QUESTIONS,
   RK_TASKS,
   TASKS_AND_EXAMPLES,
+  THEOINF_QUESTIONS,
+  THEOINF_TASKS,
 } from './data';
 import {
   AchievementDefinition,
@@ -171,6 +173,7 @@ export default function App() {
     if (initCat === 'rk') return 201;
     if (initCat === 'matan_rk2') return 701;
     if (initCat === 'matan') return 501;
+    if (initCat === 'theoinf') return 1001;
     if (initCat.startsWith('custom_')) {
       const subj = loadCustomSubjects().find((s) => s.id === initCat);
       return subj?.cards[0]?.id ?? 501;
@@ -183,7 +186,9 @@ export default function App() {
       ? 'rk-base-1'
       : initCat === 'matan'
         ? 'matan-1-1'
-        : 'exam-task-1';
+        : initCat === 'theoinf'
+          ? THEOINF_TASKS[0]?.id ?? 'ti-task-1'
+          : 'exam-task-1';
   });
   const [cardFilter, setCardFilter] = useState<DeckStatusFilter>('all');
   const [externalChapter, setExternalChapter] =
@@ -301,15 +306,19 @@ export default function App() {
           ? MATAN_RK2_QUESTIONS
           : studyCategory === 'matan'
             ? MATAN_QUESTIONS
-            : EXAM_QUESTIONS;
+            : studyCategory === 'theoinf'
+              ? THEOINF_QUESTIONS
+              : EXAM_QUESTIONS;
     const categoryCustom = customCards.filter((c) => {
       if (studyCategory === 'rk') return c.category === 'rk';
       if (studyCategory === 'matan_rk2') return c.category === 'matan_rk2';
       if (studyCategory === 'matan') return c.category === 'matan';
+      if (studyCategory === 'theoinf') return c.category === 'theoinf';
       return (
         c.category !== 'rk' &&
         c.category !== 'matan' &&
         c.category !== 'matan_rk2' &&
+        c.category !== 'theoinf' &&
         !String(c.category ?? '').startsWith('custom_')
       );
     });
@@ -322,9 +331,11 @@ export default function App() {
         ? RK_TASKS
         : studyCategory === 'matan'
           ? MATAN_TASKS
-          : studyCategory === 'matan_rk2' || studyCategory.startsWith('custom_')
-            ? []
-            : TASKS_AND_EXAMPLES,
+          : studyCategory === 'theoinf'
+            ? THEOINF_TASKS
+            : studyCategory === 'matan_rk2' || studyCategory.startsWith('custom_')
+              ? []
+              : TASKS_AND_EXAMPLES,
     [studyCategory],
   );
 
@@ -333,6 +344,7 @@ export default function App() {
     if (studyCategory === 'rk') return 'Ангем · РК 2';
     if (studyCategory === 'matan_rk2') return 'Матан · РК 2';
     if (studyCategory === 'matan') return 'Матан · Экзамен';
+    if (studyCategory === 'theoinf') return 'ТИ · Экзамен';
     return 'АИП · Экзамен';
   }, [studyCategory, activeCustomSubject]);
 
@@ -351,6 +363,9 @@ export default function App() {
     } else if (nextCategory === 'matan') {
       setSelectedQuestionId(501);
       setSelectedTaskId('matan-1-1');
+    } else if (nextCategory === 'theoinf') {
+      setSelectedQuestionId(1001);
+      setSelectedTaskId(THEOINF_TASKS[0]?.id ?? 'ti-task-1');
     } else if (nextCategory.startsWith('custom_')) {
       const subj = customSubjects.find((s) => s.id === nextCategory);
       setSelectedQuestionId(subj?.cards[0]?.id ?? 2000);
@@ -1013,7 +1028,9 @@ export default function App() {
           ? 701
           : studyCategory === 'matan'
             ? 501
-            : activeCustomSubject?.cards[0]?.id ?? 1,
+            : studyCategory === 'theoinf'
+              ? 1001
+              : activeCustomSubject?.cards[0]?.id ?? 1,
     );
     showTempBanner('ok', `Своя карточка №${id} удалена`);
   };
@@ -1379,7 +1396,9 @@ export default function App() {
               ? 'Матан · РК 2'
               : studyCategory === 'matan'
                 ? 'Матан'
-                : 'АИП C++',
+                : studyCategory === 'theoinf'
+                  ? 'ТИ'
+                  : 'АИП C++',
         fullTitle: activeCustomSubject
           ? activeCustomSubject.name
           : studyCategory === 'rk'
@@ -1388,7 +1407,9 @@ export default function App() {
               ? 'Матан · РК 2 (Теория, 33 вопроса)'
               : studyCategory === 'matan'
                 ? 'Матан · Экзамен'
-                : 'АИП C/C++ · Экзамен',
+                : studyCategory === 'theoinf'
+                  ? 'ТИ · Экзамен (Теоретическая информатика)'
+                  : 'АИП C/C++ · Экзамен',
         cards: activeCategoryCards,
         tasks: activeCategoryTasks,
         srMap,
@@ -1604,16 +1625,18 @@ export default function App() {
       ...RK_QUESTIONS,
       ...MATAN_QUESTIONS,
       ...MATAN_RK2_QUESTIONS,
+      ...THEOINF_QUESTIONS,
       ...customCards,
       ...customSubjects.flatMap((s) => s.cards),
     ].map((c) => c.id);
-    const maxId = allKnownIds.reduce((m, id) => Math.max(m, id), 900);
-    return Math.max(901, maxId + 1);
+    const maxId = allKnownIds.reduce((m, id) => Math.max(m, id), 1299);
+    return Math.max(1300, maxId + 1);
   }, [customCards, customSubjects]);
 
   const nextImportedPdfCardId = useMemo(() => {
     const importedIds = customSubjects.flatMap((s) => s.cards.map((c) => c.id));
-    return Math.max(2000, ...importedIds) + 1;
+    const tiIds = THEOINF_QUESTIONS.map((c) => c.id);
+    return Math.max(2000, ...tiIds, ...importedIds) + 1;
   }, [customSubjects]);
 
   const achievementSnapshot = useMemo(
@@ -1690,7 +1713,8 @@ export default function App() {
       label:
         studyCategory === 'rk' ||
         studyCategory === 'matan' ||
-        studyCategory === 'matan_rk2'
+        studyCategory === 'matan_rk2' ||
+        studyCategory === 'theoinf'
           ? `Теория (${activeCategoryCards.length})`
           : activeCustomSubject
             ? `Карточки (${activeCategoryCards.length})`
@@ -1702,7 +1726,9 @@ export default function App() {
           {
             id: 'tasks' as AppSection,
             label:
-              studyCategory === 'rk' || studyCategory === 'matan'
+              studyCategory === 'rk' ||
+              studyCategory === 'matan' ||
+              studyCategory === 'theoinf'
                 ? `Задачи (${activeCategoryTasks.length})`
                 : 'Задачи',
             compactLabel: 'Задачи',
@@ -1718,9 +1744,11 @@ export default function App() {
           ? 'PDF РК 2'
           : studyCategory === 'matan'
             ? 'PDF Матан'
-            : activeCustomSubject
-              ? 'PDF'
-              : 'Лекции',
+            : studyCategory === 'theoinf'
+              ? 'PDF ТИ'
+              : activeCustomSubject
+                ? 'PDF'
+                : 'Лекции',
       compactLabel: 'PDF',
     },
     {
@@ -1793,6 +1821,18 @@ export default function App() {
                 }`}
               >
                 Экзамен (Матан)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCategoryChange('theoinf')}
+                title="Теоретическая информатика (Губарь А.М., Ч.1)"
+                className={`px-2.5 py-1 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  studyCategory === 'theoinf'
+                    ? 'prism-tab-active'
+                    : 'text-slate-600 hover:text-slate-950 dark:text-[#9CA3AF] dark:hover:text-[#F8FAFC]'
+                }`}
+              >
+                ТИ
               </button>
               {customSubjects.map((subj) => (
                 <button
@@ -2094,7 +2134,9 @@ export default function App() {
                             ? 'Готовность к Матан РК 2:'
                             : studyCategory === 'matan'
                               ? 'Готовность к Матану:'
-                              : 'Готовность к АИП:'}{' '}
+                              : studyCategory === 'theoinf'
+                                ? 'Готовность к ТИ:'
+                                : 'Готовность к АИП:'}{' '}
                       <strong className="font-mono text-cyan-700 dark:text-cyan-300">
                         {dashboardStats.readinessPct}%
                       </strong>
@@ -2597,7 +2639,9 @@ export default function App() {
                     ? 'Математический анализ · 1-й семестр · РК 2 · Теоретическая часть (определения №1–23 и теоремы №24–33)'
                     : studyCategory === 'matan'
                       ? 'Математический анализ · 1-й семестр · ИУ, РЛ, ПС, РТ · G22 · Экзамен (теория + 5 комплектов задач)'
-                      : 'Алгоритмизация и программирование · 1 семестр · МГТУ им. Н.Э. Баумана, ИУ6'}
+                      : studyCategory === 'theoinf'
+                        ? 'Теоретическая информатика · 1-й семестр · Методичка А.М. Губарь Ч.1 (89 стр.) + Конспект лекций (стр. 1–52 из 103)'
+                        : 'Алгоритмизация и программирование · 1 семестр · МГТУ им. Н.Э. Баумана, ИУ6'}
             </p>
             <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-950 dark:text-[#F3F4F6]">
               {section === 'flashcards' &&
@@ -2609,7 +2653,9 @@ export default function App() {
                       ? `Теория Матан · РК 2 · Определения и теоремы (${activeCategoryCards.length})`
                       : studyCategory === 'matan'
                         ? `Теория Матан · Билеты, определения и методички Ч.1–3 (${activeCategoryCards.length})`
-                        : `Карточки интервального повторения (${activeCategoryCards.length})`)}
+                        : studyCategory === 'theoinf'
+                          ? `Теоретическая информатика · Методичка и лекции · Карточки (${activeCategoryCards.length})`
+                          : `Карточки интервального повторения (${activeCategoryCards.length})`)}
               {section === 'simulator' &&
                 (activeCustomSubject
                   ? `Генератор билета · ${activeCustomSubject.name}`
@@ -2619,7 +2665,9 @@ export default function App() {
                       ? 'Тренировочный билет Матан · РК 2 (2 определения + 1 теорема)'
                       : studyCategory === 'matan'
                         ? 'Генератор экзаменационного билета Матан G22 (40 баллов)'
-                        : 'Генератор реального экзаменационного билета АИП')}
+                        : studyCategory === 'theoinf'
+                          ? 'Тренировочный билет · Теоретическая информатика (2 вопроса + 1 задача)'
+                          : 'Генератор реального экзаменационного билета АИП')}
               {section === 'quiz' &&
                 (activeCustomSubject
                   ? `Блиц-тест и конструктор шагов · ${activeCustomSubject.name}`
@@ -2629,7 +2677,9 @@ export default function App() {
                       ? 'Блиц-тест, формулы за 10 сек и устная проверка по теории Матан РК 2'
                       : studyCategory === 'matan'
                         ? 'Блиц-тест, формулы за 10 сек, конструктор доказательств и устная защита Матан'
-                        : 'Блиц-тест, термины за 10 сек, конструктор шагов и устная самопроверка АИП')}
+                        : studyCategory === 'theoinf'
+                          ? 'Блиц-тест, формулы за 10 сек, конструктор шагов и устная проверка ТИ'
+                          : 'Блиц-тест, термины за 10 сек, конструктор шагов и устная самопроверка АИП')}
               {section === 'tasks' &&
                 (activeCustomSubject
                   ? `Практика · ${activeCustomSubject.name}`
@@ -2639,7 +2689,9 @@ export default function App() {
                       ? 'Практика Матан · РК 2 (только теория)'
                       : studyCategory === 'matan'
                         ? `Практика Матан · ${activeCategoryTasks.length} задач (G22 + методички Ч.1–3) + графики и автопроверка`
-                        : `Задачи к экзамену, РК и учебнику C++ (${activeCategoryTasks.length})`)}
+                        : studyCategory === 'theoinf'
+                          ? `Практика ТИ · ${activeCategoryTasks.length} разобранных задач (энтропия, переводы СС, коды, алгебра логики и схемы)`
+                          : `Задачи к экзамену, РК и учебнику C++ (${activeCategoryTasks.length})`)}
               {section === 'audit' &&
                 (activeCustomSubject
                   ? `Аудит полноты · ${activeCustomSubject.name}`
@@ -2649,7 +2701,9 @@ export default function App() {
                       ? `Аудит полноты Матан · РК 2: ${activeCategoryCards.length} карточек теории (23 опр. + 10 теорем)`
                       : studyCategory === 'matan'
                         ? `Аудит полноты Матан: 49 теорем + 48 определений + 18 метод. + ${activeCategoryTasks.length} задач`
-                        : `Аудит полноты АИП: 50 билетов + 12 доп. тем + 28 вопросов учебника C++ + ${activeCategoryTasks.length} задач`)}
+                        : studyCategory === 'theoinf'
+                          ? `Аудит полноты ТИ: ${activeCategoryCards.length} карточек + ${activeCategoryTasks.length} задач (метод. 89 стр. + лекции 1–52/103)`
+                          : `Аудит полноты АИП: 50 билетов + 12 доп. тем + 28 вопросов учебника C++ + ${activeCategoryTasks.length} задач`)}
               {section === 'lectures' &&
                 (activeCustomSubject
                   ? `Источник PDF · ${activeCustomSubject.fileName}`
@@ -2659,7 +2713,9 @@ export default function App() {
                       ? 'Исходный PDF Матан РК 2: Теоретическая часть (1 док. · 4 стр.)'
                       : studyCategory === 'matan'
                         ? 'Исходные PDF Матана: теория (62 с.), задачи G22 (32 с.) и методички МГТУ Ч.1–3 (96 с.)'
-                        : 'Конспекты лекций (1.1–1.8) и Учебник C++ (51 с.)')}
+                        : studyCategory === 'theoinf'
+                          ? 'ТИ: методичка (89 стр.) и конспект лекций Ч.1 (103 стр.) — 2 док. · 192 стр.'
+                          : 'Конспекты лекций (1.1–1.8) и Учебник C++ (51 с.)')}
               {section === 'guide' &&
                 'Гайд и обучение · Как готовиться к зимней сессии на максимум'}
             </h1>
@@ -2674,7 +2730,9 @@ export default function App() {
                   ? `Матан РК 2: ${activeCategoryCards.length} карт. (23 опр. + 10 теорем)`
                   : studyCategory === 'matan'
                     ? `Теория: ${activeCategoryCards.length} карт. (49+48+18 метод.) · Практика: ${activeCategoryTasks.length} задач`
-                    : `SM-2 / Лейтнер · 1–50 билеты + 51–62 доп. + 63–90 учебник C++`}
+                    : studyCategory === 'theoinf'
+                      ? `ТИ (2 PDF): ${activeCategoryCards.length} карт. (1001–${1000 + activeCategoryCards.length}) · Практика: ${activeCategoryTasks.length} задач`
+                      : `SM-2 / Лейтнер · 1–50 билеты + 51–62 доп. + 63–90 учебник C++`}
           </p>
         </div>
 
@@ -2799,7 +2857,9 @@ export default function App() {
                   ? `Отдельная колода РК 2 по Математическому анализу: 33 теоретические карточки (определения №1–23, теоремы №24–33) и 1 PDF-документ (4 стр.)`
                   : studyCategory === 'matan'
                     ? `Полная база Экзамена по Матану (1 семестр, G22 + Методички МГТУ Ч.1–3): 49 вопросов с доказательствами, 48 базовых определений, 18 методических карточек и ${activeCategoryTasks.length} решённых задач`
-                    : `Полная база АИП: 50 билетов, 12 доп. тем лекций 1.1–1.8, 28 контрольных вопросов и ${activeCategoryTasks.length} задач C++ из учебника`}
+                    : studyCategory === 'theoinf'
+                      ? `Полная база Теоретической информатики (методичка 89 стр. + конспект лекций, стр. 1–52/103): ${activeCategoryCards.length} карточек теории, ${activeCategoryTasks.length} разобранных задач и 2 PDF-документа`
+                      : `Полная база АИП: 50 билетов, 12 доп. тем лекций 1.1–1.8, 28 контрольных вопросов и ${activeCategoryTasks.length} задач C++ из учебника`}
           </span>
 
           {!confirmReset ? (

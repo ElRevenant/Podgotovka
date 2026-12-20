@@ -20,6 +20,8 @@ import {
   RK_QUESTIONS,
   RK_TASKS,
   TASKS_AND_EXAMPLES,
+  THEOINF_QUESTIONS,
+  THEOINF_TASKS,
 } from '../data';
 import {
   CardSRState,
@@ -219,6 +221,7 @@ export function AllStatsModal({
           c.category !== 'rk' &&
           c.category !== 'matan' &&
           c.category !== 'matan_rk2' &&
+          c.category !== 'theoinf' &&
           !String(c.category ?? '').startsWith('custom_'),
       ),
     ];
@@ -230,12 +233,17 @@ export function AllStatsModal({
       ...MATAN_RK2_QUESTIONS,
       ...customCards.filter((c) => c.category === 'matan_rk2'),
     ];
+    const theoinfCards = [
+      ...THEOINF_QUESTIONS,
+      ...customCards.filter((c) => c.category === 'theoinf'),
+    ];
 
     const rows: SubjectSummaryRow[] = [
       computeSubjectMetrics('rk', 'Ангем · РК 2', rkCards, RK_TASKS, srMap, taskMastery),
       computeSubjectMetrics('matan_rk2', 'Матан · РК 2', matanRk2Cards, [], srMap, taskMastery),
       computeSubjectMetrics('exam', 'АИП · Экзамен', examCards, TASKS_AND_EXAMPLES, srMap, taskMastery),
       computeSubjectMetrics('matan', 'Матан · Экзамен', matanCards, MATAN_TASKS, srMap, taskMastery),
+      computeSubjectMetrics('theoinf', 'ТИ · Экзамен', theoinfCards, THEOINF_TASKS, srMap, taskMastery),
     ];
 
     for (const subj of customSubjects) {

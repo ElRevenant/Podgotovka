@@ -130,9 +130,11 @@ function buildQuizItems(
           ? allCards.filter((c) => c.id >= 501 && c.id <= 549)
           : category === 'matan_rk2'
             ? allCards.filter((c) => c.id >= 701 && c.id <= 733)
-            : category.startsWith('custom_')
-              ? [...allCards]
-              : allCards.filter((c) => c.id <= 50)
+            : category === 'theoinf'
+              ? allCards.filter((c) => c.id >= 1001 && c.id <= 1299)
+              : category.startsWith('custom_')
+                ? [...allCards]
+                : allCards.filter((c) => c.id <= 50)
       : [...allCards];
 
   if (format === 'proof') {
@@ -703,7 +705,8 @@ export function BlitzQuiz({
                 <span>
                   {category === 'rk' ||
                   category === 'matan' ||
-                  category === 'matan_rk2'
+                  category === 'matan_rk2' ||
+                  category === 'theoinf'
                     ? 'Формула за 10 сек'
                     : 'Термин за 10 сек'}
                 </span>
@@ -774,9 +777,11 @@ export function BlitzQuiz({
                     ? 'Только 49 экзаменационных вопросов (теоремы)'
                     : category === 'matan_rk2'
                       ? 'Все 33 карточки теории РК 2'
-                      : category.startsWith('custom_')
-                        ? 'Все карточки предмета'
-                        : 'Только билеты экзамена (1–50)'}
+                      : category === 'theoinf'
+                        ? `Все карточки ТИ (${allCards.length})`
+                        : category.startsWith('custom_')
+                          ? 'Все карточки предмета'
+                          : 'Только билеты экзамена (1–50)'}
               </option>
             </select>
 
@@ -1279,7 +1284,8 @@ export function BlitzQuiz({
                     placeholder={
                       category === 'rk' ||
                       category === 'matan' ||
-                      category === 'matan_rk2'
+                      category === 'matan_rk2' ||
+                      category === 'theoinf'
                         ? 'Введите термин/формулу или объясните суть своими словами...'
                         : 'Введите термин/оператор C++ или объясните своими словами...'
                     }
