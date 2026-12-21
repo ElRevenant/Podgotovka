@@ -25,6 +25,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №1 (20-08) ========================
   {
     id: 'matan-b1-2',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Вынесение старшей степени на +∞',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 1 · №2 (5 б.)',
@@ -56,6 +59,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b1-3',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Выбор младшей степени в разности корней',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 1 · №3 (5 б.)',
@@ -87,6 +93,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b1-4',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Четыре корня x⁴=1 и односторонние пределы',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 1 · №4 (5 б.)',
@@ -122,6 +131,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b1-5',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Параметрический эллипс и 2 касательные',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 1 · №5 (6 б.)',
@@ -158,6 +170,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b1-6',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Критические точки с неопределённой производной',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 1 · №6 (5 б.)',
@@ -196,6 +211,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №3 (20-08) ========================
   {
     id: 'matan-b3-2',
+    difficulty: 3,
+    estimatedMinutes: 10,
+    difficultyReason: 'Замена t=x−1 и разложение cos',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 3 · №2 (5 б.)',
@@ -227,6 +245,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b3-3',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Сравнение б.м. с ln(x+√(1+x²))',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 3 · №3 (5 б.)',
@@ -263,6 +284,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b3-4',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Проверка стыков кусочной функции',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 3 · №4 (5 б.)',
@@ -294,6 +318,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b3-5',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Условие перпендикулярности к y=x',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 3 · №5 (6 б.)',
@@ -327,6 +354,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №6 (20-08) ========================
   {
     id: 'matan-b6-3',
+    difficulty: 3,
+    estimatedMinutes: 10,
+    difficultyReason: 'Сопряжённое внутри sin при x→0',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 6 · №3 (5 б.)',
@@ -358,6 +388,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b6-6',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Наклонная асимптота и острый минимум',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 6 · №6 (5 б.)',
@@ -395,6 +428,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №7 (20-08) ========================
   {
     id: 'matan-b7-2',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Двойное умножение на сопряжённые',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 7 · №2 (5 б.)',
@@ -426,6 +462,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b7-4',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Сокращение множителя и полюс',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 7 · №4 (5 б.)',
@@ -457,6 +496,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b7-6',
+    difficulty: 3,
+    estimatedMinutes: 14,
+    difficultyReason: 'Выпуклость с вертикальной касательной',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 7 · №6 (5 б.)',
@@ -495,6 +537,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №9 (20-08) ========================
   {
     id: 'matan-b9-2',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Отношение коэффициентов при x⁵',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 9 · №2 (5 б.)',
@@ -521,6 +566,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b9-4',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'ОДЗ с корнем, знак модуля и разрывы',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 9 · №4 (5 б.)',
@@ -555,6 +603,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b9-5',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Уравнение нормали, две точки касания',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 9 · №5 (6 б.)',
@@ -588,6 +639,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №10 (20-08) ========================
   {
     id: 'matan-b10-2',
+    difficulty: 4,
+    estimatedMinutes: 15,
+    difficultyReason: '1^∞ с tg и cos(3π/4−x)',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 10 · №2 (5 б.)',
@@ -619,6 +673,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b10-4',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Дробная степень x/(x−1) и 2 точки',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 10 · №4 (5 б.)',
@@ -653,6 +710,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b10-5',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Касательная к arcsin(x/3) по шаблону',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 10 · №5 (6 б.)',
@@ -684,6 +744,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b10-6',
+    difficulty: 3,
+    estimatedMinutes: 14,
+    difficultyReason: 'Вторая производная корня ∛(x²−4)',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 10 · №6 (5 б.)',
@@ -717,6 +780,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №11 (20-08) ========================
   {
     id: 'matan-b11-2',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Доминирование 3^x при x→+∞',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 11 · №2 (5 б.)',
@@ -748,6 +814,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b11-3',
+    difficulty: 3,
+    estimatedMinutes: 10,
+    difficultyReason: 'Сопряжённое в sin и эквивалентность ln',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 11 · №3 (5 б.)',
@@ -779,6 +848,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b11-4',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Осцилляция sin(1/(1−x²)) и множитель',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 11 · №4 (5 б.)',
@@ -810,6 +882,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b11-5',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Схема Горнера по степеням (x−1)',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 11 · №5 (6 б.)',
@@ -841,6 +916,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b11-6',
+    difficulty: 4,
+    estimatedMinutes: 18,
+    difficultyReason: 'Дробная функция: вторая производная',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 11 · №6 (5 б.)',
@@ -874,6 +952,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №12 (20-08) ========================
   {
     id: 'matan-b12-2',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Раскрытие скобок до линейного члена',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 12 · №2 (5 б.)',
@@ -905,6 +986,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b12-3',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Главные части на +∞ без ловушек',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 12 · №3 (5 б.)',
@@ -936,6 +1020,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b12-4',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Экспоненты в числителе и знаменателе',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 12 · №4 (5 б.)',
@@ -967,6 +1054,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b12-5',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Подстановка −x² в ряд e^u',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 12 · №5 (6 б.)',
@@ -993,6 +1083,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b12-6',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Вторая производная (2x+3)e^(−2(x+1))',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 12 · №6 (5 б.)',
@@ -1026,6 +1119,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №13 (20-08) ========================
   {
     id: 'matan-b13-2',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Эквивалентности в сумме без сокращения',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 13 · №2 (5 б.)',
@@ -1052,6 +1148,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b13-3',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Главные части б.б. и учёт синуса',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 13 · №3 (5 б.)',
@@ -1082,6 +1181,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b13-4',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Две особые точки: x=0 и x=1',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 13 · №4 (5 б.)',
@@ -1112,6 +1214,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b13-5',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Разложение x³−8 и возведение в квадрат',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 13 · №5 (6 б.)',
@@ -1143,6 +1248,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b13-6',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Наклонные асимптоты и перегиб x+2arctg x',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 13 · №6 (5 б.)',
@@ -1176,6 +1284,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №14 (20-08) ========================
   {
     id: 'matan-b14-2',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: '1^∞ с Маклореном (x−sin x) ~ x³/6',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 14 · №2 (5 б.)',
@@ -1207,6 +1318,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b14-3',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Стандартные эквивалентности e^u и √(1+u)',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 14 · №3 (5 б.)',
@@ -1237,6 +1351,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b14-4',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Три скачка arctg в точках 0, 1, 2',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 14 · №4 (5 б.)',
@@ -1267,6 +1384,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b14-5',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Касательная и нормаль к окружности',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 14 · №5 (6 б.)',
@@ -1298,6 +1418,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b14-6',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'ОДЗ [−1;1], крайние точки и экстремумы',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 14 · №6 (5 б.)',
@@ -1335,6 +1458,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №15 (20-08) ========================
   {
     id: 'matan-b15-2',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Разность синусов и сопряжённое',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 15 · №2 (5 б.)',
@@ -1366,6 +1492,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b15-3',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Сравнение степенного и показательного роста',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 15 · №3 (5 б.)',
@@ -1397,6 +1526,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b15-4',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Чётная кратность (x−1)² в arctg',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 15 · №4 (5 б.)',
@@ -1428,6 +1560,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b15-5',
+    difficulty: 1,
+    estimatedMinutes: 5,
+    difficultyReason: 'Касательная в одной точке x₀=0',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 15 · №5 (6 б.)',
@@ -1456,6 +1591,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №17 (20-08) ========================
   {
     id: 'matan-b17-2',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Замена t=1−x и эквивалентность tg',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 17 · №2 (5 б.)',
@@ -1482,6 +1620,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b17-3',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Выбор старшей степени 2/3 > 1/2',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 17 · №3 (5 б.)',
@@ -1508,6 +1649,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b17-4',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Кусочная функция с двумя стыками',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 17 · №4 (5 б.)',
@@ -1539,6 +1683,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b17-5',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Тейлор ln x с остатком Лагранжа',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 17 · №5 (6 б.)',
@@ -1570,6 +1717,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b17-6',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Асимптота на +∞ и экстремум x·e^(−x/2)',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 17 · №6 (5 б.)',
@@ -1602,6 +1752,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №20 (20-08) ========================
   {
     id: 'matan-b20-2',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Умножение на сопряжённое на +∞',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 20 · №2 (5 б.)',
@@ -1633,6 +1786,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b20-3',
+    difficulty: 4,
+    estimatedMinutes: 15,
+    difficultyReason: 'Маклорен до x⁴: сокращение x²',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 20 · №3 (5 б.)',
@@ -1663,6 +1819,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b20-4',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Односторонние пределы в x=±2',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 20 · №4 (5 б.)',
@@ -1689,6 +1848,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b20-6',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Ловушка модуля √(x²)=|x| на −∞',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 20 · №6 (5 б.)',
@@ -1722,6 +1884,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №21 (20-08) ========================
   {
     id: 'matan-b21-2',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Деление на (x−1)² при кратном корне',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 21 · №2 (5 б.)',
@@ -1753,6 +1918,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b21-4',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Разные пределы arcctg(±∞) в 0 и 1',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 21 · №4 (5 б.)',
@@ -1784,6 +1952,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b21-5',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Производная корня в точке (1;−2)',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 21 · №5 (6 б.)',
@@ -1815,6 +1986,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b21-6',
+    difficulty: 4,
+    estimatedMinutes: 18,
+    difficultyReason: 'Необычный корень ∛(12x−x³)/x',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 21 · №6 (5 б.)',
@@ -1851,6 +2025,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   // ======================== БИЛЕТ №22 (20-08) ========================
   {
     id: 'matan-b22-2',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: '1^∞ с тригонометрией и sin² 3x',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Билет 22 · №2 (5 б.)',
@@ -1882,6 +2059,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b22-3',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Дробные степени при x→1',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Билет 22 · №3 (5 б.)',
@@ -1912,6 +2092,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b22-4',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Два особых случая: x=0 и x=1',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Билет 22 · №4 (5 б.)',
@@ -1943,6 +2126,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b22-5',
+    difficulty: 4,
+    estimatedMinutes: 17,
+    difficultyReason: 'Маклорен до x⁴ в дроби с tg x',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Билет 22 · №5 (6 б.)',
@@ -1974,6 +2160,9 @@ export const MATAN_EXAM_TICKET_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-b22-6',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Нечётность, производная и график arsh x',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Билет 22 · №6 (5 б.)',

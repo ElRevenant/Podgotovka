@@ -236,6 +236,12 @@ export interface TaskCard {
   gostFlowchartId?: 'exam-task-1' | 'exam-task-2';
   /** Attached slides — answer/terminal output slides placed first */
   slides: SlideAttachment[];
+  /** Static difficulty level: 1=Разминка (3–5 мин), 2=База (5–8 мин), 3=Средний/Экзамен (9–14 мин), 4=Сложный (15–20 мин), 5=Повыш. сложность / «Босс» (20–30 мин) */
+  difficulty?: 1 | 2 | 3 | 4 | 5;
+  /** Estimated time to solve this task in minutes */
+  estimatedMinutes?: number;
+  /** Short Russian justification for the difficulty rating (3–7 words) */
+  difficultyReason?: string;
 }
 
 export type TaskMasteryStatus = 'unsolved' | 'hint' | 'solved';

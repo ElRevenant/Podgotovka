@@ -4,6 +4,9 @@ export const RK_TASKS: TaskCard[] = [
   // ======================== БАЗОВЫЙ УРОВЕНЬ (8 задач, стр. 2) ========================
   {
     id: 'rk-base-1',
+    difficulty: 1,
+    estimatedMinutes: 5,
+    difficultyReason: 'Прямое умножение матриц 2×2',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №1 (7 баллов)',
@@ -54,6 +57,9 @@ export const RK_TASKS: TaskCard[] = [
   },
   {
     id: 'rk-base-2',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Элементарные преобразования 3×4 без ловушек',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №2 (7 баллов)',
@@ -106,6 +112,9 @@ export const RK_TASKS: TaskCard[] = [
   },
   {
     id: 'rk-base-3',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Ранг и базисный минор 4×4',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №3 (7 баллов)',
@@ -152,6 +161,9 @@ export const RK_TASKS: TaskCard[] = [
   },
   {
     id: 'rk-base-4',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Матричное уравнение и обратная 2×2',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №4 (7 баллов)',
@@ -196,6 +208,9 @@ export const RK_TASKS: TaskCard[] = [
   },
   {
     id: 'rk-base-5',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Обратная матрица 3×3 для A·X=B',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №5 (7 баллов)',
@@ -246,6 +261,9 @@ export const RK_TASKS: TaskCard[] = [
   },
   {
     id: 'rk-base-6',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Алгебраические дополнения матрицы 3×3',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №6 (7 баллов)',
@@ -300,6 +318,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-base-7',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'ФСР системы 2×4, простая редукция',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №7 (7 баллов)',
@@ -352,6 +373,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-base-8',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Метод Гаусса для системы 3×3',
     category: 'rk',
     kind: 'rk-basic',
     badgeNumber: 'База №8 (7 баллов)',
@@ -398,6 +422,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   // ======================== ПОВЫШЕННАЯ СЛОЖНОСТЬ (3 задачи, стр. 3) ========================
   {
     id: 'rk-adv-1',
+    difficulty: 5,
+    estimatedMinutes: 24,
+    difficultyReason: 'Проверка ФСР и разложение x⁰',
     category: 'rk',
     kind: 'rk-advanced',
     badgeNumber: 'Повыш. №1',
@@ -461,6 +488,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-adv-2',
+    difficulty: 4,
+    estimatedMinutes: 18,
+    difficultyReason: 'ФСР и общее решение 4×5',
     category: 'rk',
     kind: 'rk-advanced',
     badgeNumber: 'Повыш. №2 (9 баллов)',
@@ -513,6 +543,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-adv-3',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Обратная задача: восстановление СЛАУ',
     category: 'rk',
     kind: 'rk-advanced',
     badgeNumber: 'Повыш. №3',
@@ -569,6 +602,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   // ======================== ТИПОВОЙ ВАРИАНТ БИЛЕТА ПО ЗАДАЧАМ (6 задач, стр. 4) ========================
   {
     id: 'rk-ticket-1',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Возведение матрицы 3×3 в квадрат',
     category: 'rk',
     kind: 'rk-ticket',
     badgeNumber: 'Билет №1 (7 баллов)',
@@ -618,6 +654,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-ticket-2',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Типовое уравнение A·X=B с проверкой',
     category: 'rk',
     kind: 'rk-ticket',
     badgeNumber: 'Билет №2 (7 баллов)',
@@ -663,6 +702,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-ticket-3',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'ФСР однородной СЛАУ из билета',
     category: 'rk',
     kind: 'rk-ticket',
     badgeNumber: 'Билет №3 (7 баллов)',
@@ -709,6 +751,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-ticket-4',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Неоднородная система 2×3 с параметром t',
     category: 'rk',
     kind: 'rk-ticket',
     badgeNumber: 'Билет №4 (7 баллов)',
@@ -760,6 +805,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-ticket-5',
+    difficulty: 4,
+    estimatedMinutes: 18,
+    difficultyReason: 'Объёмный метод Гаусса для СЛАУ 4×4',
     category: 'rk',
     kind: 'rk-ticket',
     badgeNumber: 'Билет №5 (9 баллов)',
@@ -812,6 +860,9 @@ A_{31} &= +\begin{vmatrix} 2 & 1 \\ 3 & 2 \end{vmatrix} = 1, & A_{32} &= -\begin
   },
   {
     id: 'rk-ticket-6',
+    difficulty: 5,
+    estimatedMinutes: 22,
+    difficultyReason: 'Ранг 3×5 с ветвлением по параметру λ',
     category: 'rk',
     kind: 'rk-ticket',
     badgeNumber: 'Билет №6 (9 баллов)',

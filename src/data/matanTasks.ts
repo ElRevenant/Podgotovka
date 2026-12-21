@@ -9,6 +9,9 @@ export const MATAN_TASKS: TaskCard[] = [
   // ======================== КОМПЛЕКТ №1 · ПРЕДЕЛЫ (5 баллов) ========================
   {
     id: 'matan-1-1',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Деление на старшую степень x>0',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: '1.1 (5 б.)',
@@ -44,6 +47,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-2',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Ловушка модуля |x|=−x при x→−∞',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: '1.2 (5 б.)',
@@ -80,6 +86,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-3',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Разность tg x − sin x до x³',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: '1.3 (5 б.)',
@@ -111,6 +120,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-4',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Стандартное сведение неопределённости 1^∞',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: '1.4 (5 б.)',
@@ -147,6 +159,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-5',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Сравнение старших степеней многочленов',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: '1.5 (5 б.)',
@@ -178,6 +193,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-6',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: '1^∞ с тригонометрией и sin² 3x',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: '1.9 (5 б.)',
@@ -214,6 +232,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-7',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Сопряжённое и ловушка x→−∞',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'М1 · З.26',
@@ -250,6 +271,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-8',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Простая замена t = x − 1',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'М2 · К1',
@@ -282,6 +306,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-1-9',
+    difficulty: 4,
+    estimatedMinutes: 15,
+    difficultyReason: '1^∞ с кубическим корнем при x→8',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'М2 · 1^∞',
@@ -320,6 +347,9 @@ export const MATAN_TASKS: TaskCard[] = [
   // ======================== КОМПЛЕКТ №2 · СРАВНЕНИЕ Б.М. И Б.Б. (5 баллов) ========================
   {
     id: 'matan-2-1',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Сравнение б.м.ф. с корнями при x→1',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: '2.1 (5 б.)',
@@ -355,6 +385,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-2',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Главная часть б.б.ф. при x→+∞',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: '2.4 (5 б.)',
@@ -386,6 +419,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-3',
+    difficulty: 4,
+    estimatedMinutes: 15,
+    difficultyReason: 'Вложенные радикалы при x→+0',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: '2.5 (5 б.)',
@@ -421,6 +457,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-4',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Табличные эквивалентности 2^x−3^x и ln',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: '2.7 (5 б.)',
@@ -452,6 +491,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-5',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Цепочка эквивалентностей sin(1−cos x)',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: '2.9 (5 б.)',
@@ -482,6 +524,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-6',
+    difficulty: 3,
+    estimatedMinutes: 10,
+    difficultyReason: 'Разность tg x − sin x без потери порядка',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: '2.14 (5 б.)',
@@ -513,6 +558,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-7',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Прямое выделение множителя (x−1)²',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'М2 · Пр.19',
@@ -544,6 +592,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-8',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Отношение старших членов на ∞',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'М2 · Пр.22',
@@ -575,6 +626,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-2-9',
+    difficulty: 3,
+    estimatedMinutes: 10,
+    difficultyReason: 'Тейлор до x² для разности ln−2x',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'М2 · Лов.',
@@ -613,6 +667,9 @@ export const MATAN_TASKS: TaskCard[] = [
   // ======================== КОМПЛЕКТ №3 · НЕПРЕРЫВНОСТЬ И РАЗРЫВЫ (5 баллов) ========================
   {
     id: 'matan-3-1',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Кусочная функция: 3 точки стыка',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: '3.1 (5 б.)',
@@ -649,6 +706,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-2',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Дробь: устранимый и разрыв II рода',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: '3.15 (5 б.)',
@@ -685,6 +745,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-3',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Односторонние пределы экспоненты в ±1',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: '3.5 (5 б.)',
@@ -720,6 +783,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-4',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: '3 ветви со стыками x=0 и π',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: '3.6 (5 б.)',
@@ -755,6 +821,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-5',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Скачок I рода с 2^(1/(x−3))',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: '3.12 (5 б.)',
@@ -790,6 +859,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-6',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Подбор параметра a по непрерывности',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: '3.21 (5 б.)',
@@ -821,6 +893,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-7',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: '3 ветви и дополнительный разрыв x=1',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'М3 · Пр.12',
@@ -857,6 +932,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-8',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Классический скачок arctg(1/(x−4))',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'М3 · С.2',
@@ -888,6 +966,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-3-9',
+    difficulty: 1,
+    estimatedMinutes: 3,
+    difficultyReason: 'Сокращение дроби в одно действие',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'М3 · С.6',
@@ -921,6 +1002,9 @@ export const MATAN_TASKS: TaskCard[] = [
   // ======================== КОМПЛЕКТ №4 · КАСАТЕЛЬНАЯ И ТЕЙЛОР (6 баллов) ========================
   {
     id: 'matan-4-1',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Касательные и нормали при двух корнях',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: '4.1 (6 б.)',
@@ -957,6 +1041,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-4-2',
+    difficulty: 1,
+    estimatedMinutes: 5,
+    difficultyReason: 'Касательная к ln x по шаблону',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: '4.4 (6 б.)',
@@ -988,6 +1075,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-4-3',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Предел по Маклорену до x³',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: '4.5 (6 б.)',
@@ -1024,6 +1114,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-4-4',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Произведение рядов e^x·sin x до x³',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: '4.7 (6 б.)',
@@ -1055,6 +1148,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-4-5',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Геометрический ряд 1/x около x₀=1',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: '4.8 (6 б.)',
@@ -1086,6 +1182,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-4-6',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Маклорен 4-го порядка с сокращениями',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: '4.14 (6 б.)',
@@ -1119,6 +1218,9 @@ export const MATAN_TASKS: TaskCard[] = [
   // ======================== КОМПЛЕКТ №5 · МОНОТОННОСТЬ И ВЫПУКЛОСТЬ (5 баллов) ========================
   {
     id: 'matan-5-1',
+    difficulty: 4,
+    estimatedMinutes: 18,
+    difficultyReason: 'Производная, знаки и экстремумы x⁴/(x³−1)',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: '5.1 (5 б.)',
@@ -1155,6 +1257,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-5-2',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Монотонность чётной функции ln(1+x²)',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: '5.10 (5 б.)',
@@ -1186,6 +1291,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-5-3',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Вторая производная и перегибы ln(1+x²)',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: '5.11 (5 б.)',
@@ -1222,6 +1330,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-5-4',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Асимптоты и экстремумы x²/(2(x−1))',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: '5.12 (5 б.)',
@@ -1258,6 +1369,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-5-5',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Типовое исследование (x²+1)/x',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: '5.23 (5 б.)',
@@ -1289,6 +1403,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-5-6',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Иррациональные корни производной',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: '5.6 (5 б.)',
@@ -1322,6 +1439,9 @@ export const MATAN_TASKS: TaskCard[] = [
   // ======================== ОФИЦИАЛЬНЫЙ ЛИСТ ПОДГОТОВКИ К ЭКЗАМЕНУ 2025–2026 (ИУ, РЛ, ПС, РТ) ========================
   {
     id: 'matan-sheet26-1-3',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Квадратные и кубические радикалы',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Лист 25/26 · №1.3',
@@ -1358,6 +1478,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-1-5',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Тригонометрический предел с параметром α',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Лист 25/26 · №1.5',
@@ -1389,6 +1512,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-1-10',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: '1^∞ с арккосинусом и экспонентой',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Лист 25/26 · №1.10',
@@ -1420,6 +1546,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-1-12',
+    difficulty: 3,
+    estimatedMinutes: 14,
+    difficultyReason: 'Комбинированный предел с 4 функциями',
     category: 'matan',
     kind: 'matan-1',
     badgeNumber: 'Лист 25/26 · №1.12',
@@ -1451,6 +1580,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-2-4',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Вложенные кубические корни на ∞',
     category: 'matan',
     kind: 'matan-2',
     badgeNumber: 'Лист 25/26 · №2.4 и №3',
@@ -1482,6 +1614,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-4-3',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Две задачи: arctg и cos(1/x)',
     category: 'matan',
     kind: 'matan-3',
     badgeNumber: 'Лист 25/26 · №4.3 и №4.4',
@@ -1513,6 +1648,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-5-6-7',
+    difficulty: 4,
+    estimatedMinutes: 18,
+    difficultyReason: 'Три задачи: угол, касательная, нормаль',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Лист 25/26 · №5, 6, 7',
@@ -1549,6 +1687,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-8-9',
+    difficulty: 4,
+    estimatedMinutes: 17,
+    difficultyReason: 'Лопиталь [∞−∞] и Маклорен 4-го порядка',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Лист 25/26 · №8.3 и №9.2',
@@ -1580,6 +1721,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-10',
+    difficulty: 5,
+    estimatedMinutes: 25,
+    difficultyReason: 'Шесть разложений Маклорена до x⁵',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Лист 25/26 · №10.1–10.6',
@@ -1616,6 +1760,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-11-13',
+    difficulty: 4,
+    estimatedMinutes: 18,
+    difficultyReason: 'Тейлор многочлена и выпуклость arctg',
     category: 'matan',
     kind: 'matan-4',
     badgeNumber: 'Лист 25/26 · №11 и №13',
@@ -1652,6 +1799,9 @@ export const MATAN_TASKS: TaskCard[] = [
   },
   {
     id: 'matan-sheet26-12-14',
+    difficulty: 5,
+    estimatedMinutes: 28,
+    difficultyReason: 'Полное исследование двух функций и образца',
     category: 'matan',
     kind: 'matan-5',
     badgeNumber: 'Лист 25/26 · №12 и №14 + Билет 0',

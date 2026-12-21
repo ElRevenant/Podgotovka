@@ -7,6 +7,9 @@ import {TaskCard} from '../types/study';
 export const THEOINF_TASKS: TaskCard[] = [
   {
     id: 'ti-task-1',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Степени двойки: log₂16 и 2⁵',
     category: 'theoinf',
     kind: 'ti-1',
     badgeNumber: 'ТИ · №1',
@@ -51,6 +54,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-2',
+    difficulty: 1,
+    estimatedMinutes: 3,
+    difficultyReason: 'Одно деление по формуле C=I_c/V',
     category: 'theoinf',
     kind: 'ti-1',
     badgeNumber: 'ТИ · №2',
@@ -83,6 +89,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-3',
+    difficulty: 1,
+    estimatedMinutes: 5,
+    difficultyReason: 'Перебор 8 исходов броска монеты',
     category: 'theoinf',
     kind: 'ti-1',
     badgeNumber: 'ТИ · №3',
@@ -120,6 +129,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-4',
+    difficulty: 3,
+    estimatedMinutes: 10,
+    difficultyReason: 'Три слагаемых формулы Шеннона',
     category: 'theoinf',
     kind: 'ti-2',
     badgeNumber: 'ТИ · №4',
@@ -167,6 +179,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-5',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Сравнение log₂34 и энтропии таблицы',
     category: 'theoinf',
     kind: 'ti-2',
     badgeNumber: 'ТИ · №5',
@@ -209,6 +224,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-6',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Проверка переполнения в 3-разрядной сетке',
     category: 'theoinf',
     kind: 'ti-3',
     badgeNumber: 'ТИ · №6',
@@ -246,6 +264,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-7',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Последовательное деление для двух чисел',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №7',
@@ -283,6 +304,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-8',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Разложение 241 по степеням двойки',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №8',
@@ -320,6 +344,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-9',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Группировка бит в триады и тетрады',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №9',
@@ -357,6 +384,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-10',
+    difficulty: 3,
+    estimatedMinutes: 13,
+    difficultyReason: 'Полный цикл из четырёх переводов',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №10',
@@ -404,6 +434,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-11',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Три умножения дробной части на 2',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №11',
@@ -441,6 +474,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-12',
+    difficulty: 3,
+    estimatedMinutes: 10,
+    difficultyReason: 'Раздельный перевод целой и дробной части',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №12',
@@ -483,6 +519,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-13',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Прямой, обратный и доп. коды дробей',
     category: 'theoinf',
     kind: 'ti-5',
     badgeNumber: 'ТИ · №13',
@@ -525,6 +564,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-14',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Запись знака и бит в 16-битной сетке',
     category: 'theoinf',
     kind: 'ti-5',
     badgeNumber: 'ТИ · №14',
@@ -567,6 +609,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-15',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Сдвиг мантиссы и уменьшение порядка',
     category: 'theoinf',
     kind: 'ti-5',
     badgeNumber: 'ТИ · №15',
@@ -604,6 +649,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-16',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Сложение и циклический перенос в кодах',
     category: 'theoinf',
     kind: 'ti-5',
     badgeNumber: 'ТИ · №16',
@@ -651,6 +699,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-17',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Умножение в прямом коде со знаком',
     category: 'theoinf',
     kind: 'ti-5',
     badgeNumber: 'ТИ · №17',
@@ -688,6 +739,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-18',
+    difficulty: 5,
+    estimatedMinutes: 22,
+    difficultyReason: 'Деление без восстановления остатка (6 шагов)',
     category: 'theoinf',
     kind: 'ti-5',
     badgeNumber: 'ТИ · №18',
@@ -730,6 +784,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-19',
+    difficulty: 4,
+    estimatedMinutes: 17,
+    difficultyReason: 'Выравнивание порядков и нормализация',
     category: 'theoinf',
     kind: 'ti-5',
     badgeNumber: 'ТИ · №19',
@@ -772,6 +829,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-20',
+    difficulty: 2,
+    estimatedMinutes: 7,
+    difficultyReason: 'Перевод фразы в логическую формулу',
     category: 'theoinf',
     kind: 'ti-6',
     badgeNumber: 'ТИ · №20',
@@ -814,6 +874,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-21',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Таблица истинности для 3 переменных',
     category: 'theoinf',
     kind: 'ti-6',
     badgeNumber: 'ТИ · №21',
@@ -856,6 +919,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-22',
+    difficulty: 3,
+    estimatedMinutes: 11,
+    difficultyReason: 'Синтез СДНФ по таблице и склеивание',
     category: 'theoinf',
     kind: 'ti-6',
     badgeNumber: 'ТИ · №22',
@@ -898,6 +964,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-23',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Две равноценные МДНФ для 6 термов',
     category: 'theoinf',
     kind: 'ti-6',
     badgeNumber: 'ТИ · №23',
@@ -940,6 +1009,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-24',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Булево упрощение переноса Pᵢ₊₁',
     category: 'theoinf',
     kind: 'ti-6',
     badgeNumber: 'ТИ · №24',
@@ -982,6 +1054,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-25',
+    difficulty: 4,
+    estimatedMinutes: 16,
+    difficultyReason: 'Расчёт обратных связей для k=10, 21',
     category: 'theoinf',
     kind: 'ti-6',
     badgeNumber: 'ТИ · №25',
@@ -1019,6 +1094,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-26',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Контрпример переполнения в дистрибутивности',
     category: 'theoinf',
     kind: 'ti-3',
     badgeNumber: 'ТИ · №26',
@@ -1056,6 +1134,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-27',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Сумма римских цифр MCMXLVI',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №27',
@@ -1093,6 +1174,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-28',
+    difficulty: 2,
+    estimatedMinutes: 6,
+    difficultyReason: 'Полиномиальный перевод 145₈ и 3C4₁₆',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №28',
@@ -1130,6 +1214,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-29',
+    difficulty: 2,
+    estimatedMinutes: 8,
+    difficultyReason: 'Перевод 101₁₀ сразу в 3 системы',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №29',
@@ -1167,6 +1254,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-30',
+    difficulty: 1,
+    estimatedMinutes: 4,
+    difficultyReason: 'Прямая замена триад и тетрад битами',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №30',
@@ -1204,6 +1294,9 @@ export const THEOINF_TASKS: TaskCard[] = [
   },
   {
     id: 'ti-task-31',
+    difficulty: 3,
+    estimatedMinutes: 12,
+    difficultyReason: 'Полный цикл переводов для AB4₁₆',
     category: 'theoinf',
     kind: 'ti-4',
     badgeNumber: 'ТИ · №31',

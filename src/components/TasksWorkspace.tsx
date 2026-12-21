@@ -1,11 +1,13 @@
 import {useEffect, useMemo, useState} from 'react';
 import {
   Activity,
+  ArrowUpDown,
   Camera,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Clock,
   Copy,
   Dices,
   Eye,
@@ -39,6 +41,10 @@ import {GostFlowchart} from './GostFlowchart';
 import {MathBlock} from './MathBlock';
 import {PdfTaskCrop} from './PdfTaskCrop';
 import {PhotoSolutionChecker} from './PhotoSolutionChecker';
+import {
+  getTaskDifficulty,
+  getTaskEstimatedMinutes,
+} from '../utils/dailySubjectPlanner';
 import {SlideAttachmentsPanel} from './SlideAttachmentsPanel';
 
 interface TasksWorkspaceProps {
@@ -70,6 +76,16 @@ type TaskFilterOption =
   | 'ti-6';
 
 type RkLayoutMode = 'book' | 'single';
+type DifficultyFilterOption = 'all' | 'easy' | 'medium' | 'hard';
+type DifficultySortOption = 'default' | 'asc' | 'desc';
+
+const DIFFICULTY_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: 'Разминка',
+  2: 'База',
+  3: 'Средний',
+  4: 'Сложный',
+  5: 'Повыш. сложность',
+};
 
 const MASTERY_LABELS: Record<TaskMasteryStatus, string> = {
   unsolved: 'Не решал',
@@ -86,6 +102,10 @@ export function TasksWorkspace({
   onSetTaskMastery,
 }: TasksWorkspaceProps) {
   const [kindFilter, setKindFilter] = useState<TaskFilterOption>('all');
+  const [difficultyFilter, setDifficultyFilter] =
+    useState<DifficultyFilterOption>('all');
+  const [difficultySort, setDifficultySort] =
+    useState<DifficultySortOption>('default');
   const [copied, setCopied] = useState(false);
   const [layoutMode, setLayoutMode] = useState<RkLayoutMode>('book');
 
@@ -122,6 +142,8 @@ export function TasksWorkspace({
 
   useEffect(() => {
     setKindFilter('all');
+    setDifficultyFilter('all');
+    setDifficultySort('default');
     setGeneratedTask(null);
     setGenAnswerInput('');
     setGenCheckResult(null);
@@ -138,8 +160,39 @@ export function TasksWorkspace({
   };
 
   const visibleTasks = useMemo(() => {
-    if (kindFilter === 'all') return tasks;
-    return tasks.filter((t) => t.kind === kindFilter);
+    let list =
+      kindFilter === 'all' ? tasks : tasks.filter((t) => t.kind === kindFilter);
+    if (difficultyFilter === 'easy') {
+      list = list.filter((t) => getTaskDifficulty(t) <= 2);
+    } else if (difficultyFilter === 'medium') {
+      list = list.filter((t) => getTaskDifficulty(t) === 3);
+    } else if (difficultyFilter === 'hard') {
+      list = list.filter((t) => getTaskDifficulty(t) >= 4);
+    }
+    if (difficultySort !== 'default') {
+      list = [...list].sort((a, b) => {
+        const dDiff = getTaskDifficulty(a) - getTaskDifficulty(b);
+        if (dDiff !== 0) return difficultySort === 'asc' ? dDiff : -dDiff;
+        const mDiff = getTaskEstimatedMinutes(a) - getTaskEstimatedMinutes(b);
+        return difficultySort === 'asc' ? mDiff : -mDiff;
+      });
+    }
+    return list;
+  }, [kindFilter, difficultyFilter, difficultySort, tasks]);
+
+  const difficultyCounts = useMemo(() => {
+    const byKind =
+      kindFilter === 'all' ? tasks : tasks.filter((t) => t.kind === kindFilter);
+    let easy = 0;
+    let medium = 0;
+    let hard = 0;
+    for (const t of byKind) {
+      const d = getTaskDifficulty(t);
+      if (d <= 2) easy++;
+      else if (d === 3) medium++;
+      else hard++;
+    }
+    return {all: byKind.length, easy, medium, hard};
   }, [kindFilter, tasks]);
 
   const activeTask: TaskCard =
@@ -244,6 +297,132 @@ export function TasksWorkspace({
       </div>
     );
   };
+
+  const renderDifficultyBadge = (task: TaskCard, compact = false) => {
+    const diff = getTaskDifficulty(task);
+    const mins = getTaskEstimatedMinutes(task);
+    const dotColor =
+      diff <= 2
+        ? 'bg-emerald-500'
+        : diff === 3
+          ? 'bg-amber-500'
+          : 'bg-rose-500';
+    const badgeTone =
+      diff <= 2
+        ? 'border-emerald-300/70 bg-emerald-50/75 text-emerald-800 dark:border-emerald-700/60 dark:bg-emerald-950/30 dark:text-emerald-200'
+        : diff === 3
+          ? 'border-amber-300/70 bg-amber-50/75 text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200'
+          : 'border-rose-300/70 bg-rose-50/75 text-rose-800 dark:border-rose-700/60 dark:bg-rose-950/30 dark:text-rose-200';
+    const tooltip = `Сложность ${diff}/5 · ${DIFFICULTY_LABELS[diff]} (~${mins} мин)${
+      task.difficultyReason ? ` — ${task.difficultyReason}` : ''
+    }`;
+
+    if (compact) {
+      return (
+        <span
+          title={tooltip}
+          className="inline-flex items-center gap-1 shrink-0 text-[10px] font-mono opacity-90"
+        >
+          <span
+            className="inline-flex items-center gap-0.5"
+            aria-label={`Сложность ${diff} из 5`}
+          >
+            {[1, 2, 3, 4, 5].map((lvl) => (
+              <span
+                key={lvl}
+                className={`h-1.5 w-1.5 rounded-full ${
+                  lvl <= diff ? dotColor : 'bg-slate-300 dark:bg-white/20'
+                }`}
+              />
+            ))}
+          </span>
+          <span className="text-slate-500 dark:text-[#94A3B8]">~{mins}м</span>
+        </span>
+      );
+    }
+
+    return (
+      <span
+        title={tooltip}
+        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[11px] font-mono font-semibold whitespace-nowrap ${badgeTone}`}
+      >
+        <span
+          className="inline-flex items-center gap-0.5"
+          aria-label={`Сложность ${diff} из 5`}
+        >
+          {[1, 2, 3, 4, 5].map((lvl) => (
+            <span
+              key={lvl}
+              className={`h-1.5 w-1.5 rounded-full ${
+                lvl <= diff ? dotColor : 'bg-slate-300/90 dark:bg-white/20'
+              }`}
+            />
+          ))}
+        </span>
+        <span className="font-sans font-semibold">{DIFFICULTY_LABELS[diff]}</span>
+        <span className="inline-flex items-center gap-0.5 opacity-85">
+          <Clock className="h-3 w-3" />
+          ~{mins} мин
+        </span>
+      </span>
+    );
+  };
+
+  const renderDifficultyFilterBar = () => (
+    <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-white/[0.06]">
+      <div
+        className="flex flex-wrap items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-[#0B101B]"
+        role="group"
+        aria-label="Фильтр по сложности задач"
+      >
+        {(
+          [
+            {id: 'all', label: `Все (${difficultyCounts.all})`},
+            {id: 'easy', label: `1–2★ Лёгкие (${difficultyCounts.easy})`},
+            {id: 'medium', label: `3★ Средние (${difficultyCounts.medium})`},
+            {id: 'hard', label: `4–5★ Сложные (${difficultyCounts.hard})`},
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setDifficultyFilter(item.id)}
+            className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              difficultyFilter === item.id
+                ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6] font-semibold'
+                : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-[#F3F4F6]'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={() =>
+          setDifficultySort((prev) =>
+            prev === 'default' ? 'asc' : prev === 'asc' ? 'desc' : 'default',
+          )
+        }
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+          difficultySort !== 'default'
+            ? 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-500/60 dark:bg-sky-500/15 dark:text-sky-200 font-semibold'
+            : 'border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-[#D1D5DB] hover:bg-slate-100 dark:hover:bg-[#182235]'
+        }`}
+        title="Переключить сортировку по сложности задач"
+      >
+        <ArrowUpDown className="h-3 w-3 shrink-0" />
+        <span>
+          {difficultySort === 'default'
+            ? 'Сортировка: по порядку'
+            : difficultySort === 'asc'
+              ? 'Сначала лёгкие ↑'
+              : 'Сначала сложные ↓'}
+        </span>
+      </button>
+    </div>
+  );
 
   const renderRkProblemCondition = (task: TaskCard) => {
     return (
@@ -726,43 +905,58 @@ export function TasksWorkspace({
             </div>
           </div>
 
+          {/* Difficulty Filter & Sort Bar */}
+          {renderDifficultyFilterBar()}
+
           {/* Quick Jump Chips + Layout Switcher */}
           <div className="pt-3 border-t border-slate-100 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5">
-              {visibleTasks.map((task) => {
-                const isSelected = task.id === activeTask.id;
-                const status = taskMastery[task.id] ?? 'unsolved';
-                const statusTone =
-                  status === 'solved'
-                    ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900 dark:border-emerald-700/70 dark:bg-emerald-950/35 dark:text-emerald-200'
-                    : status === 'hint'
-                      ? 'border-amber-300 bg-amber-50/70 text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/35 dark:text-amber-200'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 dark:bg-[#0B101B] dark:border-white/[0.08] dark:text-[#D1D5DB]';
+              {visibleTasks.length === 0 ? (
+                <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                  Нет задач выбранного уровня сложности в этом разделе.
+                </span>
+              ) : (
+                visibleTasks.map((task) => {
+                  const isSelected = task.id === activeTask.id;
+                  const status = taskMastery[task.id] ?? 'unsolved';
+                  const statusTone =
+                    status === 'solved'
+                      ? 'border-emerald-300 bg-emerald-50/70 text-emerald-900 dark:border-emerald-700/70 dark:bg-emerald-950/35 dark:text-emerald-200'
+                      : status === 'hint'
+                        ? 'border-amber-300 bg-amber-50/70 text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/35 dark:text-amber-200'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 dark:bg-[#0B101B] dark:border-white/[0.08] dark:text-[#D1D5DB]';
 
-                return (
-                  <button
-                    key={task.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectTaskId(task.id);
-                      if (layoutMode === 'book') {
-                        const el = document.getElementById(`task-card-${task.id}`);
-                        el?.scrollIntoView({behavior: 'smooth', block: 'start'});
+                  return (
+                    <button
+                      key={task.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectTaskId(task.id);
+                        if (layoutMode === 'book') {
+                          const el = document.getElementById(`task-card-${task.id}`);
+                          el?.scrollIntoView({behavior: 'smooth', block: 'start'});
+                        }
+                      }}
+                      title={
+                        task.difficultyReason
+                          ? `${task.title} · ${task.difficultyReason}`
+                          : task.title
                       }
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'ring-2 ring-sky-500 border-sky-400 bg-sky-50 text-sky-900 dark:bg-sky-500/15 dark:border-sky-500/60 dark:text-sky-100'
-                        : statusTone
-                    }`}
-                  >
-                    <span className="font-semibold">{task.badgeNumber}</span>
-                    <span className="truncate max-w-[170px] opacity-85">
-                      {task.title}
-                    </span>
-                  </button>
-                );
-              })}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'ring-2 ring-sky-500 border-sky-400 bg-sky-50 text-sky-900 dark:bg-sky-500/15 dark:border-sky-500/60 dark:text-sky-100'
+                          : statusTone
+                      }`}
+                    >
+                      <span className="font-semibold">{task.badgeNumber}</span>
+                      <span className="truncate max-w-[155px] opacity-85">
+                        {task.title}
+                      </span>
+                      {renderDifficultyBadge(task, true)}
+                    </button>
+                  );
+                })
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1019,6 +1213,7 @@ export function TasksWorkspace({
                       <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-[#F3F4F6]">
                         {task.title}
                       </h3>
+                      {renderDifficultyBadge(task)}
                     </div>
 
                     <button
@@ -1051,6 +1246,7 @@ export function TasksWorkspace({
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{activeTask.chapter}</span>
+                  {renderDifficultyBadge(activeTask)}
                 </div>
 
                 <h3 className="text-xl font-semibold text-slate-900 dark:text-[#F3F4F6] mb-4">
@@ -1169,33 +1365,47 @@ export function TasksWorkspace({
           </div>
         </div>
 
+        <div className="mb-3">{renderDifficultyFilterBar()}</div>
+
         <div className="flex flex-wrap gap-2">
-          {visibleTasks.map((task) => {
-            const isSelected = task.id === activeTask.id;
-            const st = taskMastery[task.id] ?? 'unsolved';
-            return (
-              <button
-                key={task.id}
-                type="button"
-                onClick={() => {
-                  onSelectTaskId(task.id);
-                  setCopied(false);
-                }}
-                className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-sky-50 border-sky-300 text-sky-900 dark:bg-sky-500/15 dark:border-sky-500/60 dark:text-sky-100'
-                    : st === 'solved'
-                      ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900 dark:bg-emerald-950/35 dark:border-emerald-700/70 dark:text-emerald-200'
-                      : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 dark:bg-[#0B101B] dark:border-white/[0.08] dark:text-[#D1D5DB] dark:hover:border-[#404040]'
-                }`}
-              >
-                <span className="font-mono font-semibold tabular-nums">
-                  {task.badgeNumber}
-                </span>
-                <span className="truncate max-w-[230px]">{task.title}</span>
-              </button>
-            );
-          })}
+          {visibleTasks.length === 0 ? (
+            <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+              Нет задач выбранного уровня сложности.
+            </span>
+          ) : (
+            visibleTasks.map((task) => {
+              const isSelected = task.id === activeTask.id;
+              const st = taskMastery[task.id] ?? 'unsolved';
+              return (
+                <button
+                  key={task.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectTaskId(task.id);
+                    setCopied(false);
+                  }}
+                  title={
+                    task.difficultyReason
+                      ? `${task.title} · ${task.difficultyReason}`
+                      : task.title
+                  }
+                  className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-sky-50 border-sky-300 text-sky-900 dark:bg-sky-500/15 dark:border-sky-500/60 dark:text-sky-100'
+                      : st === 'solved'
+                        ? 'bg-emerald-50/70 border-emerald-300 text-emerald-900 dark:bg-emerald-950/35 dark:border-emerald-700/70 dark:text-emerald-200'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300 dark:bg-[#0B101B] dark:border-white/[0.08] dark:text-[#D1D5DB] dark:hover:border-[#404040]'
+                  }`}
+                >
+                  <span className="font-mono font-semibold tabular-nums">
+                    {task.badgeNumber}
+                  </span>
+                  <span className="truncate max-w-[205px]">{task.title}</span>
+                  {renderDifficultyBadge(task, true)}
+                </button>
+              );
+            })
+          )}
         </div>
       </section>
 
@@ -1209,6 +1419,7 @@ export function TasksWorkspace({
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{activeTask.chapter}</span>
+                {renderDifficultyBadge(activeTask)}
               </div>
               {renderMasteryButtons(activeTask.id)}
             </div>

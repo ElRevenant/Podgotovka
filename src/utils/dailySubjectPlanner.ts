@@ -27,9 +27,13 @@ import {getCardSRState} from './spacedRepetition';
 export const DAILY_ASSIGNED_CARDS_STORAGE_KEY =
   'aip_exam_daily_assigned_cards_v1';
 
+export const DAILY_ASSIGNED_TASKS_STORAGE_KEY =
+  'aip_exam_daily_assigned_tasks_v1';
+
 const DAILY_BONUS_QUOTA_STORAGE_KEY = 'aip_exam_daily_bonus_quota_v1';
 
 export type DailyAssignedCardsStore = Record<string, Record<string, number[]>>;
+export type DailyAssignedTasksStore = Record<string, Record<string, string[]>>;
 type DailyBonusQuotaStore = Record<string, Record<string, number>>;
 
 export interface AssignedDailyCardItem {
@@ -39,6 +43,17 @@ export interface AssignedDailyCardItem {
   status: 'unseen' | 'hard' | 'learning' | 'known';
   isKnown: boolean;
   lapses: number;
+}
+
+export interface AssignedDailyTaskItem {
+  id: string;
+  badgeNumber: string;
+  title: string;
+  difficulty: 1 | 2 | 3 | 4 | 5;
+  estimatedMinutes: number;
+  difficultyReason?: string;
+  status: TaskMasteryStatus;
+  isSolved: boolean;
 }
 
 export interface SubjectDailyPlanResult {
@@ -72,6 +87,11 @@ export interface SubjectDailyPlanResult {
   // Concrete assigned cards for today's theory quota
   assignedCardIds: number[];
   assignedCards: AssignedDailyCardItem[];
+  // Concrete difficulty-balanced assigned tasks for today's practice quota
+  assignedTaskIds: string[];
+  assignedTasks: AssignedDailyTaskItem[];
+  assignedTasksMinutesToday: number;
+  assignedTasksRemainingMinutesToday: number;
   // Progress percentages (0..100)
   cardsProgressPct: number;
   dueProgressPct: number;
@@ -162,6 +182,248 @@ export function saveDailyAssignedCardsForSubject(
   } catch {
     // ignore storage errors
   }
+}
+
+export function getTaskDifficulty(task: TaskCard): 1 | 2 | 3 | 4 | 5 {
+  if (
+    task.difficulty === 1 ||
+    task.difficulty === 2 ||
+    task.difficulty === 3 ||
+    task.difficulty === 4 ||
+    task.difficulty === 5
+  ) {
+    return task.difficulty;
+  }
+  return 3;
+}
+
+export function defaultMinutesForDifficulty(
+  difficulty: 1 | 2 | 3 | 4 | 5,
+): number {
+  switch (difficulty) {
+    case 1:
+      return 4;
+    case 2:
+      return 7;
+    case 3:
+      return 12;
+    case 4:
+      return 17;
+    case 5:
+      return 24;
+  }
+}
+
+export function getTaskEstimatedMinutes(task: TaskCard): number {
+  if (
+    typeof task.estimatedMinutes === 'number' &&
+    Number.isFinite(task.estimatedMinutes) &&
+    task.estimatedMinutes > 0
+  ) {
+    return Math.round(task.estimatedMinutes);
+  }
+  return defaultMinutesForDifficulty(getTaskDifficulty(task));
+}
+
+export function loadDailyAssignedTasksStore(): DailyAssignedTasksStore {
+  try {
+    const raw = localStorage.getItem(DAILY_ASSIGNED_TASKS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const clean: DailyAssignedTasksStore = {};
+    for (const [dateKey, byCat] of Object.entries(parsed)) {
+      if (byCat && typeof byCat === 'object') {
+        clean[dateKey] = {};
+        for (const [cat, ids] of Object.entries(
+          byCat as Record<string, unknown>,
+        )) {
+          if (Array.isArray(ids)) {
+            clean[dateKey][cat] = Array.from(
+              new Set(ids.filter((id): id is string => typeof id === 'string')),
+            );
+          }
+        }
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function saveDailyAssignedTasksForSubject(
+  dateKey: string,
+  category: StudyCategory,
+  taskIds: string[],
+): void {
+  try {
+    const store = loadDailyAssignedTasksStore();
+    const dedup = Array.from(new Set(taskIds));
+    store[dateKey] = {
+      ...(store[dateKey] ?? {}),
+      [category]: dedup,
+    };
+    localStorage.setItem(
+      DAILY_ASSIGNED_TASKS_STORAGE_KEY,
+      JSON.stringify(store),
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+/**
+ * Selects today's unsolved tasks using weighted difficulty balancing:
+ * - Distributes total estimatedMinutes evenly across effectiveStudyDays
+ * - Progress-aware ordering: easy/base (1–2★) first for warm-up & foundation,
+ *   paired with at most 1 hard (4–5★) task per day (or 2 medium 3★) so heavy
+ *   tasks never pile up on a single day
+ * - Places 5★ "boss" tasks in the middle of the study window, reserving the
+ *   final study day before the exam for lighter tasks
+ */
+export function selectBalancedDailyTasks(params: {
+  tasks: TaskCard[];
+  taskMastery: Record<string, TaskMasteryStatus>;
+  excludeIds: Set<string>;
+  targetMinutes: number;
+  maxCount: number;
+  effectiveStudyDays: number;
+}): string[] {
+  const {
+    tasks,
+    taskMastery,
+    excludeIds,
+    targetMinutes,
+    maxCount,
+    effectiveStudyDays,
+  } = params;
+  if (maxCount <= 0) return [];
+
+  const deckIndexMap = new Map<string, number>();
+  tasks.forEach((t, idx) => deckIndexMap.set(t.id, idx));
+
+  const candidates = tasks.filter(
+    (t) =>
+      !excludeIds.has(t.id) && (taskMastery[t.id] ?? 'unsolved') !== 'solved',
+  );
+  if (candidates.length === 0) return [];
+  if (candidates.length <= maxCount && effectiveStudyDays <= 1) {
+    return candidates.map((t) => t.id);
+  }
+
+  const byDeckOrder = (a: TaskCard, b: TaskCard) => {
+    const dDiff = getTaskDifficulty(a) - getTaskDifficulty(b);
+    if (dDiff !== 0) return dDiff;
+    return (deckIndexMap.get(a.id) ?? 0) - (deckIndexMap.get(b.id) ?? 0);
+  };
+
+  const easy = candidates
+    .filter((t) => getTaskDifficulty(t) <= 2)
+    .sort(byDeckOrder);
+  const medium = candidates
+    .filter((t) => getTaskDifficulty(t) === 3)
+    .sort(byDeckOrder);
+  const hard4 = candidates
+    .filter((t) => getTaskDifficulty(t) === 4)
+    .sort(byDeckOrder);
+  const boss5 = candidates
+    .filter((t) => getTaskDifficulty(t) === 5)
+    .sort(byDeckOrder);
+
+  const hardPool = [...hard4, ...boss5];
+  const hardCountTotal = hard4.length + boss5.length;
+  // Cap hard (4–5★) tasks per day so they never dump together unless unavoidable
+  const maxHardToday =
+    hardCountTotal === 0
+      ? 0
+      : Math.max(1, Math.ceil(hardCountTotal / Math.max(1, effectiveStudyDays)));
+  // Reserve pure 5★ boss tasks for the middle of the schedule when there are >= 4 days and easier tasks exist
+  const deferBoss5 =
+    effectiveStudyDays >= 4 &&
+    boss5.length < hardCountTotal &&
+    easy.length + medium.length + hard4.length >= maxCount;
+
+  const pickableHard = deferBoss5 ? hard4 : hardPool;
+  const fallbackHard = deferBoss5 ? boss5 : [];
+
+  const picked: TaskCard[] = [];
+  const pickedIds = new Set<string>();
+  let usedMinutes = 0;
+  let hardPicked = 0;
+
+  const takeFrom = (pool: TaskCard[], allowOverBudget: boolean): boolean => {
+    const idx = pool.findIndex((t) => !pickedIds.has(t.id));
+    if (idx === -1) return false;
+    const candidate = pool[idx];
+    const mins = getTaskEstimatedMinutes(candidate);
+    if (
+      !allowOverBudget &&
+      picked.length > 0 &&
+      usedMinutes + mins > targetMinutes * 1.25
+    ) {
+      return false;
+    }
+    picked.push(candidate);
+    pickedIds.add(candidate.id);
+    usedMinutes += mins;
+    if (getTaskDifficulty(candidate) >= 4) hardPicked++;
+    return true;
+  };
+
+  // Step 1: Start with 1–2 easy/base tasks (1–2★) for fast ramp-up & foundation
+  takeFrom(easy, true);
+  if (picked.length < maxCount && usedMinutes < targetMinutes * 0.55) {
+    takeFrom(easy, false);
+  }
+
+  // Step 2: Mix in at most 1 hard task (4–5★) if time budget allows and it won't overload the day
+  if (
+    picked.length < maxCount &&
+    hardPicked < maxHardToday &&
+    pickableHard.length > 0
+  ) {
+    const nextHard = pickableHard.find((t) => !pickedIds.has(t.id));
+    if (nextHard) {
+      const hardMins = getTaskEstimatedMinutes(nextHard);
+      if (
+        picked.length === 0 ||
+        usedMinutes + hardMins <= Math.max(targetMinutes * 1.35, 22)
+      ) {
+        takeFrom(pickableHard, true);
+      }
+    }
+  }
+
+  // Step 3: Fill remaining slots up to budget/count with medium (3★), then easy (1–2★), then hard
+  while (picked.length < maxCount && usedMinutes < targetMinutes) {
+    const before = picked.length;
+    if (!takeFrom(medium, false)) {
+      if (!takeFrom(easy, false)) {
+        if (hardPicked < maxHardToday && takeFrom(pickableHard, false)) {
+          // picked a hard task
+        } else if (hardPicked < maxHardToday && takeFrom(fallbackHard, false)) {
+          // picked a fallback boss task
+        }
+      }
+    }
+    if (picked.length === before) break;
+  }
+
+  // Step 4: Guarantee at least 1 task is assigned if unsolved candidates remain
+  if (picked.length === 0) {
+    if (!takeFrom(easy, true)) {
+      if (!takeFrom(medium, true)) {
+        if (!takeFrom(pickableHard, true)) {
+          takeFrom(fallbackHard, true);
+        }
+      }
+    }
+  }
+
+  // Sort final daily pack gently from easiest to hardest for smooth study momentum
+  picked.sort((a, b) => getTaskDifficulty(a) - getTaskDifficulty(b));
+  return picked.map((t) => t.id);
 }
 
 function loadDailyBonusQuota(dateKey: string, category: StudyCategory): number {
@@ -489,11 +751,14 @@ export function computeSubjectDailyPlan(params: {
   const doneReviewsToday = Math.max(0, rawReviewsClearedToday);
 
   // 3) Unique tasks of this subject that transitioned to 'solved' today (strictly bounded by solvedTasks)
-  const rawTasksSolvedToday = Array.isArray(subjToday.solvedTaskIds)
+  const solvedTodayIdList = Array.isArray(subjToday.solvedTaskIds)
     ? subjToday.solvedTaskIds.filter(
         (id) =>
           subjectTaskIds.has(id) && (taskMastery[id] ?? 'unsolved') === 'solved',
-      ).length
+      )
+    : [];
+  const rawTasksSolvedToday = Array.isArray(subjToday.solvedTaskIds)
+    ? solvedTodayIdList.length
     : subjToday.tasksSolved;
   const doneTasksToday = Math.min(
     solvedTasks,
@@ -629,20 +894,45 @@ export function computeSubjectDailyPlan(params: {
   // 2) Fixed daily SM-2 review quota: reviewsClearedToday + currentDueNowCount
   const targetDueToday = doneReviewsToday + dueTodayCards;
 
-  // 3) Fixed daily tasks quota from invariant unsolvedAtStartOfDay = remainingTasks + doneTasksToday
+  // 3) Fixed weighted daily tasks quota & persistent difficulty-balanced task pack
+  const taskById = new Map<string, TaskCard>();
+  for (const t of tasks) {
+    taskById.set(t.id, t);
+  }
+
   const unsolvedAtStartOfDay = Math.min(
     tasks.length,
     remainingTasks + doneTasksToday,
   );
-  let targetTasksToday = 0;
+  const unsolvedStartMinutes = tasks.reduce((sum, t) => {
+    const st = taskMastery[t.id] ?? 'unsolved';
+    if (st !== 'solved' || solvedTodayIdList.includes(t.id)) {
+      return sum + getTaskEstimatedMinutes(t);
+    }
+    return sum;
+  }, 0);
+
+  let desiredTaskCount = 0;
+  let targetTaskMinutesToday = 0;
   if (tasks.length > 0 && unsolvedAtStartOfDay > 0) {
     if (intensityMode === 'manual') {
-      targetTasksToday = Math.min(
+      desiredTaskCount = Math.min(
         unsolvedAtStartOfDay,
         Math.max(1, Math.round(manualDailyLimit * 0.25)),
       );
+      targetTaskMinutesToday = Math.min(
+        unsolvedStartMinutes,
+        Math.max(10, desiredTaskCount * 12),
+      );
     } else {
-      targetTasksToday = Math.min(
+      targetTaskMinutesToday = Math.min(
+        unsolvedStartMinutes,
+        Math.max(
+          8,
+          Math.ceil((unsolvedStartMinutes / effectiveStudyDays) * multiplier),
+        ),
+      );
+      desiredTaskCount = Math.min(
         unsolvedAtStartOfDay,
         Math.max(
           1,
@@ -651,6 +941,116 @@ export function computeSubjectDailyPlan(params: {
       );
     }
   }
+
+  const tasksStore = loadDailyAssignedTasksStore();
+  const savedTasksForSubj = (tasksStore[todayKey]?.[category] ?? []).filter(
+    (id) => subjectTaskIds.has(id),
+  );
+  let assignedTaskIds = [...savedTasksForSubj];
+  let needsTasksSave =
+    savedTasksForSubj.length !== (tasksStore[todayKey]?.[category] ?? []).length;
+
+  // Include tasks solved today outside the assigned pack so completion stays accurate
+  for (const solvedId of solvedTodayIdList) {
+    if (!assignedTaskIds.includes(solvedId)) {
+      if (assignedTaskIds.length < desiredTaskCount) {
+        assignedTaskIds.unshift(solvedId);
+        needsTasksSave = true;
+      } else {
+        for (let i = assignedTaskIds.length - 1; i >= 0; i--) {
+          if ((taskMastery[assignedTaskIds[i]] ?? 'unsolved') !== 'solved') {
+            assignedTaskIds[i] = solvedId;
+            needsTasksSave = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  if (desiredTaskCount > 0 && assignedTaskIds.length < desiredTaskCount) {
+    const usedMinutesAlready = assignedTaskIds.reduce((sum, id) => {
+      const t = taskById.get(id);
+      return sum + (t ? getTaskEstimatedMinutes(t) : 0);
+    }, 0);
+    const remainingBudgetMinutes = Math.max(
+      0,
+      targetTaskMinutesToday - usedMinutesAlready,
+    );
+    // Only fill more slots if we have none yet or still have meaningful time budget left
+    if (assignedTaskIds.length === 0 || remainingBudgetMinutes >= 4) {
+      const pickedIds = selectBalancedDailyTasks({
+        tasks,
+        taskMastery,
+        excludeIds: new Set(assignedTaskIds),
+        targetMinutes:
+          assignedTaskIds.length === 0
+            ? targetTaskMinutesToday
+            : remainingBudgetMinutes,
+        maxCount: desiredTaskCount - assignedTaskIds.length,
+        effectiveStudyDays,
+      });
+      if (pickedIds.length > 0) {
+        assignedTaskIds = [...assignedTaskIds, ...pickedIds];
+        needsTasksSave = true;
+      }
+    }
+  } else if (assignedTaskIds.length > desiredTaskCount) {
+    const solvedInPack = assignedTaskIds.filter(
+      (id) => (taskMastery[id] ?? 'unsolved') === 'solved',
+    );
+    const unsolvedInPack = assignedTaskIds.filter(
+      (id) => (taskMastery[id] ?? 'unsolved') !== 'solved',
+    );
+    const allowedUnsolved = Math.max(0, desiredTaskCount - solvedInPack.length);
+    assignedTaskIds = [
+      ...solvedInPack,
+      ...unsolvedInPack.slice(0, allowedUnsolved),
+    ];
+    needsTasksSave = true;
+  }
+
+  if (needsTasksSave && tasks.length > 0) {
+    saveDailyAssignedTasksForSubject(todayKey, category, assignedTaskIds);
+  }
+
+  const assignedTasks: AssignedDailyTaskItem[] = assignedTaskIds
+    .map((id): AssignedDailyTaskItem | null => {
+      const t = taskById.get(id);
+      if (!t) return null;
+      const st = taskMastery[id] ?? 'unsolved';
+      return {
+        id: t.id,
+        badgeNumber: t.badgeNumber,
+        title: t.title,
+        difficulty: getTaskDifficulty(t),
+        estimatedMinutes: getTaskEstimatedMinutes(t),
+        difficultyReason: t.difficultyReason,
+        status: st,
+        isSolved: st === 'solved',
+      };
+    })
+    .filter((item): item is AssignedDailyTaskItem => item !== null);
+
+  const assignedSolvedCount = assignedTasks.filter((t) => t.isSolved).length;
+  const targetTasksToday = assignedTasks.length;
+  const resolvedDoneTasksToday = Math.min(
+    targetTasksToday,
+    Math.max(assignedSolvedCount, doneTasksToday),
+  );
+
+  const assignedTasksMinutesToday = assignedTasks.reduce(
+    (sum, t) => sum + t.estimatedMinutes,
+    0,
+  );
+  const assignedTasksRemainingMinutesToday = assignedTasks.reduce(
+    (sum, t) => sum + (t.isSolved ? 0 : t.estimatedMinutes),
+    0,
+  );
+
+  const firstUnsolvedAssignedTaskId = assignedTasks.find((t) => !t.isSolved)?.id;
+  const resolvedFirstUnsolvedTaskId =
+    firstUnsolvedAssignedTaskId ?? assignedTasks[0]?.id ?? firstUnsolvedTaskId;
 
   const cardsProgressPct =
     targetCardsToday === 0
@@ -665,14 +1065,17 @@ export function computeSubjectDailyPlan(params: {
   const tasksProgressPct =
     targetTasksToday === 0
       ? 100
-      : Math.min(100, Math.round((doneTasksToday / targetTasksToday) * 100));
+      : Math.min(
+          100,
+          Math.round((resolvedDoneTasksToday / targetTasksToday) * 100),
+        );
 
   const totalTargetUnits =
     targetCardsToday + targetDueToday + targetTasksToday * 2;
   const totalDoneUnits =
     Math.min(doneCardsToday, targetCardsToday) +
     Math.min(doneReviewsToday, targetDueToday) +
-    Math.min(doneTasksToday, targetTasksToday) * 2;
+    Math.min(resolvedDoneTasksToday, targetTasksToday) * 2;
 
   const overallPlanProgressPct =
     totalTargetUnits === 0
@@ -680,15 +1083,16 @@ export function computeSubjectDailyPlan(params: {
       : Math.min(100, Math.round((totalDoneUnits / totalTargetUnits) * 100));
 
   const estimatedTotalMinutesToday = Math.ceil(
-    targetCardsToday * 1.5 + targetDueToday * 0.8 + targetTasksToday * 6,
+    targetCardsToday * 1.5 + targetDueToday * 0.8 + assignedTasksMinutesToday,
   );
 
   const leftCardsToday = Math.max(0, targetCardsToday - doneCardsToday);
   const leftDueToday = Math.max(0, targetDueToday - doneReviewsToday);
-  const leftTasksToday = Math.max(0, targetTasksToday - doneTasksToday);
 
   const estimatedRemainingMinutesToday = Math.ceil(
-    leftCardsToday * 1.5 + leftDueToday * 0.8 + leftTasksToday * 6,
+    leftCardsToday * 1.5 +
+      leftDueToday * 0.8 +
+      assignedTasksRemainingMinutesToday,
   );
 
   return {
@@ -711,13 +1115,17 @@ export function computeSubjectDailyPlan(params: {
     remainingTasks,
     doneCardsToday,
     doneReviewsToday,
-    doneTasksToday,
+    doneTasksToday: resolvedDoneTasksToday,
     doneFocusMinutesToday,
     targetCardsToday,
     targetDueToday,
     targetTasksToday,
     assignedCardIds,
     assignedCards,
+    assignedTaskIds,
+    assignedTasks,
+    assignedTasksMinutesToday,
+    assignedTasksRemainingMinutesToday,
     cardsProgressPct,
     dueProgressPct,
     tasksProgressPct,
@@ -726,7 +1134,7 @@ export function computeSubjectDailyPlan(params: {
     estimatedRemainingMinutesToday,
     firstUnlearnedCardId,
     firstDueCardId,
-    firstUnsolvedTaskId,
+    firstUnsolvedTaskId: resolvedFirstUnsolvedTaskId,
   };
 }
 

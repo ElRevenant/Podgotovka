@@ -117,7 +117,7 @@ export function SubjectDailyPlanBar({
           {/* Estimated study time badge */}
           <span
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono bg-slate-100 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.07] text-slate-600 dark:text-[#9CA3AF]"
-            title="Расчётное время выполнения дневной нормы по этому предмету (1.5 мин/новая карточка, 0.8 мин/повтор SM-2, 6 мин/задача)"
+            title="Расчётное время выполнения дневной нормы по этому предмету (1.5 мин/новая карточка, 0.8 мин/повтор SM-2, точная оценка времени по каждой задаче)"
           >
             <Clock className="h-3 w-3 text-emerald-500 shrink-0" />
             <span>
@@ -414,10 +414,69 @@ export function SubjectDailyPlanBar({
             />
           </div>
 
+          {activePlan.assignedTasks.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1 pt-0.5">
+              {activePlan.assignedTasks.map((item) => {
+                const dotTone =
+                  item.difficulty <= 2
+                    ? 'bg-emerald-500'
+                    : item.difficulty === 3
+                      ? 'bg-amber-500'
+                      : 'bg-rose-500';
+                const shortBadge = item.badgeNumber
+                  .replace(/\s*\([^)]*\)/g, '')
+                  .replace(/^Билет\s+(\d+)\s*·\s*№(\d+)/, 'Б$1·$2')
+                  .replace(/^База\s*№/, 'Б')
+                  .replace(/^Задача\s+/, 'З')
+                  .replace(/^РК\s*(\d+)\s*·\s*Зад\.\s*(\d+)/, 'РК$1·$2')
+                  .trim();
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onStartSolveTasks(item.id)}
+                    title={`${item.badgeNumber} · ${item.title} · Сложность ${item.difficulty}/5 (~${item.estimatedMinutes} мин)${
+                      item.difficultyReason ? ` — ${item.difficultyReason}` : ''
+                    }${item.isSolved ? ' · Решено ✓' : ''}`}
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition-colors cursor-pointer ${
+                      item.isSolved
+                        ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-500/25'
+                        : item.difficulty >= 4
+                          ? 'bg-rose-500/12 border-rose-400/35 text-rose-800 dark:text-rose-200 hover:bg-rose-500/22'
+                          : 'bg-indigo-500/12 border-indigo-400/35 text-indigo-800 dark:text-indigo-200 hover:bg-indigo-500/22'
+                    }`}
+                  >
+                    <span className="truncate max-w-[76px]">{shortBadge}</span>
+                    <span
+                      className="inline-flex items-center gap-0.5 shrink-0"
+                      aria-label={`Сложность ${item.difficulty} из 5`}
+                    >
+                      {[1, 2, 3, 4, 5].map((lvl) => (
+                        <span
+                          key={lvl}
+                          className={`h-1 w-1 rounded-full ${
+                            lvl <= item.difficulty
+                              ? dotTone
+                              : 'bg-slate-300 dark:bg-white/20'
+                          }`}
+                        />
+                      ))}
+                    </span>
+                    {item.isSolved && <span>✓</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2 text-[11px]">
             <span className="text-slate-500 dark:text-[#9CA3AF] truncate">
               {activePlan.totalTasks > 0
-                ? `Решено всего: ${activePlan.solvedTasks} из ${activePlan.totalTasks}`
+                ? `${
+                    activePlan.assignedTasksMinutesToday > 0
+                      ? `~${activePlan.assignedTasksMinutesToday} мин · `
+                      : ''
+                  }Решено: ${activePlan.solvedTasks}/${activePlan.totalTasks}`
                 : 'Задачи не требуются'}
             </span>
             {activePlan.totalTasks > 0 && (
