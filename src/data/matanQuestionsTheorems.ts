@@ -10,7 +10,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 501,
     category: 'matan',
-    badgeLabel: 'Вопрос №1',
+    badgeLabel: 'Вопрос №1 (доказательство)',
     question: 'Теорема о единственности предела сходящейся последовательности',
     chapter: CH_LIM,
     keyThesis: 'Сходящаяся числовая последовательность {xₙ} может иметь только один предел.',
@@ -29,7 +29,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 502,
     category: 'matan',
-    badgeLabel: 'Вопрос №2',
+    badgeLabel: 'Вопрос №2 (доказательство)',
     question: 'Теорема об ограниченности сходящейся последовательности',
     chapter: CH_LIM,
     keyThesis: 'Всякая сходящаяся числовая последовательность ограничена (обратное, вообще говоря, неверно).',
@@ -48,7 +48,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 503,
     category: 'matan',
-    badgeLabel: 'Вопрос №3',
+    badgeLabel: 'Вопрос №3 (доказательство)',
     question: 'Теорема о локальной ограниченности функции, имеющей конечный предел',
     chapter: CH_LIM,
     keyThesis: 'Если функция f(x) имеет конечный предел A при x → x₀, то она локально ограничена в некоторой проколотой окрестности точки x₀.',
@@ -67,7 +67,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 504,
     category: 'matan',
-    badgeLabel: 'Вопрос №4',
+    badgeLabel: 'Вопрос №4 (доказательство)',
     question: 'Теорема о сохранении функцией знака своего предела',
     chapter: CH_LIM,
     keyThesis: 'Если lim_{x→x₀} f(x) = a ≠ 0, то существует проколотая окрестность S̊(x₀, δ), в которой функция f(x) сохраняет знак числа a (и даже |f(x)| > |a|/2).',
@@ -86,7 +86,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 505,
     category: 'matan',
-    badgeLabel: 'Вопрос №5',
+    badgeLabel: 'Вопрос №5 (доказательство)',
     question: 'Теорема о предельном переходе в неравенстве',
     chapter: CH_LIM,
     keyThesis: 'Если f(x) ≤ g(x) в некоторой S̊(x₀, δ) и существуют конечные пределы lim f(x) = a, lim g(x) = b, то a ≤ b.',
@@ -105,7 +105,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 506,
     category: 'matan',
-    badgeLabel: 'Вопрос №6',
+    badgeLabel: 'Вопрос №6 (доказательство)',
     question: 'Теорема о пределе промежуточной функции (о двух милиционерах)',
     chapter: CH_LIM,
     keyThesis: 'Если в некоторой S̊(x₀, δ₀) выполняется g(x) ≤ f(x) ≤ h(x) и lim_{x→x₀} g(x) = lim_{x→x₀} h(x) = A, то существует lim_{x→x₀} f(x) = A.',
@@ -124,7 +124,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 507,
     category: 'matan',
-    badgeLabel: 'Вопрос №7',
+    badgeLabel: 'Вопрос №7 (доказательство)',
     question: 'Теорема о пределе произведения функций',
     chapter: CH_LIM,
     keyThesis: 'Если существуют конечные пределы lim_{x→x₀} f(x) = a и lim_{x→x₀} g(x) = b, то существует предел произведения lim_{x→x₀} (f(x)·g(x)) = a·b.',
@@ -143,7 +143,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 508,
     category: 'matan',
-    badgeLabel: 'Вопрос №8',
+    badgeLabel: 'Вопрос №8 (доказательство)',
     question: 'Теорема о пределе сложной функции (замена переменной под знаком предела)',
     chapter: CH_LIM,
     keyThesis: 'Если lim_{x→x₀} f(x) = a, lim_{y→a} φ(y) = C и в некоторой S̊(x₀, δ₀) выполняется f(x) ≠ a (либо φ непрерывна в a), то lim_{x→x₀} φ(f(x)) = C.',
@@ -162,7 +162,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 509,
     category: 'matan',
-    badgeLabel: 'Вопрос №9',
+    badgeLabel: 'Вопрос №9 (доказательство)',
     question: 'Первый замечательный предел: lim_{x→0} (sin x / x) = 1',
     chapter: CH_LIM,
     keyThesis: 'Предел отношения синуса бесконечно малого угла (в радианах) к самому углу равен единице: lim_{x→0} (sin x / x) = 1.',
@@ -181,7 +181,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 510,
     category: 'matan',
-    badgeLabel: 'Вопрос №10',
+    badgeLabel: 'Вопрос №10 (доказательство)',
     question: 'Теорема о связи функции, её предела и бесконечно малой функции',
     chapter: CH_LIM,
     keyThesis: 'lim_{x→x₀} f(x) = a тогда и только тогда, когда f(x) = a + α(x), где α(x) — б.м.ф. при x → x₀.',
@@ -200,7 +200,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 511,
     category: 'matan',
-    badgeLabel: 'Вопрос №11',
+    badgeLabel: 'Вопрос №11 (доказательство)',
     question: 'Теорема о произведении б.м.ф. на локально ограниченную функцию',
     chapter: CH_LIM,
     keyThesis: 'Произведение бесконечно малой при x → x₀ функции α(x) на локально ограниченную в окрестности x₀ функцию g(x) есть б.м.ф. при x → x₀.',
@@ -219,7 +219,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 512,
     category: 'matan',
-    badgeLabel: 'Вопрос №12',
+    badgeLabel: 'Вопрос №12 (доказательство)',
     question: 'Теорема о связи между бесконечно большой и бесконечно малой функциями',
     chapter: CH_LIM,
     keyThesis: 'Если α(x) — б.м.ф. при x → x₀ и α(x) ≠ 0 в S̊(x₀, δ₀), то f(x) = 1/α(x) — б.б.ф. при x → x₀; обратно, если f(x) — б.б.ф., то 1/f(x) — б.м.ф.',
@@ -238,7 +238,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 513,
     category: 'matan',
-    badgeLabel: 'Вопрос №13',
+    badgeLabel: 'Вопрос №13 (доказательство)',
     question: 'Теорема о замене б.м.ф. на эквивалентную под знаком предела отношения',
     chapter: CH_LIM,
     keyThesis: 'Если α(x) ~ α₁(x) и β(x) ~ β₁(x) при x → x₀, то lim (α/β) = lim (α₁/β₁) (если существует один из пределов, то существует и другой, и они равны).',
@@ -257,7 +257,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 514,
     category: 'matan',
-    badgeLabel: 'Вопрос №14',
+    badgeLabel: 'Вопрос №14 (доказательство)',
     question: 'Необходимое и достаточное условие эквивалентности б.м.ф.',
     chapter: CH_LIM,
     keyThesis: 'Две б.м.ф. α(x) и β(x) эквивалентны при x → x₀ тогда и только тогда, когда их разность есть б.м.ф. более высокого порядка малости: α − β = o(α) (или o(β)).',
@@ -276,7 +276,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 515,
     category: 'matan',
-    badgeLabel: 'Вопрос №15',
+    badgeLabel: 'Вопрос №15 (доказательство)',
     question: 'Теорема о сумме конечного числа б.м.ф. разных порядков',
     chapter: CH_LIM,
     keyThesis: 'Сумма конечного числа б.м.ф. различных порядков малости эквивалентна слагаемому самого низшего порядка (самому «медленному» к нулю).',
@@ -295,7 +295,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 516,
     category: 'matan',
-    badgeLabel: 'Вопрос №16',
+    badgeLabel: 'Вопрос №16 (доказательство)',
     question: 'Непрерывность суммы, произведения и частного непрерывных функций',
     chapter: CH_CONT,
     keyThesis: 'Если функции f(x) и g(x) непрерывны в точке x₀, то f + g, f − g, f·g, а также f/g (при g(x₀) ≠ 0) непрерывны в точке x₀.',
@@ -314,7 +314,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 517,
     category: 'matan',
-    badgeLabel: 'Вопрос №17',
+    badgeLabel: 'Вопрос №17 (доказательство)',
     question: 'Теорема о непрерывности сложной функции',
     chapter: CH_CONT,
     keyThesis: 'Если функция u = g(x) непрерывна в точке x₀, а функция y = f(u) непрерывна в точке u₀ = g(x₀), то сложная функция y = f(g(x)) непрерывна в точке x₀.',
@@ -333,7 +333,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 518,
     category: 'matan',
-    badgeLabel: 'Вопрос №18',
+    badgeLabel: 'Вопрос №18 (доказательство)',
     question: 'Теорема о сохранении знака непрерывной функции в окрестности точки',
     chapter: CH_CONT,
     keyThesis: 'Если функция f(x) непрерывна в точке x₀ и f(x₀) ≠ 0, то существует δ-окрестность S(x₀, δ), во всех точках которой f(x) имеет тот же знак, что и f(x₀).',
@@ -352,7 +352,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 519,
     category: 'matan',
-    badgeLabel: 'Вопрос №19',
+    badgeLabel: 'Вопрос №19 (доказательство)',
     question: 'Непрерывность элементарных функций. Доказательство непрерывности sin x и cos x',
     chapter: CH_CONT,
     keyThesis: 'Всякая элементарная функция непрерывна в каждой точке своей области определения. Для sin x и cos x непрерывность на R доказывается оценкой |Δy| ≤ |Δx|.',
@@ -408,7 +408,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 522,
     category: 'matan',
-    badgeLabel: 'Вопрос №22',
+    badgeLabel: 'Вопрос №22 (доказательство)',
     question: 'Необходимое и достаточное условие существования наклонной асимптоты',
     chapter: CH_CONT,
     keyThesis: 'Прямая y = kx + b является наклонной асимптотой графика f(x) при x → +∞ (или −∞) тогда и только тогда, когда существуют конечные пределы k = lim (f(x)/x) и b = lim (f(x) − kx).',
@@ -427,7 +427,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 523,
     category: 'matan',
-    badgeLabel: 'Вопрос №23',
+    badgeLabel: 'Вопрос №23 (доказательство)',
     question: 'Необходимое и достаточное условие дифференцируемости функции в точке',
     chapter: CH_DERIV,
     keyThesis: 'Функция f(x) дифференцируема в точке x₀ тогда и только тогда, когда в точке x₀ существует конечная производная f′(x₀) (причём A = f′(x₀)).',
@@ -446,7 +446,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 524,
     category: 'matan',
-    badgeLabel: 'Вопрос №24',
+    badgeLabel: 'Вопрос №24 (доказательство)',
     question: 'Теорема о связи дифференцируемости и непрерывности функции в точке',
     chapter: CH_DERIV,
     keyThesis: 'Если функция дифференцируема в точке x₀, то она непрерывна в этой точке. Обратное неверно (контрпример: f(x) = |x| в точке x₀ = 0).',
@@ -465,7 +465,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 525,
     category: 'matan',
-    badgeLabel: 'Вопрос №25',
+    badgeLabel: 'Вопрос №25 (доказательство)',
     question: 'Теорема о производной произведения функций',
     chapter: CH_DERIV,
     keyThesis: 'Если функции u(x) и v(x) дифференцируемы в точке x, то их произведение дифференцируемо в x и (u·v)′ = u′·v + u·v′.',
@@ -484,7 +484,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 526,
     category: 'matan',
-    badgeLabel: 'Вопрос №26',
+    badgeLabel: 'Вопрос №26 (доказательство)',
     question: 'Теорема о производной частного функций',
     chapter: CH_DERIV,
     keyThesis: 'Если функции u(x) и v(x) дифференцируемы в точке x и v(x) ≠ 0, то (u/v)′ = (u′v − uv′) / v².',
@@ -503,7 +503,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 527,
     category: 'matan',
-    badgeLabel: 'Вопрос №27',
+    badgeLabel: 'Вопрос №27 (доказательство)',
     question: 'Теорема о производной сложной функции (правило цепочки)',
     chapter: CH_DERIV,
     keyThesis: 'Если u = g(x) дифференцируема в точке x₀, а y = f(u) дифференцируема в точке u₀ = g(x₀), то F(x) = f(g(x)) дифференцируема в x₀ и F′(x₀) = f′(g(x₀))·g′(x₀).',
@@ -522,7 +522,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 528,
     category: 'matan',
-    badgeLabel: 'Вопрос №28',
+    badgeLabel: 'Вопрос №28 (доказательство)',
     question: 'Теорема о производной обратной функции',
     chapter: CH_DERIV,
     keyThesis: 'Если строго монотонная непрерывная функция y = f(x) дифференцируема в точке x₀ и f′(x₀) ≠ 0, то обратная функция x = g(y) дифференцируема в y₀ = f(x₀) и g′(y₀) = 1 / f′(x₀).',
@@ -541,7 +541,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 529,
     category: 'matan',
-    badgeLabel: 'Вопрос №29',
+    badgeLabel: 'Вопрос №29 (доказательство)',
     question: 'Инвариантность формы первого дифференциала',
     chapter: CH_DERIV,
     keyThesis: 'Форма записи первого дифференциала dy = f′(u)du не зависит от того, является ли u независимой переменной или дифференцируемой функцией u = g(x).',
@@ -560,7 +560,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 530,
     category: 'matan',
-    badgeLabel: 'Вопрос №30',
+    badgeLabel: 'Вопрос №30 (доказательство)',
     question: 'Теорема Ферма (необходимое условие локального экстремума)',
     chapter: CH_MVT,
     keyThesis: 'Если функция f(x) определена в окрестности точки c, достигает в c локального экстремума и дифференцируема в c, то f′(c) = 0.',
@@ -579,7 +579,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 531,
     category: 'matan',
-    badgeLabel: 'Вопрос №31',
+    badgeLabel: 'Вопрос №31 (доказательство)',
     question: 'Теорема Ролля (о нуле производной)',
     chapter: CH_MVT,
     keyThesis: 'Если f непрерывна на [a, b], дифференцируема на (a, b) и f(a) = f(b), то существует точка c ∈ (a, b) такая, что f′(c) = 0.',
@@ -598,7 +598,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 532,
     category: 'matan',
-    badgeLabel: 'Вопрос №32',
+    badgeLabel: 'Вопрос №32 (доказательство)',
     question: 'Теорема Лагранжа (формула конечных приращений)',
     chapter: CH_MVT,
     keyThesis: 'Если f непрерывна на [a, b] и дифференцируема на (a, b), то существует c ∈ (a, b) такое, что f(b) − f(a) = f′(c)(b − a).',
@@ -617,7 +617,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 533,
     category: 'matan',
-    badgeLabel: 'Вопрос №33',
+    badgeLabel: 'Вопрос №33 (доказательство)',
     question: 'Теорема Коши (обобщённая теорема о среднем)',
     chapter: CH_MVT,
     keyThesis: 'Если f, φ ∈ C[a, b], дифференцируемы на (a, b) и φ′(x) ≠ 0 на (a, b), то ∃c ∈ (a, b) : (f(b) − f(a)) / (φ(b) − φ(a)) = f′(c) / φ′(c).',
@@ -636,7 +636,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 534,
     category: 'matan',
-    badgeLabel: 'Вопрос №34',
+    badgeLabel: 'Вопрос №34 (доказательство)',
     question: 'Правило Лопиталя–Бернулли для неопределённости вида 0/0',
     chapter: CH_MVT,
     keyThesis: 'Если f, g дифференцируемы в S̊(x₀, δ), lim f = lim g = 0, g′(x) ≠ 0 в S̊(x₀, δ) и существует lim (f′/g′) = A (конечный или ∞), то lim (f/g) = A.',
@@ -655,7 +655,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 535,
     category: 'matan',
-    badgeLabel: 'Вопрос №35',
+    badgeLabel: 'Вопрос №35 (доказательство)',
     question: 'Сравнение роста показательной, степенной и логарифмической функций на +∞',
     chapter: CH_MVT,
     keyThesis: 'При x → +∞ любая показательная функция aˣ (a > 1) растёт быстрее любой степенной xᵅ (α > 0), а любая степенная растёт быстрее логарифма lnᵝ x.',
@@ -674,7 +674,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 536,
     category: 'matan',
-    badgeLabel: 'Вопрос №36',
+    badgeLabel: 'Вопрос №36 (доказательство)',
     question: 'Формула Тейлора с остаточным членом в форме Лагранжа',
     chapter: CH_MVT,
     keyThesis: 'Если f имеет (n+1)-ю производную в окрестности x₀, то f(x) = Pₙ(x) + Rₙ(x), где Rₙ(x) = [f⁽ⁿ⁺¹⁾(c) / (n+1)!]·(x − x₀)ⁿ⁺¹, c между x₀ и x.',
@@ -693,7 +693,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 537,
     category: 'matan',
-    badgeLabel: 'Вопрос №37',
+    badgeLabel: 'Вопрос №37 (доказательство)',
     question: 'Формула Тейлора с остаточным членом в форме Пеано',
     chapter: CH_MVT,
     keyThesis: 'Если f дифференцируема n раз в точке x₀ (существует f⁽ⁿ⁾(x₀)), то f(x) = Σ_{k=0}^{n} [f⁽ᵏ⁾(x₀)/k!]·(x − x₀)ᵏ + o((x − x₀)ⁿ) при x → x₀.',
@@ -712,7 +712,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 538,
     category: 'matan',
-    badgeLabel: 'Вопрос №38',
+    badgeLabel: 'Вопрос №38 (доказательство)',
     question: 'Формула Маклорена для функции eˣ с остатком в форме Лагранжа',
     chapter: CH_MVT,
     keyThesis: 'eˣ = 1 + x + x²/2! + x³/3! + ... + xⁿ/n! + (eᶜ / (n+1)!)·xⁿ⁺¹, где c = θx, θ ∈ (0, 1).',
@@ -731,7 +731,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 539,
     category: 'matan',
-    badgeLabel: 'Вопрос №39',
+    badgeLabel: 'Вопрос №39 (доказательство)',
     question: 'Формула Маклорена для функции sin x с остатком в форме Лагранжа',
     chapter: CH_MVT,
     keyThesis: 'sin x = x − x³/3! + x⁵/5! − ... + (−1)ᵐ⁻¹ x²ᵐ⁻¹/(2m−1)! + R₂ₘ(x) (все чётные степени обнуляются).',
@@ -750,7 +750,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 540,
     category: 'matan',
-    badgeLabel: 'Вопрос №40',
+    badgeLabel: 'Вопрос №40 (доказательство)',
     question: 'Формула Маклорена для функции cos x с остатком в форме Лагранжа',
     chapter: CH_MVT,
     keyThesis: 'cos x = 1 − x²/2! + x⁴/4! − ... + (−1)ᵐ x²ᵐ/(2m)! + R₂ₘ₊₁(x) (все нечётные степени обнуляются).',
@@ -769,7 +769,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 541,
     category: 'matan',
-    badgeLabel: 'Вопрос №41',
+    badgeLabel: 'Вопрос №41 (доказательство)',
     question: 'Формула Маклорена для функции ln(1 + x) с остатком в форме Лагранжа',
     chapter: CH_MVT,
     keyThesis: 'ln(1 + x) = x − x²/2 + x³/3 − ... + (−1)ⁿ⁻¹ xⁿ/n + (−1)ⁿ xⁿ⁺¹ / [(n+1)(1+c)ⁿ⁺¹] (без факториалов в знаменателях!).',
@@ -788,7 +788,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 542,
     category: 'matan',
-    badgeLabel: 'Вопрос №42',
+    badgeLabel: 'Вопрос №42 (доказательство)',
     question: 'Формула Маклорена для степенной функции (1 + x)ᵅ с остатком Лагранжа',
     chapter: CH_MVT,
     keyThesis: '(1 + x)ᵅ = 1 + αx + [α(α−1)/2!]x² + ... + [α(α−1)...(α−n+1)/n!]xⁿ + Rₙ(x) (обобщённый бином Ньютона).',
@@ -807,7 +807,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 543,
     category: 'matan',
-    badgeLabel: 'Вопрос №43',
+    badgeLabel: 'Вопрос №43 (доказательство)',
     question: 'Необходимое и достаточное условие неубывания дифференцируемой функции',
     chapter: CH_STUDY,
     keyThesis: 'Дифференцируемая на интервале (a, b) функция f(x) не убывает на (a, b) тогда и только тогда, когда f′(x) ≥ 0 для всех x ∈ (a, b).',
@@ -826,7 +826,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 544,
     category: 'matan',
-    badgeLabel: 'Вопрос №44',
+    badgeLabel: 'Вопрос №44 (доказательство)',
     question: 'Необходимое и достаточное условие невозрастания дифференцируемой функции',
     chapter: CH_STUDY,
     keyThesis: 'Дифференцируемая на интервале (a, b) функция f(x) не возрастает на (a, b) тогда и только тогда, когда f′(x) ≤ 0 для всех x ∈ (a, b).',
@@ -845,7 +845,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 545,
     category: 'matan',
-    badgeLabel: 'Вопрос №45',
+    badgeLabel: 'Вопрос №45 (доказательство)',
     question: 'Первое достаточное условие локального экстремума (по смене знака f′)',
     chapter: CH_STUDY,
     keyThesis: 'Если f непрерывна в x₀, дифференцируема в S̊(x₀, δ) и f′(x) меняет знак при переходе через x₀, то x₀ — точка строгого локального экстремума (с «+» на «−» — max, с «−» на «+» — min).',
@@ -864,7 +864,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 546,
     category: 'matan',
-    badgeLabel: 'Вопрос №46',
+    badgeLabel: 'Вопрос №46 (доказательство)',
     question: 'Второе достаточное условие локального экстремума (по знаку f″(x₀))',
     chapter: CH_STUDY,
     keyThesis: 'Если f′(x₀) = 0 и существует f″(x₀) ≠ 0, то при f″(x₀) > 0 точка x₀ — строгий локальный минимум, а при f″(x₀) < 0 — строгий локальный максимум.',
@@ -883,7 +883,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 547,
     category: 'matan',
-    badgeLabel: 'Вопрос №47',
+    badgeLabel: 'Вопрос №47 (доказательство)',
     question: 'Достаточное условие выпуклости графика функции (по знаку f″)',
     chapter: CH_STUDY,
     keyThesis: 'Если f дважды дифференцируема на (a, b) и f″(x) > 0 на (a, b), то график выпуклый вниз; если f″(x) < 0 на (a, b), то выпуклый вверх.',
@@ -902,7 +902,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 548,
     category: 'matan',
-    badgeLabel: 'Вопрос №48',
+    badgeLabel: 'Вопрос №48 (доказательство)',
     question: 'Необходимое условие точки перегиба',
     chapter: CH_STUDY,
     keyThesis: 'Если (x₀, f(x₀)) — точка перегиба графика f(x) и вторая производная f″(x) существует и непрерывна в точке x₀, то f″(x₀) = 0.',
@@ -921,7 +921,7 @@ export const MATAN_THEOREMS: TheoryCard[] = [
   {
     id: 549,
     category: 'matan',
-    badgeLabel: 'Вопрос №49',
+    badgeLabel: 'Вопрос №49 (доказательство)',
     question: 'Достаточное условие точки перегиба (по смене знака f″)',
     chapter: CH_STUDY,
     keyThesis: 'Если f непрерывна в x₀, имеет касательную в (x₀, f(x₀)), дважды дифференцируема в S̊(x₀, δ) и f″(x) меняет знак при переходе через x₀, то (x₀, f(x₀)) — точка перегиба.',
