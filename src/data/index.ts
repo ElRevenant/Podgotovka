@@ -11,6 +11,7 @@ import {MATAN_THEOREMS} from './matanQuestionsTheorems';
 import {MATAN_DEFINITIONS} from './matanQuestionsDefs';
 import {MATAN_METODICHKA_CARDS} from './matanMetodichkaCards';
 import {MATAN_RK2_CARDS} from './matanRk2Cards';
+import {MATAN_RK2_TASKS} from './matanRk2Tasks';
 import {MATAN_TASKS as BASE_MATAN_TASKS} from './matanTasks';
 import {
   MATAN_EXAM_TICKET_TASKS,
@@ -33,6 +34,7 @@ export {MATAN_THEOREMS} from './matanQuestionsTheorems';
 export {MATAN_DEFINITIONS} from './matanQuestionsDefs';
 export {MATAN_METODICHKA_CARDS} from './matanMetodichkaCards';
 export {MATAN_RK2_CARDS} from './matanRk2Cards';
+export {MATAN_RK2_TASKS} from './matanRk2Tasks';
 export {THEOINF_QUESTIONS_PART_1} from './theoinfQuestionsPart1';
 export {THEOINF_QUESTIONS_PART_2} from './theoinfQuestionsPart2';
 export {THEOINF_QUESTIONS_PART_3} from './theoinfQuestionsPart3';

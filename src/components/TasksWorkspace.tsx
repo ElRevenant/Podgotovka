@@ -68,6 +68,10 @@ type TaskFilterOption =
   | 'matan-3'
   | 'matan-4'
   | 'matan-5'
+  | 'matan-rk2-1'
+  | 'matan-rk2-2'
+  | 'matan-rk2-3'
+  | 'matan-rk2-ticket'
   | 'ti-1'
   | 'ti-2'
   | 'ti-3'
@@ -744,6 +748,13 @@ export function TasksWorkspace({
     'matan-5': tasks.filter((t) => t.kind === 'matan-5').length,
   };
 
+  const matanRk2SetCounts = {
+    'matan-rk2-1': tasks.filter((t) => t.kind === 'matan-rk2-1').length,
+    'matan-rk2-2': tasks.filter((t) => t.kind === 'matan-rk2-2').length,
+    'matan-rk2-3': tasks.filter((t) => t.kind === 'matan-rk2-3').length,
+    'matan-rk2-ticket': tasks.filter((t) => t.kind === 'matan-rk2-ticket').length,
+  };
+
   const tiSetCounts = {
     'ti-1': tasks.filter((t) => t.kind === 'ti-1').length,
     'ti-2': tasks.filter((t) => t.kind === 'ti-2').length,
@@ -753,7 +764,12 @@ export function TasksWorkspace({
     'ti-6': tasks.filter((t) => t.kind === 'ti-6').length,
   };
 
-  if (category === 'rk' || category === 'matan' || category === 'theoinf') {
+  if (
+    category === 'rk' ||
+    category === 'matan' ||
+    category === 'matan_rk2' ||
+    category === 'theoinf'
+  ) {
     const anySolutionOpen = visibleTasks.some(
       (t) => (revealLevels[t.id] ?? 0) >= getFullLevel(t),
     );
@@ -767,9 +783,11 @@ export function TasksWorkspace({
               <h2 className="text-lg font-semibold text-slate-900 dark:text-[#F3F4F6]">
                 {category === 'matan'
                   ? `Практика Матан · ${tasks.length} решённых задач (G22 + Методички МГТУ Ч.1–3)`
-                  : category === 'theoinf'
-                    ? `Практика ТИ · ${tasks.length} разобранных задач (метод. 89 стр. + лекции 1–52/103)`
-                    : 'Практика РК 2 · Все 17 задач с подсказками и автопроверкой ответа'}
+                  : category === 'matan_rk2'
+                    ? `Практика Матан · РК 2 · ${tasks.length} задач (графики, Маклорен, пределы и билет)`
+                    : category === 'theoinf'
+                      ? `Практика ТИ · ${tasks.length} разобранных задач (метод. 89 стр. + лекции 1–52/103)`
+                      : 'Практика РК 2 · Все 17 задач с подсказками и автопроверкой ответа'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
                 Решил сам:{' '}
@@ -823,6 +841,33 @@ export function TasksWorkspace({
                       }`}
                     >
                       {tab.label} ({matanSetCounts[tab.id]})
+                    </button>
+                  ))}
+                </>
+              ) : category === 'matan_rk2' ? (
+                <>
+                  {(
+                    [
+                      {id: 'matan-rk2-1', label: '1. Графики', first: 'matan-rk2-1-1'},
+                      {id: 'matan-rk2-2', label: '2. Маклорен', first: 'matan-rk2-2-1'},
+                      {id: 'matan-rk2-3', label: '3. Пределы', first: 'matan-rk2-3-1'},
+                      {id: 'matan-rk2-ticket', label: 'Типовой билет', first: 'matan-rk2-ticket-1'},
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setKindFilter(tab.id);
+                        onSelectTaskId(tab.first);
+                      }}
+                      className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        kindFilter === tab.id
+                          ? 'bg-white text-slate-900 shadow-xs dark:bg-[#131B2B] dark:text-[#F3F4F6]'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-[#F3F4F6]'
+                      }`}
+                    >
+                      {tab.label} ({matanRk2SetCounts[tab.id]})
                     </button>
                   ))}
                 </>
@@ -1265,9 +1310,11 @@ export function TasksWorkspace({
                 heading={
                   category === 'matan'
                     ? 'Полный лист PDF с задачами Матана (G22)'
-                    : category === 'theoinf'
-                      ? 'Страница методички А.М. Губарь (Ч.1)'
-                      : 'Полный лист PDF с задачей РК 2'
+                    : category === 'matan_rk2'
+                      ? 'Полный лист PDF с задачами Матан РК 2'
+                      : category === 'theoinf'
+                        ? 'Страница методички А.М. Губарь (Ч.1)'
+                        : 'Полный лист PDF с задачей РК 2'
                 }
                 compact
                 defaultHidden={false}
@@ -1279,19 +1326,15 @@ export function TasksWorkspace({
     );
   }
 
-  // Handle subjects without built-in practice tasks (Матан РК 2 theory or imported PDF)
+  // Handle subjects without built-in practice tasks (imported PDF)
   if (!activeTask) {
     return (
       <section className="prism-surface rounded-2xl p-8 text-center space-y-2">
         <h2 className="text-base font-semibold text-slate-900 dark:text-[#F3F4F6]">
-          {category === 'matan_rk2'
-            ? 'В разделе «Матан · РК 2» загружена только теоретическая часть (33 карточки)'
-            : 'Для импортированного PDF-предмета пока нет встроенных практических задач'}
+          Для импортированного PDF-предмета пока нет встроенных практических задач
         </h2>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-[#94A3B8]">
-          {category === 'matan_rk2'
-            ? 'Используйте вкладки «Теория (33)», «Билет», «Блиц-тест» и «PDF РК 2». Задачи по матанализу находятся во вкладке «Экзамен (Матан)».'
-            : 'Используйте вкладки «Карточки», «Блиц-тест», «Ночь перед экзаменом» и «Устный экзамен» для повторения сгенерированных карточек.'}
+          Используйте вкладки «Карточки», «Блиц-тест», «Ночь перед экзаменом» и «Устный экзамен» для повторения сгенерированных карточек.
         </p>
       </section>
     );

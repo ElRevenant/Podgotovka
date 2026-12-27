@@ -1,4 +1,5 @@
 import {MATAN_EXAM_TICKET_TASKS} from '../data/matanExamTickets';
+import {MATAN_RK2_TASKS} from '../data/matanRk2Tasks';
 
 export interface TaskAnswerCheckResult {
   isCorrect: boolean;
@@ -403,6 +404,23 @@ export function getTaskAnswerHint(taskId: string): TaskAnswerHint | null {
     return {
       placeholder: 'Введите ваш ответ (числа, дроби или выражение)...',
       formatHint: kindHint,
+    };
+  }
+  const rk2Task = MATAN_RK2_TASKS.find((t) => t.id === taskId);
+  if (rk2Task) {
+    const rk2Hint =
+      rk2Task.expectedAnswerHint ??
+      (rk2Task.kind === 'matan-rk2-1'
+        ? 'Укажите ключевые экстремумы, точки перегиба и асимптоты.'
+        : rk2Task.kind === 'matan-rk2-2'
+          ? 'Запишите первые ненулевые члены разложения по Маклорену.'
+          : 'Введите значение предела (число, дробь, e^(...), +∞ или «не существует»).');
+    return {
+      placeholder:
+        rk2Task.kind === 'matan-rk2-3'
+          ? 'Например: 1/12, 2, e^(1/24), +∞, не существует'
+          : 'Введите ваш ответ...',
+      formatHint: rk2Hint,
     };
   }
   return null;
@@ -1609,7 +1627,187 @@ export function checkRkTaskAnswer(
         : {isCorrect: false, feedback: 'Нужны все три шага: 2740 (10-я), 5264 (8-я) и 101010110100 (2-я).'};
     }
 
+    // ---- Матан · РК 2 · Практика (27 задач) ----
+    case 'matan-rk2-3-1': {
+      const ok = nums.some((n) => approxEq(n, 1 / 12, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! cos x + ch x − 2 = (x⁴/24 + x⁴/24) + o(x⁴) = x⁴/12 + o(x⁴), предел равен 1/12.'}
+        : {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              1 / 12,
+              'Разложите cos x = 1 − x²/2 + x⁴/24 и ch x = 1 + x²/2 + x⁴/24; сумма коэффициентов при x⁴ равна 1/24 + 1/24.',
+            ),
+          };
+    }
+    case 'matan-rk2-3-2': {
+      const ok = nums.some((n) => approxEq(n, 0.5, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Предел равен 1/2.'}
+        : {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              0.5,
+              'Примените правило Лопиталя и эквивалентности: 1 − cos x ~ x²/2, sin 2x ~ 2x.',
+            ),
+          };
+    }
+    case 'matan-rk2-3-3':
+    case 'matan-rk2-ticket-3': {
+      const ok = nums.length > 0 && approxEq(nums[0], 1, 1e-3);
+      if (!ok && norm.includes('e') && !norm.includes('e^0')) {
+        return {
+          isCorrect: false,
+          feedback:
+            taskId === 'matan-rk2-ticket-3'
+              ? 'Ловушка! Здесь x → +∞, а не 0, поэтому это [∞⁰], а не второй замечательный предел. Ответ равен e⁰ = 1.'
+              : 'Проверьте предел показателя: sin x · ln x → 0, значит e⁰ = 1.',
+        };
+      }
+      return ok
+        ? {
+            isCorrect: true,
+            feedback:
+              taskId === 'matan-rk2-ticket-3'
+                ? 'Верно! Показатель ln(1+x)/x → 0, значит предел равен e⁰ = 1.'
+                : 'Верно! Показатель sin x · ln x → 0, поэтому x^(sin x) → e⁰ = 1.',
+          }
+        : {
+            isCorrect: false,
+            feedback:
+              taskId === 'matan-rk2-ticket-3'
+                ? 'Не совпало. Прологарифмируйте (1+x)^(1/x) → exp(ln(1+x)/x) и примените Лопиталя при x → +∞.'
+                : 'Не совпало. Представьте x^(sin x) = exp(sin x · ln x) и вычислите предел ln x / (1/x).',
+          };
+    }
+    case 'matan-rk2-3-4': {
+      const c = norm.replace(/\s+/g, '');
+      const hasE = c.includes('e');
+      const okNum =
+        nums.some((n) => approxEq(n, 1 / 24, 1e-3)) ||
+        nums.some((n) => approxEq(n, Math.exp(1 / 24), 2e-3));
+      if (!hasE && nums.some((n) => approxEq(n, 1 / 24, 1e-3))) {
+        return {
+          isCorrect: false,
+          feedback:
+            'Вы верно нашли предел показателя степени k = 1/24, но в неопределённости [1^∞] ответ равен e^(1/24)!',
+        };
+      }
+      return (hasE && okNum) || nums.some((n) => approxEq(n, Math.exp(1 / 24), 1e-3))
+        ? {isCorrect: true, feedback: 'Верно! α(x) = x⁴/24 + o(x⁴), поэтому предел равен e^(1/24).'}
+        : {
+            isCorrect: false,
+            feedback:
+              'Разложите cos x + sin(x²/2) − 1 до x⁴: квадратные члены −x²/2 и +x²/2 сокращаются, остаётся x⁴/24.',
+          };
+    }
+    case 'matan-rk2-3-5': {
+      const ok = nums.length > 0 && approxEq(nums[0], 2, 1e-3);
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Выносим 2ˣ: 2·(1 + x/2ˣ)^(1/x) → 2.'}
+        : {isCorrect: false, feedback: 'Вынесите старшее слагаемое 2ˣ за скобки из-под степени 1/x.'};
+    }
+    case 'matan-rk2-3-6': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c.includes('+∞') ||
+        c.includes('+inf') ||
+        c === '∞' ||
+        c === 'inf' ||
+        norm.includes('плюс бескон') ||
+        (norm.includes('бескон') && !norm.includes('-бескон') && !c.startsWith('-'));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! После замены t = 1/x → +∞ получаем lim e^t / t = +∞.'}
+        : {isCorrect: false, feedback: 'Сделайте замену t = 1/x → +∞: экспонента растёт быстрее t, ответ +∞.'};
+    }
+    case 'matan-rk2-3-7': {
+      const ok = nums.some((n) => approxEq(n, 1 / 3, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! x² − sin² x = x⁴/3 + o(x⁴), предел равен 1/3.'}
+        : {
+            isCorrect: false,
+            feedback: diagnoseSingleNumericMistake(
+              nums,
+              1 / 3,
+              'Приведите к общему знаменателю и разложите sin² x = x² − x⁴/3 + o(x⁴).',
+            ),
+          };
+    }
+    case 'matan-rk2-3-8': {
+      const ok =
+        norm.includes('не существ') ||
+        norm.includes('несуществ') ||
+        norm.includes('нет') ||
+        norm.includes('разн') ||
+        (norm.includes('+') && norm.includes('-') && (norm.includes('∞') || norm.includes('inf')));
+      return ok
+        ? {
+            isCorrect: true,
+            feedback: 'Верно! Дробь ~ x³/x⁴ = 1/x, поэтому справа +∞, слева −∞ — двусторонний предел НЕ существует.',
+          }
+        : {
+            isCorrect: false,
+            feedback:
+              'Осторожно! В числителе x³ + o(x³), а в знаменателе x⁴ + o(x⁴). Проверьте односторонние пределы ±1/x при x → 0±0!',
+          };
+    }
+    case 'matan-rk2-3-9': {
+      const ok = nums.length > 0 && approxEq(nums[0], 9, 1e-3);
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! Выносим 3ˣ: 3^(2x/(x+3))·(1 + x/3ˣ)^(2/(x+3)) → 3² = 9.'}
+        : {isCorrect: false, feedback: 'Вынесите 3ˣ из-под степени 2/(x+3) и вычислите 3^lim(2x/(x+3)).'};
+    }
+
     default: {
+      const rk2Task = MATAN_RK2_TASKS.find((t) => t.id === taskId);
+      if (rk2Task && rk2Task.expectedOutput) {
+        const cIn = norm.replace(/\s+/g, '').replace(/[·*]/g, '');
+        const kwOk =
+          rk2Task.gradingKeywords &&
+          rk2Task.gradingKeywords.filter((kw) => cIn.includes(normalizeMathString(kw).replace(/\s+/g, ''))).length >=
+            Math.min(2, rk2Task.gradingKeywords.length);
+        const expectedNums = extractNumbers(rk2Task.expectedOutput);
+        const numOk =
+          rk2Task.kind === 'matan-rk2-1' || rk2Task.kind === 'matan-rk2-ticket'
+            ? expectedNums.length > 0 &&
+              expectedNums.filter((en) => nums.some((un) => approxEq(un, en, 0.05))).length >=
+                Math.min(2, expectedNums.length)
+            : false;
+        const cExp = normalizeMathString(rk2Task.expectedOutput).replace(/\s+/g, '').replace(/[·*]/g, '');
+        const maclaurinChecks: Record<string, string[]> = {
+          'matan-rk2-2-1': ['2-x/2', 'x^2/16', 'x^3/64'],
+          'matan-rk2-2-2': ['x/4', 'x^3/16', 'x^5/64'],
+          'matan-rk2-2-3': ['ln2', '5', '15'],
+          'matan-rk2-2-4': ['1-2x', '3x^2', '4x^3'],
+          'matan-rk2-2-5': ['1/2', 'x^2/4', 'x^4/48'],
+          'matan-rk2-2-6': ['ch1', 'sh1'],
+          'matan-rk2-2-7': ['ln2', 'x^2', 'x^4'],
+          'matan-rk2-2-8': ['9/2', '27/8'],
+          'matan-rk2-2-9': ['2x^2', '4/3', '4/15'],
+          'matan-rk2-2-10': ['1-x^2', 'x^4/3', '2/45'],
+          'matan-rk2-2-11': ['x^2-x^4/3', '2/45'],
+          'matan-rk2-2-12': ['x^2+x^4/3', '2/45'],
+          'matan-rk2-ticket-2': ['x^2/2', 'x^3/4', 'x^4/8', 'x^5/16', 'x^6/32'],
+        };
+        const tokens = maclaurinChecks[taskId];
+        const macOk = tokens
+          ? tokens.filter((tok) => cIn.includes(tok)).length >= Math.min(2, tokens.length)
+          : cIn.length >= 3 && cExp.includes(cIn);
+
+        if (kwOk || numOk || macOk) {
+          return {
+            isCorrect: true,
+            feedback: `Верно! Эталонный ответ: ${rk2Task.expectedOutput}`,
+          };
+        }
+        return {
+          isCorrect: false,
+          feedback: `Ответ пока не совпал с эталоном. Подсказка: ${rk2Task.algorithmSummary}`,
+        };
+      }
+
       const ticketTask = MATAN_EXAM_TICKET_TASKS.find((t) => t.id === taskId);
       if (ticketTask && ticketTask.expectedOutput) {
         const expectedNorm = normalizeMathString(ticketTask.expectedOutput);

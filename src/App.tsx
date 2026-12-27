@@ -68,6 +68,7 @@ import {
   EXAM_QUESTIONS,
   MATAN_QUESTIONS,
   MATAN_RK2_QUESTIONS,
+  MATAN_RK2_TASKS,
   MATAN_TASKS,
   RK_QUESTIONS,
   RK_TASKS,
@@ -184,11 +185,13 @@ export default function App() {
     const initCat = loadInitialCategory();
     return initCat === 'rk'
       ? 'rk-base-1'
-      : initCat === 'matan'
-        ? 'matan-1-1'
-        : initCat === 'theoinf'
-          ? THEOINF_TASKS[0]?.id ?? 'ti-task-1'
-          : 'exam-task-1';
+      : initCat === 'matan_rk2'
+        ? 'matan-rk2-1-1'
+        : initCat === 'matan'
+          ? 'matan-1-1'
+          : initCat === 'theoinf'
+            ? THEOINF_TASKS[0]?.id ?? 'ti-task-1'
+            : 'exam-task-1';
   });
   const [cardFilter, setCardFilter] = useState<DeckStatusFilter>('all');
   const [externalChapter, setExternalChapter] =
@@ -329,13 +332,15 @@ export default function App() {
     () =>
       studyCategory === 'rk'
         ? RK_TASKS
-        : studyCategory === 'matan'
-          ? MATAN_TASKS
-          : studyCategory === 'theoinf'
-            ? THEOINF_TASKS
-            : studyCategory === 'matan_rk2' || studyCategory.startsWith('custom_')
-              ? []
-              : TASKS_AND_EXAMPLES,
+        : studyCategory === 'matan_rk2'
+          ? MATAN_RK2_TASKS
+          : studyCategory === 'matan'
+            ? MATAN_TASKS
+            : studyCategory === 'theoinf'
+              ? THEOINF_TASKS
+              : studyCategory.startsWith('custom_')
+                ? []
+                : TASKS_AND_EXAMPLES,
     [studyCategory],
   );
 
@@ -359,7 +364,7 @@ export default function App() {
       setSelectedTaskId('rk-base-1');
     } else if (nextCategory === 'matan_rk2') {
       setSelectedQuestionId(701);
-      setSection((prev) => (prev === 'tasks' ? 'flashcards' : prev));
+      setSelectedTaskId('matan-rk2-1-1');
     } else if (nextCategory === 'matan') {
       setSelectedQuestionId(501);
       setSelectedTaskId('matan-1-1');
@@ -1721,20 +1726,17 @@ export default function App() {
             : 'Карточки',
       compactLabel: 'Теория',
     },
-    ...(studyCategory !== 'matan_rk2'
-      ? [
-          {
-            id: 'tasks' as AppSection,
-            label:
-              studyCategory === 'rk' ||
-              studyCategory === 'matan' ||
-              studyCategory === 'theoinf'
-                ? `Задачи (${activeCategoryTasks.length})`
-                : 'Задачи',
-            compactLabel: 'Задачи',
-          },
-        ]
-      : []),
+    {
+      id: 'tasks' as AppSection,
+      label:
+        studyCategory === 'rk' ||
+        studyCategory === 'matan' ||
+        studyCategory === 'matan_rk2' ||
+        studyCategory === 'theoinf'
+          ? `Задачи (${activeCategoryTasks.length})`
+          : 'Задачи',
+      compactLabel: 'Задачи',
+    },
     {id: 'simulator', label: 'Билет', compactLabel: 'Билет'},
     {id: 'quiz', label: 'Блиц-тест', compactLabel: 'Блиц'},
     {
@@ -2636,7 +2638,7 @@ export default function App() {
                 : studyCategory === 'rk'
                   ? 'Аналитическая геометрия · 1-й семестр · ИУ6 · РК 2 (Матрицы, определители, обратная матрица, ранг и СЛАУ)'
                   : studyCategory === 'matan_rk2'
-                    ? 'Математический анализ · 1-й семестр · РК 2 · Теоретическая часть (определения №1–23 и теоремы №24–33)'
+                    ? 'Математический анализ · 1-й семестр · РК 2 (33 вопроса теории + 27 задач и типовой билет)'
                     : studyCategory === 'matan'
                       ? 'Математический анализ · 1-й семестр · ИУ, РЛ, ПС, РТ · G22 · Экзамен (теория + 5 комплектов задач)'
                       : studyCategory === 'theoinf'
@@ -2662,7 +2664,7 @@ export default function App() {
                   : studyCategory === 'rk'
                     ? 'Генератор билета Ангем · РК 2 (Матрицы и СЛАУ · таймер и порог)'
                     : studyCategory === 'matan_rk2'
-                      ? 'Тренировочный билет Матан · РК 2 (2 определения + 1 теорема)'
+                      ? 'Тренировочный билет Матан · РК 2 (3 вопроса теории · 3 б. + 3 задачи · 16 б.)'
                       : studyCategory === 'matan'
                         ? 'Генератор экзаменационного билета Матан G22 (40 баллов)'
                         : studyCategory === 'theoinf'
@@ -2686,7 +2688,7 @@ export default function App() {
                   : studyCategory === 'rk'
                     ? 'Практика Ангем · 17 задач РК 2 + бесконечный генератор и проверка по фото'
                     : studyCategory === 'matan_rk2'
-                      ? 'Практика Матан · РК 2 (только теория)'
+                      ? `Практика Матан · РК 2 · ${activeCategoryTasks.length} задач (графики, Маклорен, пределы и билет)`
                       : studyCategory === 'matan'
                         ? `Практика Матан · ${activeCategoryTasks.length} задач (G22 + методички Ч.1–3) + графики и автопроверка`
                         : studyCategory === 'theoinf'
@@ -2698,7 +2700,7 @@ export default function App() {
                   : studyCategory === 'rk'
                     ? `Аудит полноты Ангем · РК 2: ${activeCategoryCards.length} вопросов теории + ${activeCategoryTasks.length} задач`
                     : studyCategory === 'matan_rk2'
-                      ? `Аудит полноты Матан · РК 2: ${activeCategoryCards.length} карточек теории (23 опр. + 10 теорем)`
+                      ? `Аудит полноты Матан · РК 2: ${activeCategoryCards.length} карт. теории + ${activeCategoryTasks.length} задач`
                       : studyCategory === 'matan'
                         ? `Аудит полноты Матан: 49 теорем + 48 определений + 18 метод. + ${activeCategoryTasks.length} задач`
                         : studyCategory === 'theoinf'
@@ -2710,7 +2712,7 @@ export default function App() {
                   : studyCategory === 'rk'
                     ? 'Исходный PDF РК 2 по Ангему: Матрицы и СЛАУ (1 док. · 4 стр.)'
                     : studyCategory === 'matan_rk2'
-                      ? 'Исходный PDF Матан РК 2: Теоретическая часть (1 док. · 4 стр.)'
+                      ? 'Исходные PDF Матан РК 2: теория (4 стр.) + задачи и билет (2 стр.)'
                       : studyCategory === 'matan'
                         ? 'Исходные PDF Матана: теория (62 с.), задачи G22 (32 с.) и методички МГТУ Ч.1–3 (96 с.)'
                         : studyCategory === 'theoinf'
@@ -2727,7 +2729,7 @@ export default function App() {
               : studyCategory === 'rk'
                 ? `РК 2 (Матрицы и СЛАУ): ${activeCategoryCards.length} карт. · Практика: ${activeCategoryTasks.length} задач`
                 : studyCategory === 'matan_rk2'
-                  ? `Матан РК 2: ${activeCategoryCards.length} карт. (23 опр. + 10 теорем)`
+                  ? `Матан РК 2: ${activeCategoryCards.length} карт. · Практика: ${activeCategoryTasks.length} задач`
                   : studyCategory === 'matan'
                     ? `Теория: ${activeCategoryCards.length} карт. (49+48+18 метод.) · Практика: ${activeCategoryTasks.length} задач`
                     : studyCategory === 'theoinf'

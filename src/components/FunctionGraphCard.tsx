@@ -135,6 +135,84 @@ const MATAN_GRAPH_SPECS: Record<string, MatanGraphSpec> = {
     summary:
       'Вертикальная асимптота x = 1, наклонная y = x + 1. Локальный max ≈ (−0.41; −0.83), локальный min ≈ (2.41; 4.83).',
   },
+  'matan-rk2-1-1': {
+    title: 'График f(x) = x / (x² + 1)',
+    latex: 'f(x) = \\dfrac{x}{x^2 + 1}',
+    fn: (x) => x / (x * x + 1),
+    xRange: [-5, 5],
+    yRange: [-1.1, 1.1],
+    verticalAsymptotes: [],
+    obliqueAsymptote: {k: 0, b: 0, label: 'y = 0'},
+    points: [
+      {x: -1, y: -0.5, label: 'min (−1; −1/2)', kind: 'extremum'},
+      {x: 1, y: 0.5, label: 'max (1; 1/2)', kind: 'extremum'},
+      {
+        x: -Math.sqrt(3),
+        y: -Math.sqrt(3) / 4,
+        label: 'перегиб (−√3; −√3/4)',
+        kind: 'inflection',
+      },
+      {x: 0, y: 0, label: 'перегиб (0; 0)', kind: 'inflection'},
+      {
+        x: Math.sqrt(3),
+        y: Math.sqrt(3) / 4,
+        label: 'перегиб (√3; √3/4)',
+        kind: 'inflection',
+      },
+    ],
+    summary:
+      'Нечётная функция, D = ℝ, горизонтальная асимптота y = 0. Минимум (−1; −0.5), максимум (1; 0.5), три перегиба: x = −√3, 0, √3.',
+  },
+  'matan-rk2-1-2': {
+    title: 'График f(x) = ln(x² / (x + 1)) − 1',
+    latex: 'f(x) = \\ln\\dfrac{x^2}{x + 1} - 1',
+    fn: (x) => {
+      if (x <= -1 || Math.abs(x) < 0.015) return Number.NaN;
+      const val = (x * x) / (x + 1);
+      return val > 0 ? Math.log(val) - 1 : Number.NaN;
+    },
+    xRange: [-2, 6],
+    yRange: [-5.5, 3.5],
+    verticalAsymptotes: [-1, 0],
+    points: [
+      {
+        x: SQRT2 - 2,
+        y: Math.log(2 * (SQRT2 - 1)) - 1,
+        label: 'перегиб (√2−2; ≈−1.19)',
+        kind: 'inflection',
+      },
+    ],
+    summary:
+      'D = (−1; 0) ∪ (0; +∞). Вертикальные асимптоты x = −1 (+∞) и x = 0 (−∞). Экстремумов нет; точка перегиба x = √2 − 2 ≈ −0.59, y ≈ −1.19.',
+  },
+  'matan-rk2-1-3': {
+    title: 'График f(x) = eˣ / x',
+    latex: 'f(x) = \\dfrac{e^x}{x}',
+    fn: (x) => (Math.abs(x) < 0.02 ? Number.NaN : Math.exp(x) / x),
+    xRange: [-4.5, 3.5],
+    yRange: [-6, 10],
+    verticalAsymptotes: [0],
+    obliqueAsymptote: {k: 0, b: 0, label: 'y = 0 (x→−∞)'},
+    points: [
+      {x: 1, y: Math.E, label: 'min (1; e)', kind: 'extremum'},
+    ],
+    summary:
+      'D = ℝ\\{0}. Вертикальная асимптота x = 0, горизонтальная y = 0 при x → −∞. Локальный минимум (1; e ≈ 2.72); точек перегиба нет.',
+  },
+  'matan-rk2-ticket-1': {
+    title: 'График y = e⁻ˣ / (x + 1)',
+    latex: 'y = \\dfrac{e^{-x}}{x + 1}',
+    fn: (x) => (Math.abs(x + 1) < 0.02 ? Number.NaN : Math.exp(-x) / (x + 1)),
+    xRange: [-5, 4],
+    yRange: [-14, 8],
+    verticalAsymptotes: [-1],
+    obliqueAsymptote: {k: 0, b: 0, label: 'y = 0 (x→+∞)'},
+    points: [
+      {x: -2, y: -Math.E * Math.E, label: 'max (−2; −e²)', kind: 'extremum'},
+    ],
+    summary:
+      'D = ℝ\\{−1}. Вертикальная асимптота x = −1, горизонтальная y = 0 при x → +∞. Локальный максимум (−2; −e² ≈ −7.39); перегибов нет.',
+  },
 };
 
 export function hasMatanGraph(taskId: string): boolean {

@@ -85,7 +85,7 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
             {category === 'rk'
               ? 'PDF-материалы по Ангему · РК 2 (Матрицы и СЛАУ)'
               : category === 'matan_rk2'
-                ? 'PDF · Матан РК 2 (Теоретическая часть)'
+                ? 'PDF · Матан РК 2 (теория и задачи)'
                 : category === 'matan'
                   ? 'PDF-документы Экзамена по Матану'
                   : category === 'theoinf'
@@ -96,7 +96,7 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
             {category === 'rk'
               ? `${visibleLectures.length} PDF-документ · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: матрицы, определители, ранг, СЛАУ и типовой билет РК 2`
               : category === 'matan_rk2'
-                ? `${visibleLectures.length} PDF-документ · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: 33 карточки (определения №1–23 и теоремы №24–33)`
+                ? `${visibleLectures.length} PDF-документа · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: 33 вопроса теории и 27 задач с типовым билетом`
                 : category === 'matan'
                   ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: теория, задачи G22 и 3 методички МГТУ Ч.1–3`
                   : category === 'theoinf'

@@ -248,24 +248,52 @@ function generateTicket(
     };
   }
 
-  // Matan RK 2 (theory only): 2 definitions (1–23) + 1 theorem (24–33)
+  // Matan RK 2 official structure (PDF p. 2):
+  // Theory: 2 definitions (1 b.) + 1 theorem (1 b.) = 3 b. (min 2 b.)
+  // Practice: 1 graph study (6 b.) + 1 Maclaurin (5 b.) + 1 limit (5 b.) = 16 b. (min 9 b.)
   if (category === 'matan_rk2') {
     const defs = allCards.filter((c) => c.id >= 701 && c.id <= 723);
     const thms = allCards.filter((c) => c.id >= 724 && c.id <= 733);
     const chosenDefs = pickRandom(defs, 2).map((card, i) => ({
       card,
-      maxPoints: 2,
-      label: `Теория РК 2 · Определение №${i + 1} (2 балла)`,
+      maxPoints: 1,
+      label: `Теория РК 2 · Определение №${i + 1} (1 балл)`,
     }));
     const chosenThm = pickRandom(thms, 1).map((card) => ({
       card,
-      maxPoints: 4,
-      label: 'Теория РК 2 · Теорема (4 балла)',
+      maxPoints: 1,
+      label: 'Теория РК 2 · Теорема (1 балл)',
     }));
+    const graphPool = tasks.filter(
+      (t) => t.kind === 'matan-rk2-1' || t.id === 'matan-rk2-ticket-1',
+    );
+    const macPool = tasks.filter(
+      (t) => t.kind === 'matan-rk2-2' || t.id === 'matan-rk2-ticket-2',
+    );
+    const limPool = tasks.filter(
+      (t) => t.kind === 'matan-rk2-3' || t.id === 'matan-rk2-ticket-3',
+    );
+    const practiceItems: SimulatorTaskItem[] = [
+      ...pickRandom(graphPool, 1).map((task) => ({
+        task,
+        maxPoints: 6,
+        label: 'Задача №1 · Исследование функции и график (6 баллов)',
+      })),
+      ...pickRandom(macPool, 1).map((task) => ({
+        task,
+        maxPoints: 5,
+        label: 'Задача №2 · Формула Маклорена (5 баллов)',
+      })),
+      ...pickRandom(limPool, 1).map((task) => ({
+        task,
+        maxPoints: 5,
+        label: 'Задача №3 · Предел (Лопиталь / Тейлор) (5 баллов)',
+      })),
+    ];
     return {
       ticketCode: `МА-РК2-${ticketNum}`,
       theory: [...chosenDefs, ...chosenThm],
-      practice: [],
+      practice: practiceItems,
     };
   }
 
@@ -426,7 +454,7 @@ export function ExamSimulator({
 
   useEffect(() => {
     const defaultMin =
-      category === 'matan' ? 90 : category === 'rk' ? 60 : 45;
+      category === 'matan' ? 90 : category === 'rk' || category === 'matan_rk2' ? 60 : 45;
     setTimerPresetMin(defaultMin);
     resetForTicket(generateTicket(category, allCards, tasks), defaultMin);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -572,6 +600,22 @@ export function ExamSimulator({
       };
     }
 
+    if (category === 'matan_rk2') {
+      const theoryPassed = theoryEarned >= 2;
+      const practicePassed = practiceEarned >= 9;
+      const overallPassed = theoryPassed && practicePassed;
+      return {
+        theoryEarned,
+        theoryMax,
+        practiceEarned,
+        practiceMax,
+        theoryPassed,
+        practicePassed,
+        overallPassed,
+        examGrade: null as number | null,
+      };
+    }
+
     if (category === 'matan') {
       const totalPts = theoryEarned + practiceEarned;
       const totalMax = theoryMax + practiceMax; // 30 for official FN-12 ticket, 40 for random G22
@@ -641,7 +685,7 @@ export function ExamSimulator({
                 {category === 'rk'
                   ? 'Официальная структура РК 2: Теория (3×1 + 1×2 = 5 б., зачёт ≥ 3) + Задачи (4×7 + 2×9 = 46 б., зачёт ≥ 27)'
                   : category === 'matan_rk2'
-                    ? 'Тренировочный билет Матан · РК 2 (8 б.): 2 определения (2×2 = 4 б.) + 1 теорема (4 б.)'
+                    ? 'Официальная структура РК 2: Теория (2 опр. + 1 теор. = 3 б., зачёт ≥ 2) + Задачи (6 + 5 + 5 = 16 б., зачёт ≥ 9)'
                     : category === 'theoinf'
                       ? 'Тренировочный билет ТИ (20 б.): 2 вопроса теории (2×5 = 10 б.) + 1 задача (10 б.)'
                       : category === 'matan'
@@ -656,7 +700,7 @@ export function ExamSimulator({
               {category === 'rk'
                 ? 'Ангем РК 2'
                 : category === 'matan_rk2'
-                  ? 'Матан · РК 2 (Теория)'
+                  ? 'Матан · РК 2'
                   : category === 'theoinf'
                     ? 'Теоретическая информатика'
                     : category === 'matan'
