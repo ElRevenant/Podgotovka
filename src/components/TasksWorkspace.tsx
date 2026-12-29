@@ -72,6 +72,8 @@ type TaskFilterOption =
   | 'matan-rk2-2'
   | 'matan-rk2-3'
   | 'matan-rk2-ticket'
+  | 'ti-hw1'
+  | 'ti-hw2'
   | 'ti-1'
   | 'ti-2'
   | 'ti-3'
@@ -756,6 +758,8 @@ export function TasksWorkspace({
   };
 
   const tiSetCounts = {
+    'ti-hw1': tasks.filter((t) => t.kind === 'ti-hw1').length,
+    'ti-hw2': tasks.filter((t) => t.kind === 'ti-hw2').length,
     'ti-1': tasks.filter((t) => t.kind === 'ti-1').length,
     'ti-2': tasks.filter((t) => t.kind === 'ti-2').length,
     'ti-3': tasks.filter((t) => t.kind === 'ti-3').length,
@@ -786,7 +790,7 @@ export function TasksWorkspace({
                   : category === 'matan_rk2'
                     ? `Практика Матан · РК 2 · ${tasks.length} задач (графики, Маклорен, пределы и билет)`
                     : category === 'theoinf'
-                      ? `Практика ТИ · ${tasks.length} разобранных задач (метод. 89 стр. + лекции 1–52/103)`
+                      ? `Практика ТИ · ${tasks.length} задач (ДЗ №1, ДЗ №2 + методичка и лекции)`
                       : 'Практика РК 2 · Все 17 задач с подсказками и автопроверкой ответа'}
               </h2>
               <p className="text-xs text-slate-500 dark:text-[#94A3B8] tabular-nums">
@@ -875,6 +879,8 @@ export function TasksWorkspace({
                 <>
                   {(
                     [
+                      {id: 'ti-hw1', label: 'ДЗ №1 (В.14)'},
+                      {id: 'ti-hw2', label: 'ДЗ №2 (В.14)'},
                       {id: 'ti-1', label: '1. Измерение / Хартли'},
                       {id: 'ti-2', label: '2. Шеннон / Энтропия'},
                       {id: 'ti-3', label: '3. Условная / Данные'},
@@ -1313,7 +1319,11 @@ export function TasksWorkspace({
                     : category === 'matan_rk2'
                       ? 'Полный лист PDF с задачами Матан РК 2'
                       : category === 'theoinf'
-                        ? 'Страница методички А.М. Губарь (Ч.1)'
+                        ? activeTask.kind === 'ti-hw1'
+                          ? 'Исходный лист ДЗ №1 (PDF)'
+                          : activeTask.kind === 'ti-hw2'
+                            ? 'Исходный лист ДЗ №2 (PDF)'
+                            : 'Страница методички А.М. Губарь (Ч.1)'
                         : 'Полный лист PDF с задачей РК 2'
                 }
                 compact

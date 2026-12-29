@@ -42,7 +42,9 @@ export type LectureId =
   | 'matan_bilet_21'
   | 'matan_bilet_22'
   | 'ti_metodichka'
-  | 'ti_lectures';
+  | 'ti_lectures'
+  | 'ti_hw1'
+  | 'ti_hw2';
 
 export type MasteryStatus = 'unseen' | 'hard' | 'learning' | 'known';
 
@@ -110,6 +112,7 @@ export type QuestionChapter =
   | 'ТИ · Логические элементы, сумматоры, триггеры и счётчики (§3.7–3.8)'
   | 'ТИ · Словарь терминов и модели'
   | 'ТИ · Конспект лекций (нюансы и примеры)'
+  | 'ТИ · Официальные билеты (вопр. 1–26)'
   | (string & {});
 
 export interface SlideAttachment {
@@ -216,7 +219,9 @@ export interface TaskCard {
     | 'ti-3'
     | 'ti-4'
     | 'ti-5'
-    | 'ti-6';
+    | 'ti-6'
+    | 'ti-hw1'
+    | 'ti-hw2';
   badgeNumber: string;
   title: string;
   chapter?: QuestionChapter | 'Экзаменационные задачи';

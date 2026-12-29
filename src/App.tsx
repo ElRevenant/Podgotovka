@@ -174,7 +174,7 @@ export default function App() {
     if (initCat === 'rk') return 201;
     if (initCat === 'matan_rk2') return 701;
     if (initCat === 'matan') return 501;
-    if (initCat === 'theoinf') return 1001;
+    if (initCat === 'theoinf') return 1105;
     if (initCat.startsWith('custom_')) {
       const subj = loadCustomSubjects().find((s) => s.id === initCat);
       return subj?.cards[0]?.id ?? 501;
@@ -369,7 +369,7 @@ export default function App() {
       setSelectedQuestionId(501);
       setSelectedTaskId('matan-1-1');
     } else if (nextCategory === 'theoinf') {
-      setSelectedQuestionId(1001);
+      setSelectedQuestionId(1105);
       setSelectedTaskId(THEOINF_TASKS[0]?.id ?? 'ti-task-1');
     } else if (nextCategory.startsWith('custom_')) {
       const subj = customSubjects.find((s) => s.id === nextCategory);
@@ -2692,7 +2692,7 @@ export default function App() {
                       : studyCategory === 'matan'
                         ? `Практика Матан · ${activeCategoryTasks.length} задач (G22 + методички Ч.1–3) + графики и автопроверка`
                         : studyCategory === 'theoinf'
-                          ? `Практика ТИ · ${activeCategoryTasks.length} разобранных задач (энтропия, переводы СС, коды, алгебра логики и схемы)`
+                          ? `Практика ТИ · ${activeCategoryTasks.length} задач (ДЗ №1, ДЗ №2, СС, коды, логика и схемы)`
                           : `Задачи к экзамену, РК и учебнику C++ (${activeCategoryTasks.length})`)}
               {section === 'audit' &&
                 (activeCustomSubject
@@ -2704,7 +2704,7 @@ export default function App() {
                       : studyCategory === 'matan'
                         ? `Аудит полноты Матан: 49 теорем + 48 определений + 18 метод. + ${activeCategoryTasks.length} задач`
                         : studyCategory === 'theoinf'
-                          ? `Аудит полноты ТИ: ${activeCategoryCards.length} карточек + ${activeCategoryTasks.length} задач (метод. 89 стр. + лекции 1–52/103)`
+                          ? `Аудит полноты ТИ: ${activeCategoryCards.length} карточек (вкл. 26 билетов) + ${activeCategoryTasks.length} задач`
                           : `Аудит полноты АИП: 50 билетов + 12 доп. тем + 28 вопросов учебника C++ + ${activeCategoryTasks.length} задач`)}
               {section === 'lectures' &&
                 (activeCustomSubject
@@ -2716,7 +2716,7 @@ export default function App() {
                       : studyCategory === 'matan'
                         ? 'Исходные PDF Матана: теория (62 с.), задачи G22 (32 с.) и методички МГТУ Ч.1–3 (96 с.)'
                         : studyCategory === 'theoinf'
-                          ? 'ТИ: методичка (89 стр.) и конспект лекций Ч.1 (103 стр.) — 2 док. · 192 стр.'
+                          ? 'ТИ: методичка (89 стр.), лекции (103 стр.), ДЗ №1 (2 стр.) и ДЗ №2 (1 стр.) — 4 док. · 195 стр.'
                           : 'Конспекты лекций (1.1–1.8) и Учебник C++ (51 с.)')}
               {section === 'guide' &&
                 'Гайд и обучение · Как готовиться к зимней сессии на максимум'}
@@ -2733,7 +2733,7 @@ export default function App() {
                   : studyCategory === 'matan'
                     ? `Теория: ${activeCategoryCards.length} карт. (49+48+18 метод.) · Практика: ${activeCategoryTasks.length} задач`
                     : studyCategory === 'theoinf'
-                      ? `ТИ (2 PDF): ${activeCategoryCards.length} карт. (1001–${1000 + activeCategoryCards.length}) · Практика: ${activeCategoryTasks.length} задач`
+                      ? `ТИ (4 PDF): ${activeCategoryCards.length} карт. (1001–${1000 + activeCategoryCards.length}) · Практика: ${activeCategoryTasks.length} задач`
                       : `SM-2 / Лейтнер · 1–50 билеты + 51–62 доп. + 63–90 учебник C++`}
           </p>
         </div>

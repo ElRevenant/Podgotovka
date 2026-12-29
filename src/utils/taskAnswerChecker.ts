@@ -1,5 +1,6 @@
 import {MATAN_EXAM_TICKET_TASKS} from '../data/matanExamTickets';
 import {MATAN_RK2_TASKS} from '../data/matanRk2Tasks';
+import {THEOINF_HOMEWORK_TASKS} from '../data/theoinfHomeworkTasks';
 
 export interface TaskAnswerCheckResult {
   isCorrect: boolean;
@@ -421,6 +422,13 @@ export function getTaskAnswerHint(taskId: string): TaskAnswerHint | null {
           ? 'Например: 1/12, 2, e^(1/24), +∞, не существует'
           : 'Введите ваш ответ...',
       formatHint: rk2Hint,
+    };
+  }
+  const hwTask = THEOINF_HOMEWORK_TASKS.find((t) => t.id === taskId);
+  if (hwTask) {
+    return {
+      placeholder: 'Введите ответ...',
+      formatHint: hwTask.expectedAnswerHint ?? 'Введите ответ по условию задачи.',
     };
   }
   return null;
@@ -1625,6 +1633,173 @@ export function checkRkTaskAnswer(
       return ok
         ? {isCorrect: true, feedback: 'Верно! AB4₁₆ = 2740₁₀ = 5264₈ = 101010110100₂ = AB4₁₆.'}
         : {isCorrect: false, feedback: 'Нужны все три шага: 2740 (10-я), 5264 (8-я) и 101010110100 (2-я).'};
+    }
+
+    // ---- ТИ · ДЗ №1 (ti-hw1-1..8) ----
+    case 'ti-hw1-1': {
+      const c = norm.replace(/\s+/g, '');
+      const hasHex = c.includes('6c');
+      const hasFrac = c.includes('37.625') || nums.some((n) => approxEq(n, 37.625, 1e-3));
+      const hasOctOrBin = c.includes('154') || c.includes('1101100');
+      const ok = hasHex && hasFrac;
+      return ok
+        ? {
+            isCorrect: true,
+            feedback: hasOctOrBin
+              ? 'Верно! A₁₀ = 108 = 154₈ = 1101100₂ = 6C₁₆, и C₂ = 100101,101₂ = 37,625₁₀.'
+              : 'Верно! 6C₁₆ и 37,625₁₀ (полная цепочка для A: 154₈ = 1101100₂ = 6C₁₆).',
+          }
+        : {
+            isCorrect: false,
+            feedback: 'Укажите 16-ричное представление 108 (6C) и десятичное значение C₂ = 100101,101 (37,625).',
+          };
+    }
+    case 'ti-hw1-2': {
+      const c = norm.replace(/\s+/g, '');
+      const ok = c.includes('00100010') || nums.some((n) => approxEq(n, 34, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 125 − 91 = 34₁₀ = 00100010₂ (в обоих кодах; в обратном — циклический перенос +1).'}
+        : {isCorrect: false, feedback: 'Ожидается 00100010₂ или 34₁₀. Проверьте [−91]_обр = 10100100 и [−91]_доп = 10100101.'};
+    }
+    case 'ti-hw1-3': {
+      const c = norm.replace(/\s+/g, '');
+      const hasOverflow = /переполн|overflow|01\s*0000100/.test(norm);
+      const hasCode = c.includes('010000100');
+      const ok = hasOverflow || hasCode;
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! В 9-битном М-коде сумма равна 01 0000100₂ — комбинация 01 сигнализирует о переполнении (+132 > +127).'}
+        : {isCorrect: false, feedback: 'Ожидается 010000100₂ и/или вывод «переполнение» (31 + 101 = 132 > 127).'};
+    }
+    case 'ti-hw1-4': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c.includes('-0.0111') ||
+        c.includes('1.0111') ||
+        c.includes('-7/16') ||
+        nums.some((n) => approxEq(n, -0.4375, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 0,0011₂ − 0,1010₂ = −0,0111₂ = −7/16 = −0,4375₁₀.'}
+        : {isCorrect: false, feedback: 'Ожидается −0,0111₂, −7/16 или −0,4375 (3/16 − 10/16 = −7/16).'};
+    }
+    case 'ti-hw1-5': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c.includes('0.0100011') ||
+        c.includes('70/256') ||
+        c.includes('35/128') ||
+        nums.some((n) => approxEq(n, 70 / 256, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 0,1110₂ × 0,0101₂ = 0,01000110₂ = 70/256 = 0,2734375₁₀.'}
+        : {isCorrect: false, feedback: 'Ожидается 0,01000110₂ (или 70/256 ≈ 0,2734375).'};
+    }
+    case 'ti-hw1-6': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c === '1' ||
+        c === '1.0' ||
+        c === '1.0000' ||
+        nums.some((n) => approxEq(n, 1, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 0,0010₂ = 0,00100₂ = 1/8, поэтому частное равно ровно 1.'}
+        : {isCorrect: false, feedback: 'Незначащий нуль в конце дроби не меняет её значения: 0,0010₂ : 0,00100₂ = 1.'};
+    }
+    case 'ti-hw1-7': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c.includes('0.10011') ||
+        c.includes('100110') ||
+        nums.some((n) => approxEq(n, 38, 1e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! G − H = 0,100110₂ · 2⁶ = 100110₂ = 38₁₀ (51 − 13 = 38).'}
+        : {isCorrect: false, feedback: 'Выровняйте порядок H к 6 (0,00110100·2⁶) и вычтите из 0,11001100·2⁶: получится 0,100110₂·2⁶ = 38.'};
+    }
+    case 'ti-hw1-8': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c.includes('0.11011') ||
+        c.includes('0.(110)') ||
+        c.includes('6/7') ||
+        nums.some((n) => approxEq(n, 6 / 7, 5e-3));
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! 0,0110₂ : 0,01110₂ = 0,(110)₂ = 6/7 ≈ 0,8571.'}
+        : {isCorrect: false, feedback: 'Ожидается 0,110110₂, 0,(110)₂, 6/7 или ≈ 0,857.'};
+    }
+
+    // ---- ТИ · ДЗ №2 (ti-hw2-1..5) ----
+    case 'ti-hw2-1': {
+      const c = norm.replace(/\s+/g, '');
+      const ok =
+        c.includes('1.0.0') ||
+        c.includes('100') ||
+        c.includes('11110111');
+      return ok
+        ? {isCorrect: true, feedback: 'Верно! F = ¬a ∨ (b ∨ c) ложна только на наборе (1, 0, 0) — 7 единиц и 1 нуль.'}
+        : {isCorrect: false, feedback: 'Укажите ложный набор (1,0,0) или вектор 11110111.'};
+    }
+    case 'ti-hw2-2': {
+      const c = norm.replace(/\s+/g, '');
+      const okLeft =
+        c.includes('0100010001001111') ||
+        (/7\s*ед/.test(norm) && /9\s*нул/.test(norm)) ||
+        /7\s*ед/.test(norm);
+      const okRight =
+        c.includes('1111111101001111') ||
+        (/13\s*ед/.test(norm) && /3\s*нул/.test(norm)) ||
+        /13\s*ед/.test(norm);
+      if (okLeft) {
+        return {
+          isCorrect: true,
+          feedback: 'Верно (левоассоциативно (a → b̄) → (c̄ ∧ d)): 0100010001001111 — 7 единиц и 9 нулей.',
+        };
+      }
+      if (okRight) {
+        return {
+          isCorrect: true,
+          feedback: 'Верно (правоассоциативно a → (b̄ → (c̄ ∧ d))): 1111111101001111 — 13 единиц и 3 нуля.',
+        };
+      }
+      return {
+        isCorrect: false,
+        feedback: 'Введите 0100010001001111 / «7 единиц, 9 нулей» (или 1111111101001111 / «13 единиц, 3 нуля» для правой ассоциативности).',
+      };
+    }
+    case 'ti-hw2-3':
+    case 'ti-hw2-4':
+    case 'ti-hw2-5': {
+      // Canonicalize boolean DNF terms for forgiving formula comparison
+      const canonBool = (s: string) =>
+        s
+          .toLowerCase()
+          .replace(/^[fp]\s*\([^)]*\)\s*=/i, '')
+          .replace(/^[fp]\s*=/i, '')
+          .replace(/([abc])\u0304/g, '!$1')
+          .replace(/¬/g, '!')
+          .replace(/ā/g, '!a')
+          .replace(/not\s+/g, '!')
+          .replace(/∨|\|\||\bor\b/g, '+')
+          .replace(/∧|&&|\band\b|·|\*/g, '')
+          .replace(/[() \t]+/g, '');
+      const cleaned = canonBool(rawInput);
+      const terms = cleaned
+        .split('+')
+        .filter(Boolean)
+        .map((t) => {
+          const lits = t.match(/!?[abc]/g) ?? [];
+          return lits.sort().join('');
+        })
+        .sort()
+        .join('+');
+      const expectedMap: Record<string, {canon: string; label: string}> = {
+        'ti-hw2-3': {canon: '!ac+ab', label: 'P = ¬a·c ∨ a·b'},
+        'ti-hw2-4': {canon: '!ac+!ba', label: 'P = ¬a·c ∨ a·¬b'},
+        'ti-hw2-5': {canon: '!bc+!ca', label: 'P = ¬b·c ∨ a·¬c'},
+      };
+      const exp = expectedMap[taskId];
+      // Also allow exact substring match for sorted literal pairs
+      const ok = terms === exp.canon;
+      return ok
+        ? {isCorrect: true, feedback: `Верно! Минимальная ДНФ: ${exp.label}.`}
+        : {isCorrect: false, feedback: `Проверьте склеивание СДНФ. Ожидается форма вида ${exp.label} (например: !ac + ab).`};
     }
 
     // ---- Матан · РК 2 · Практика (27 задач) ----

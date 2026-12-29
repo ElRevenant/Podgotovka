@@ -100,7 +100,7 @@ export function LecturesLibrary({category}: LecturesLibraryProps) {
                 : category === 'matan'
                   ? `${visibleLectures.length} PDF-документов · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: теория, задачи G22 и 3 методички МГТУ Ч.1–3`
                   : category === 'theoinf'
-                    ? `${visibleLectures.length} PDF-документа · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: методичка (все 89 стр.) и конспект лекций (стр. 1–52/103)`
+                    ? `${visibleLectures.length} PDF-документа · ${visibleLectures.reduce((sum, d) => sum + d.pageCount, 0)} стр.: методичка (89 стр.), лекции (103 стр.), ДЗ №1 и ДЗ №2`
                     : `${visibleLectures.length} документов · перечень и 8 лекций`}
           </p>
         </div>

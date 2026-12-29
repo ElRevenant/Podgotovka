@@ -297,26 +297,44 @@ function generateTicket(
     };
   }
 
-  // Theoretical Informatics: 2 theory questions (1001..1299) + 1 worked task
+  // Theoretical Informatics (official exam format):
+  // Theory: 2 official questions from 1..26 (1105..1130: main + follow-up)
+  // Practice: 1 task from ДЗ №1 (ti-hw1) + 1 task from ДЗ №2 (ti-hw2)
   if (category === 'theoinf') {
-    const tiPool = allCards.filter((c) => c.id >= 1001 && c.id <= 1299);
+    const official26 = allCards.filter((c) => c.id >= 1105 && c.id <= 1130);
+    const tiPool =
+      official26.length >= 2
+        ? official26
+        : allCards.filter((c) => c.id >= 1001 && c.id <= 1299);
     const chosenTheory = pickRandom(
       tiPool.length > 0 ? tiPool : allCards,
       2,
     ).map((card, i) => ({
       card,
       maxPoints: 5,
-      label: `Теория ТИ · Вопрос №${i + 1} (5 баллов)`,
+      label:
+        i === 0
+          ? 'Теория ТИ · Основной вопрос (1–26, 5 б.)'
+          : 'Теория ТИ · Доп. вопрос (1–26, 5 б.)',
     }));
-    const chosenTask = pickRandom(tasks, 1).map((task) => ({
-      task,
-      maxPoints: 10,
-      label: 'Практическая задача ТИ (10 баллов)',
-    }));
+    const hw1Pool = tasks.filter((t) => t.kind === 'ti-hw1');
+    const hw2Pool = tasks.filter((t) => t.kind === 'ti-hw2');
+    const practiceItems: SimulatorTaskItem[] = [
+      ...pickRandom(hw1Pool.length > 0 ? hw1Pool : tasks, 1).map((task) => ({
+        task,
+        maxPoints: 5,
+        label: 'Практика ТИ · Пункт из ДЗ №1 (5 б.)',
+      })),
+      ...pickRandom(hw2Pool.length > 0 ? hw2Pool : tasks, 1).map((task) => ({
+        task,
+        maxPoints: 5,
+        label: 'Практика ТИ · Пункт из ДЗ №2 (5 б.)',
+      })),
+    ];
     return {
       ticketCode: `ТИ-${ticketNum}`,
       theory: chosenTheory,
-      practice: chosenTask,
+      practice: practiceItems,
     };
   }
 
@@ -687,7 +705,7 @@ export function ExamSimulator({
                   : category === 'matan_rk2'
                     ? 'Официальная структура РК 2: Теория (2 опр. + 1 теор. = 3 б., зачёт ≥ 2) + Задачи (6 + 5 + 5 = 16 б., зачёт ≥ 9)'
                     : category === 'theoinf'
-                      ? 'Тренировочный билет ТИ (20 б.): 2 вопроса теории (2×5 = 10 б.) + 1 задача (10 б.)'
+                      ? 'Формат экзамена ТИ (20 б.): 2 вопр. из 26 билетов (2×5 б.) + 2 пункта практики из ДЗ №1 и ДЗ №2 (2×5 б.)'
                       : category === 'matan'
                         ? ticket.officialTicketNumber
                           ? `Официальный билет ФН-12 (20-08) №${ticket.officialTicketNumber} (30 б.): Вопрос №1 (4 б.) + 5 задач (5+5+5+6+5 = 26 б.)`

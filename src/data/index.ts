@@ -21,7 +21,9 @@ import {
 import {THEOINF_QUESTIONS_PART_1} from './theoinfQuestionsPart1';
 import {THEOINF_QUESTIONS_PART_2} from './theoinfQuestionsPart2';
 import {THEOINF_QUESTIONS_PART_3} from './theoinfQuestionsPart3';
+import {THEOINF_EXAM_TICKETS_26} from './theoinfExamTickets26';
 import {THEOINF_TASKS as BASE_THEOINF_TASKS} from './theoinfTasks';
+import {THEOINF_HOMEWORK_TASKS} from './theoinfHomeworkTasks';
 import {QuestionChapter, TaskCard, TheoryCard} from '../types/study';
 
 export {LECTURES, LECTURE_MAP} from './lectures';
@@ -38,6 +40,8 @@ export {MATAN_RK2_TASKS} from './matanRk2Tasks';
 export {THEOINF_QUESTIONS_PART_1} from './theoinfQuestionsPart1';
 export {THEOINF_QUESTIONS_PART_2} from './theoinfQuestionsPart2';
 export {THEOINF_QUESTIONS_PART_3} from './theoinfQuestionsPart3';
+export {THEOINF_EXAM_TICKETS_26} from './theoinfExamTickets26';
+export {THEOINF_HOMEWORK_TASKS} from './theoinfHomeworkTasks';
 export {MATAN_EXAM_TICKET_TASKS, MATAN_OFFICIAL_TICKETS};
 export type {MatanOfficialTicketSpec};
 
@@ -51,7 +55,10 @@ export const MATAN_TASKS: TaskCard[] = [
   ...MATAN_EXAM_TICKET_TASKS,
 ];
 
-export const THEOINF_TASKS: TaskCard[] = [...BASE_THEOINF_TASKS];
+export const THEOINF_TASKS: TaskCard[] = [
+  ...THEOINF_HOMEWORK_TASKS,
+  ...BASE_THEOINF_TASKS,
+];
 
 /** Official 50 exam questions from the exam sheet (IDs 1..50) */
 export const OFFICIAL_EXAM_QUESTIONS: TheoryCard[] = [
@@ -81,8 +88,9 @@ export const MATAN_QUESTIONS: TheoryCard[] = [
 /** Dedicated Matan RK 2 theoretical deck (IDs 701..733) */
 export const MATAN_RK2_QUESTIONS: TheoryCard[] = [...MATAN_RK2_CARDS];
 
-/** Complete built-in Theoretical Informatics deck (IDs 1001..1299; Part 1: 1001..1040, Part 2: 1041..1090, Part 3: 1091..1104) */
+/** Complete built-in Theoretical Informatics deck (IDs 1001..1299; Part 1: 1001..1040, Part 2: 1041..1090, Part 3: 1091..1104, Official 26 exam tickets: 1105..1130) */
 export const THEOINF_QUESTIONS: TheoryCard[] = [
+  ...THEOINF_EXAM_TICKETS_26,
   ...THEOINF_QUESTIONS_PART_1,
   ...THEOINF_QUESTIONS_PART_2,
   ...THEOINF_QUESTIONS_PART_3,
@@ -121,6 +129,7 @@ export const MATAN_RK2_QUESTION_CHAPTERS: QuestionChapter[] = [
 ];
 
 export const THEOINF_QUESTION_CHAPTERS: QuestionChapter[] = [
+  'ТИ · Официальные билеты (вопр. 1–26)',
   'ТИ · Введение и свойства информации (§1.1)',
   'ТИ · Измерение, Хартли и Шеннон (§1.2–1.3)',
   'ТИ · Энтропия и информация (§1.4)',
